@@ -3,8 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell } from "@/components/icons/bell";
-import { BellOff } from "@/components/icons/bell-off";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { Info } from "@/components/icons/info";
 import { Lock } from "@/components/icons/lock";
@@ -21,7 +19,8 @@ import { useCommunityPresenceCount } from "@/features/presence/community-presenc
 import { Collapsible } from "@/components/ui/collapsible";
 import { useAuth } from "@/features/auth/auth-provider";
 import { ChatActionItems, type ChatConfirmKind } from "@/features/messages/chat-actions";
-import { InfoCard, InfoIdentity, InfoPanelShell, InfoRow, InfoTile, InfoTiles } from "@/features/messages/info-panel-kit";
+import { InfoCard, InfoFacts, InfoIdentity, InfoPanelShell, InfoRow, InfoTile, InfoTiles } from "@/features/messages/info-panel-kit";
+import { CommunityNotifyCard } from "@/features/notify/hub-notify-cards";
 import { InfoPhotosCard } from "@/features/messages/info-photos-card";
 import { InfoSharedRows } from "@/features/messages/info-shared-rows";
 import { ChatHeaderMenu } from "./chat-header-menu";
@@ -29,7 +28,7 @@ import { GroupAvatar } from "./group-avatar";
 import { VisibilityLabel } from "@/features/communities/visibility-label";
 import { ChatSettingsSection } from "./chat-settings-section";
 import { GroupMembersSection } from "./group-members-section";
-import { LeaveCommunitySection, useChatMute } from "./personal-prefs";
+import { LeaveCommunitySection } from "./personal-prefs";
 import { RoleBadge } from "./role-badge";
 import { useToast } from "./use-toast";
 import { can, canSeeChatSettings } from "@/lib/chat-groups";
@@ -111,7 +110,6 @@ export function GroupInfoModal({
   const [settingsOpen, setSettingsOpen] = useState(focus === "settings");
   const [stack, setStack] = useState<CommunityMember[]>([]);
   const groupId = group?.id ?? "";
-  const mute = useChatMute({ groupId, mutedAt: conversation.mutedAt ?? null, onMutedChange, onToast: show });
   const onlineCount = useCommunityPresenceCount(groupId || null);
 
   // Avatar yığını için ilk sayfa (aynı `community_members` RPC'si; liste açıldığında kendi okumasını yapar).
@@ -179,20 +177,25 @@ export function GroupInfoModal({
       <InfoTiles>
         <InfoTile icon={<ArrowUpRight size={24} />} label={t("groups.info.communityPageTile")} href={communityHref(group.id)} badge={pendingRequests} testId="community" attrs={{ "data-info-community-link": "" }} />
         <InfoTile icon={<Search size={24} />} label={t("messages.contact.search")} onClick={onSearch} testId="search" />
-        <InfoTile
-          icon={mute.muted ? <Bell size={24} /> : <BellOff size={24} />}
-          label={mute.muted ? t("messages.contact.unmute") : t("messages.contact.mute")}
-          onClick={() => void mute.toggle()}
-          pressed={mute.muted}
-          disabled={mute.busy}
-          testId="mute"
-        />
       </InfoTiles>
-      {mute.error && (
-        <p role="alert" className="px-6 pt-2 text-caption text-danger">
-          {mute.error}
-        </p>
-      )}
+      <InfoFacts
+        data-info-facts=""
+        facts={[
+          [t("tm.chan.whoSees"), <VisibilityLabel key="v" visibility={group.visibility} className="flex items-center justify-end gap-1" />],
+          [t("groups.settings.postingLabel"), group.postingPolicy === "admins" ? t("groups.settings.postingAdmins") : t("groups.settings.postingMembers")],
+          [t("tm.chan.members"), memberCountText(t, group.memberCount)],
+          [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount ?? 0 })],
+        ]}
+      />
+
+      <InfoCard aria-labelledby="community-info-notify">
+        <CommunityNotifyCard
+          groupId={group.id}
+          userId={user.id}
+          chatMuted={Boolean(conversation.mutedAt)}
+          onChatMutedChange={onMutedChange}
+        />
+      </InfoCard>
 
       {pendingRequests > 0 && (
         <Link
@@ -330,9 +333,6 @@ export function GroupInfoModal({
         <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred">
           {t("messages.contact.starred")}
         </InfoRow>
-        <InfoRow icon={<Bell size={20} />} href={communityHref(group.id, "about")} value={t("groups.info.communityNotifyValue")} testId="notify">
-          {t("groups.about.notifications")}
-        </InfoRow>
       </InfoCard>
 
       <InfoCard aria-labelledby="info-chat-title">
@@ -340,7 +340,6 @@ export function GroupInfoModal({
           {t("groups.info.chatTitle")}
         </h3>
         <dl className="px-4 pb-4 text-small">
-          <Fact label={t("groups.settings.postingLabel")}>{group.postingPolicy === "admins" ? t("groups.settings.postingAdmins") : t("groups.settings.postingMembers")}</Fact>
           <Fact label={t("groups.about.history")}>{group.historyVisible ? t("groups.about.historyVisibleValue") : t("groups.about.historyHiddenValue")}</Fact>
         </dl>
         {showChatSettings && (

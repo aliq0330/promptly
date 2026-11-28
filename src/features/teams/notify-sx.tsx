@@ -109,7 +109,7 @@ export function TeamMemberSx({ ctx, member, projectCount, onClose, onChanged, on
 // D6 · Kanal ayarları
 // ---------------------------------------------------------------------------------------------
 
-export function ChannelSettingsSx({ ctx, channel, onClose, onChanged }: { ctx: TeamCtx; channel: TeamChannel; onClose: () => void; onChanged: () => void }) {
+export function ChannelSettingsSx({ teamName, channel, onClose, onChanged }: { teamName: string; channel: TeamChannel; onClose: () => void; onChanged: () => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState(channel.name);
   const [description, setDescription] = useState(channel.description ?? "");
@@ -136,7 +136,7 @@ export function ChannelSettingsSx({ ctx, channel, onClose, onChanged }: { ctx: T
       <SxSub
         open={!confirm}
         onClose={onClose}
-        parent={ctx.team.name}
+        parent={teamName}
         title={t("ay.chan.title")}
         testId="team-channel-settings-page"
         action={<SxBarAction off={!changes} disabled={!changes || action.busy} onClick={() => void submit()}>{t("common.save")}</SxBarAction>}

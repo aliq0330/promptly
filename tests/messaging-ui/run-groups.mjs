@@ -69,7 +69,10 @@ await scenario("2. Topluluk sohbeti: üye sayısı, gönderen adı üstte, toplu
   await page.locator("[data-message-sender]", { hasText: "Dave" }).first().waitFor();
   assert.equal(await page.locator("button[aria-label='Profil seçenekleri']").count(), 0, "no per-user block/report menu in a group header");
   await page.locator("button[aria-label='Topluluk seçenekleri']").click();
-  await page.getByRole("menuitem", { name: "Sessize al" }).waitFor();
+  // docs/history/488-*: menüde sessize alma ve ayrılma yok (Bildirimler ve Ayrıl bilgi sayfasındadır); bilgi · bildirimler · ara · kişisel eylemler var.
+  await page.getByRole("menuitem", { name: "Topluluk bilgisi" }).waitFor();
+  await page.getByRole("menuitem", { name: "Bildirimler" }).waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: "Sessize al" }).count(), 0, "menüde sessize alma yok");
   await page.getByRole("menuitem", { name: "Listemden kaldır" }).waitFor();
   assert.equal(await page.getByRole("menuitem", { name: "Sohbeti sil", exact: true }).count(), 0, "group never says 'delete chat'");
 }, { setup: (db) => seed(db) });
@@ -79,7 +82,7 @@ await scenario("3. Üye: bilgi penceresi kompakt (sekme yok): topluluk bağlant�
   await openThread(page); await openInfo(page);
   assert.equal(await dlg(page).getByRole("tab").count(), 0, "no tab strip: the panel is not a second community page");
   await dlg(page).locator("[data-info-community-link]").waitFor();
-  await dlg(page).getByRole("button", { name: "Sessize al" }).waitFor();
+  await dlg(page).locator("[data-notify-card='community']").waitFor();
   await dlg(page).getByRole("button", { name: "Ara", exact: true }).waitFor();
   await dlg(page).getByRole("button", { name: "Topluluktan ayrıl" }).waitFor();
   for (const hidden of ["Sohbet ayarları", "Davet", "Katılım istekleri", "Topluluk ayarlarını aç"]) assert.equal(await dlg(page).getByText(hidden, { exact: false }).count(), 0, `a plain member never sees "${hidden}" here`);
@@ -203,17 +206,13 @@ await scenario("9. Üye topluluktan ayrılır (bilgi penceresi): sohbetten de ç
   assert.equal(await page.locator("a[href*='id=']:visible", { hasText: "Tasarım Atölyesi" }).count(), 0);
 }, { setup: (db) => seed(db) });
 
-await scenario("9b. Başlık menüsündeki 'Topluluktan ayrıl' bilgi penceresini açmadan doğrudan onay ister; 'Listemden kaldır' ayrı bir işlemdir (topluluktan ayrılmaz)", async ({ page, db }) => {
+await scenario("9b. Sohbet menüsünde 'Topluluktan ayrıl' YOK (bilgi sayfasının ayrıl bölümündedir); 'Listemden kaldır' ayrı bir işlemdir (topluluktan ayrılmaz)", async ({ page, db }) => {
   await openThread(page);
   await page.locator("button[aria-label='Topluluk seçenekleri']").click();
-  await page.getByRole("menuitem", { name: "Topluluktan ayrıl" }).click();
-  await dlg(page).getByRole("heading", { name: /topluluğundan ayrılsın mı/ }).waitFor();
-  assert.equal(await page.locator("#group-info-title").count(), 0, "no info panel in between");
-  await dlg(page).getByRole("button", { name: "Vazgeç" }).click();
-  assert.equal(calls(db, "rpc/leave_chat_group").length, 0);
-  assert.ok(db.member(G, ME), "cancelling keeps the membership");
-  await page.locator("button[aria-label='Topluluk seçenekleri']").click();
   await page.getByRole("menuitem", { name: "Listemden kaldır" }).waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: "Topluluktan ayrıl" }).count(), 0, "ayrılma menüden kalktı");
+  assert.equal(calls(db, "rpc/leave_chat_group").length, 0);
+  assert.ok(db.member(G, ME), "üyelik korunur");
 }, { setup: (db) => seed(db) });
 
 // 10
@@ -232,7 +231,7 @@ await scenario("15. İngilizce: bilgi penceresi çevrilmiş (topluluk bağlantı
   await openThread(page, G); await openInfo(page);
   await dlg(page).getByText("Community page", { exact: true }).waitFor();
   await dlg(page).getByRole("button", { name: "Search", exact: true }).waitFor();
-  await dlg(page).getByRole("button", { name: "Mute" }).waitFor();
+  await dlg(page).locator("[data-notify-card='community']").getByText("Community notifications").waitFor();
   await dlg(page).getByRole("button", { name: "Chat settings" }).click();
   await dlg(page).locator("#chat-posting-title").waitFor();
   await dlg(page).getByRole("button", { name: "Leave community" }).waitFor();

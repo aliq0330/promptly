@@ -22,6 +22,7 @@ import { useUrlDialog } from "@/lib/use-url-dialog";
 import { deleteBoard, fetchProject, renameBoard, setFileReview, type ProjectDetail } from "@/lib/supabase/team-projects";
 import { effectiveVariables } from "@/lib/team-projects";
 import { teamLink } from "@/lib/teams";
+import { teamHubHref } from "@/lib/team-chat";
 import { canAddToArea, canReview, projectLink } from "@/lib/team-projects";
 import { Breadcrumbs, DrillHeader } from "./team-drill";
 import { BAND_TONE } from "./team-band";
@@ -226,7 +227,7 @@ function ProjectInfoSheet({
         </section>
         <div className="flex flex-wrap gap-2">
           {detail.channelId && (
-            <Link href={teamLink(team.id, "chat", { channel: detail.channelId })} className={buttonClassName({ variant: "outline", size: "sm", className: "gap-1.5" })} data-project-open-chat>
+            <Link href={teamHubHref(team.id, project.id, detail.channelId)} className={buttonClassName({ variant: "outline", size: "sm", className: "gap-1.5" })} data-project-open-chat>
               <MessageCircle size={16} aria-hidden />
               {t("tp.page.openChat")}
             </Link>
@@ -338,7 +339,7 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
   const sharedBoards = boardRows(detail, team.id, null);
   const legacyShared = Boolean(detail.mainAreaId) && (detail.itemCount > 0 || sharedBoards.length > 0);
   const overview = teamLink(team.id);
-  const chatHref = detail.channelId ? teamLink(team.id, "chat", { channel: detail.channelId }) : null;
+  const chatHref = detail.channelId ? teamHubHref(team.id, project.id, detail.channelId) : null;
   const reviewOnNames = detail.files.filter((file) => file.reviewRequired).map((file) => file.title);
   const FILE_TONES = ["primary", "plum", "success", "warning"] as const;
 

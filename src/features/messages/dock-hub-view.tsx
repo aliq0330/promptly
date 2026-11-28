@@ -20,7 +20,7 @@ import { matchesHubQuery, pinnedFirst } from "@/lib/messages-hub";
 import { fetchProject, type ProjectDetail } from "@/lib/supabase/team-projects";
 import type { TeamChannel } from "@/lib/supabase/teams";
 import { channelKind, communityHubHref, groupTeamChannels, teamHubHref, visibleUnread } from "@/lib/team-chat";
-import { teamLink, teamRoleCan } from "@/lib/teams";
+import { teamRoleCan } from "@/lib/teams";
 import { DockHeader, DOCK_ICON_BUTTON } from "./dock-header";
 import { HubEmptyNote, HubRow, HubSection, HubTile } from "./hub-parts";
 import { useMessageDock } from "./message-dock-provider";
@@ -234,7 +234,7 @@ function DockTeamList({ teamId }: { teamId: string }) {
               dataAttr: "data-dock-add",
               onClick: () => {
                 dock.minimize();
-                router.push(teamLink(summary.slug, "chat", { new: "1" }));
+                router.push(`${teamHubHref(teamId)}&new=1`);
               },
             }
           : undefined

@@ -11,7 +11,7 @@ import { BellOff } from "@/components/icons/bell-off";
 import { ChevronsDown } from "@/components/icons/chevrons-down";
 import { Hash } from "@/components/icons/hash";
 import { Info } from "@/components/icons/info";
-import { LogOut } from "@/components/icons/log-out";
+import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
 import { X } from "@/components/icons/x";
 import { UsersRound } from "@/components/icons/users-round";
@@ -24,11 +24,10 @@ import { GroupAvatar } from "@/features/groups/group-avatar";
 import { OnlineCountText, PresenceAvatar, PresenceStatusText } from "@/features/presence/presence-ui";
 import { useCommunityPresenceCount } from "@/features/presence/community-presence";
 import { GroupInfoModal, type GroupInfoFocus } from "@/features/groups/group-info-modal";
-import { LeaveCommunityDialog } from "@/features/groups/leave-community-dialog";
 import { useReport } from "@/features/moderation/report-provider";
 import { useGroupSenders } from "@/features/groups/use-group-senders";
-import { moderateChatGroupMessage, setChatGroupMuted, toGroupError } from "@/lib/supabase/chat-groups";
-import { can, canModerateMessage, canPostInGroup, leaveOutcome } from "@/lib/chat-groups";
+import { moderateChatGroupMessage, toGroupError } from "@/lib/supabase/chat-groups";
+import { can, canModerateMessage, canPostInGroup } from "@/lib/chat-groups";
 import { advanceReadAt, canPinMessages, formatTypingText, nextReadAck, readStateFor } from "@/lib/chat-features";
 import {
   fetchPartnerReadAt,
@@ -84,7 +83,7 @@ import { supabase } from "@/lib/supabase/client";
 import { parseHighlightValue } from "@/lib/notification-utils";
 import { cn } from "@/lib/utils";
 import { messageRoomId, pickRoom, readLastRoomId, roomSlug, totalRoomUnread } from "@/lib/community-rooms";
-import { markRoomReadUpTo, setRoomMuted } from "@/lib/supabase/community-rooms";
+import { markRoomReadUpTo } from "@/lib/supabase/community-rooms";
 import { getCachedRooms, patchCachedRoom, refreshCommunityRooms, useCommunityRooms } from "./rooms/use-community-rooms";
 import { useActiveRoom } from "./rooms/use-active-room";
 import { RoomFormModal } from "./rooms/room-form-modal";
@@ -93,6 +92,8 @@ import { useChannelPresence, useMyProjectRole, useTeamChannelList, useTeamMutes,
 import { TeamMark } from "@/features/teams/team-ui";
 import { TeamInfoModal } from "@/features/teams/team-info-modal";
 import { ChannelInfoSheet } from "@/features/teams/channel-info-sheet";
+import { NewChannelDialog } from "@/features/teams/new-channel-dialog";
+import { ChannelSettingsSx } from "@/features/teams/notify-sx";
 import { GuestBanner } from "@/features/teams/guest-banner";
 import { Users } from "@/components/icons/users";
 import { RoomSidePanel } from "./rooms/room-side-panel";
@@ -100,7 +101,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { memberCountText } from "@/lib/group-labels";
 import { communityHref } from "@/lib/communities";
 import { teamLink } from "@/lib/teams";
-import { channelBackHref, communityHubHref } from "@/lib/team-chat";
+import { channelBackHref, communityHubHref, teamHubHref } from "@/lib/team-chat";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { translateForRuntime } from "@/lib/i18n/runtime";
 import { ChatLibraryPicker, type ChatLibraryType, type ChatShareable } from "./chat-attach";
@@ -186,7 +187,6 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
   const [loadingOlder, setLoadingOlder] = useState(false);
   // Grup sohbeti: bilgi penceresi (hangi sekmede açık), üyelik kaybı, devam eden eylem.
   const [groupInfoFocus, setGroupInfoFocus] = useState<GroupInfoFocus | null>(null);
-  const [leaveOpen, setLeaveOpen] = useState(false);
   const [leftGroup, setLeftGroup] = useState<"left" | "deleted" | "removed" | null>(null);
   const panelParamHandled = useRef(false);
   const [checked, setChecked] = useState(false);
@@ -278,11 +278,19 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
   const currentProjectRole = useMyProjectRole(teamChannel?.projectId ?? currentTeamChannel?.projectId);
   const [teamInfoOpen, setTeamInfoOpen] = useState(false);
   const [channelInfoOpen, setChannelInfoOpen] = useState(false);
+  const [newChannelOpen, setNewChannelOpen] = useState(false);
+  const [channelSettingsOpen, setChannelSettingsOpen] = useState(false);
   const fromTeamPage = !dock && searchParams.get("from") === "team";
   useImperativeHandle(dock?.controlRef, () => ({ openSearch: () => setSearchOpen(true), openChannelInfo: () => setChannelInfoOpen(true) }), []);
   const openGroupInfo = (focus: GroupInfoFocus) => {
     if (teamChannel) setTeamInfoOpen(true);
     else setGroupInfoFocus(focus);
+  };
+  /** Başlığa dokunmak BULUNULAN yerin bilgisini açar (docs/history/488-*): ekipte kanalı, toplulukta odayı; üst düzey bilgiye oradan geçilir. */
+  const openHeaderInfo = () => {
+    if (teamChannel) setChannelInfoOpen(true);
+    else if (activeRoom) setRoomInfoId(activeRoom.id);
+    else openGroupInfo("overview");
   };
   /** Başka bir kanala geç: sayfada adres değişir (geri tuşu bozulmaz: replace), dock'ta panel yeni sohbeti açar. */
   const openTeamChannel = (channelId: string) => {
@@ -934,9 +942,9 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
       dock.onBack();
       return;
     }
-    // Ekip sayfasından açılan kanalda geri, ekip sayfasının Sohbet sekmesine döner (telefonda tam ekran sohbet).
+    // Ekip sayfasından açılan kanalda geri, ekip sayfasına döner (telefonda tam ekran sohbet).
     if (fromTeamPage && teamChannel) {
-      router.push(teamLink(teamChannel.slug, "chat"));
+      router.push(teamLink(teamChannel.slug, "projects"));
       return;
     }
     // Ekip kanalı / topluluk odası: geri, kanalların listelendiği sayfaya döner (proje kanalı → proje sayfası, ekip kanalı → ekip sayfası, oda → topluluk sayfası).
@@ -1023,30 +1031,10 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
     }
   }
 
-  // Hem grup hem birebir sohbette aynı kişisel işaret (`conversation_members.muted_at`).
-  async function toggleGroupMute() {
-    if (!id || !user || !conversation || actionBusy) return;
-    const muting = !conversation.mutedAt;
-    setActionBusy(true);
-    try {
-      const mutedAt = await setChatGroupMuted(id, user.id, muting);
-      setConversation((prev) => (prev ? { ...prev, mutedAt } : prev));
-      patchConversation(id, { mutedAt });
-      showToast(
-        isGroup ? (muting ? t("groups.about.mutedToast") : t("groups.about.unmutedToast")) : muting ? t("messages.contact.mutedToast") : t("messages.contact.unmutedToast"),
-      );
-    } catch (err) {
-      console.error("setChatGroupMuted", err);
-      showToast(toGroupError(err instanceof Error ? err : null).message);
-    } finally {
-      setActionBusy(false);
-    }
-  }
 
   function handleGroupGone(reason: "left" | "deleted") {
     if (id) removeConversation(id);
     setGroupInfoFocus(null);
-    setLeaveOpen(false);
     setLeftGroup(reason);
   }
 
@@ -1132,19 +1120,6 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
   }
 
   /** Odayı sessize al / sesini aç (kişisel; topluluğun genel sessize alması ayrıdır). */
-  async function toggleRoomMute() {
-    if (!id || !activeRoom) return;
-    const muting = !activeRoom.muted;
-    patchCachedRoom(id, activeRoom.id, { muted: muting, notifyLevel: muting ? "none" : null, mutedUntil: null });
-    try {
-      await setRoomMuted(activeRoom.id, muting);
-      showToast(muting ? t("rooms.chat.mutedToast") : t("rooms.chat.unmutedToast"));
-    } catch (err) {
-      console.error("setRoomMuted", err);
-      patchCachedRoom(id, activeRoom.id, { muted: !muting, notifyLevel: activeRoom.notifyLevel, mutedUntil: activeRoom.mutedUntil });
-      showToast(t("rooms.chat.muteFailed"));
-    }
-  }
 
   async function toggleStar(message: Message) {
     if (!user) return;
@@ -1422,9 +1397,9 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
         {group ? (
           <button
             type="button"
-            onClick={() => openGroupInfo("overview")}
+            onClick={openHeaderInfo}
             aria-haspopup="dialog"
-            aria-label={teamChannel ? t("tm.chat.openInfoAria", { name: teamChannel.name }) : t("groups.chat.openInfoAria", { name: group.name })}
+            aria-label={teamChannel ? t("tm.chat.openInfoAria", { name: teamChannel.name }) : activeRoom ? t("rooms.info.roomInfoAria", { name: activeRoom.name }) : t("groups.chat.openInfoAria", { name: group.name })}
             data-room-header
             {...(teamChannel ? { "data-team-header": "" } : {})}
             className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-colors duration-200 ease-soft hover:bg-surface"
@@ -1532,104 +1507,61 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
         </button>
         {group ? (
           <ChatHeaderMenu>
-            {(close) => (
-              <>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    close();
-                    openGroupInfo("overview");
-                  }}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft"
-                >
-                  <Info size={16} /> {teamChannel ? t("tm.info.title") : t("groups.chat.info")}
-                </button>
-                {teamChannel && (
+            {(close) => {
+              const item = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft disabled:opacity-50";
+              const firstPinned = pinned.items[0];
+              return (
+                <>
+                  {/* Ekip ve topluluk sohbet menüsü AYNI listedir (docs/history/488-*): bulunulan yerin bilgisi · üst düzey bilgi · bildirimler · ara · sabit · kişisel eylemler. */}
+                  {teamChannel ? (
+                    <button type="button" role="menuitem" data-menu-channel-info onClick={() => { close(); setChannelInfoOpen(true); }} className={item}>
+                      <Hash size={16} /> {t("tm.info.channelInfo")}
+                    </button>
+                  ) : activeRoom ? (
+                    <button type="button" role="menuitem" data-menu-room-info onClick={() => { close(); setRoomInfoId(activeRoom.id); }} className={item}>
+                      <Hash size={16} /> {t("rooms.info.roomInfoMenu")}
+                    </button>
+                  ) : null}
+                  <button type="button" role="menuitem" data-menu-group-info onClick={() => { close(); openGroupInfo("overview"); }} className={item}>
+                    <Info size={16} /> {teamChannel ? t("tm.info.title") : t("groups.chat.info")}
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
-                    data-menu-channel-info
+                    data-menu-notify
                     onClick={() => {
                       close();
-                      setChannelInfoOpen(true);
+                      if (teamChannel) setChannelInfoOpen(true);
+                      else if (activeRoom) setRoomInfoId(activeRoom.id);
+                      else openGroupInfo("overview");
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft"
+                    className={item}
                   >
-                    <Hash size={16} /> {t("tm.info.channelInfo")}
+                    <Bell size={16} /> {t("notify.heading")}
                   </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={actionBusy}
-                  onClick={() => {
-                    close();
-                    void toggleGroupMute();
-                  }}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft disabled:opacity-50"
-                >
-                  {conversation.mutedAt ? <Bell size={16} /> : <BellOff size={16} />}
-                  {conversation.mutedAt ? t("groups.chat.unmute") : t("groups.chat.mute")}
-                </button>
-                {activeRoom && !teamChannel && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-menu-room-info
-                    onClick={() => {
-                      close();
-                      setRoomInfoId(activeRoom.id);
+                  <button type="button" role="menuitem" data-menu-search onClick={() => { close(); setSearchOpen(true); }} className={item}>
+                    <Search size={16} /> {t("chat.search.open")}
+                  </button>
+                  {firstPinned && (
+                    <button type="button" role="menuitem" data-menu-pinned onClick={() => { close(); void jumpWithFeedback(firstPinned.message.id); }} className={item}>
+                      <Pin size={16} /> {t("messages.contact.pinned")} <span className="ml-auto text-text-muted">{pinned.items.length}</span>
+                    </button>
+                  )}
+                  <ChatActionItems
+                    conversation={conversation}
+                    busy={actionBusy}
+                    close={close}
+                    // Ekip kanalında arşiv ve "listemden kaldır" kişisel işaretleri ekip listelerine yansımaz; yalnız geçmişi temizlemek gerçekten çalışır.
+                    clearOnly={Boolean(teamChannel)}
+                    onToggleArchive={() => void runChatAction(conversation.archivedAt ? "unarchive" : "archive")}
+                    onAsk={(kind) => {
+                      setActionError(null);
+                      setConfirmKind(kind);
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft"
-                  >
-                    <Info size={16} /> {t("rooms.info.roomInfoMenu")}
-                  </button>
-                )}
-                {activeRoom && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-room-mute
-                    onClick={() => {
-                      close();
-                      void toggleRoomMute();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-text hover:bg-surface-soft"
-                  >
-                    {activeRoom.muted ? <Bell size={16} /> : <BellOff size={16} />}
-                    {activeRoom.muted ? t("rooms.chat.unmute") : t("rooms.chat.mute")}
-                  </button>
-                )}
-                {!teamChannel && (
-                <ChatActionItems
-                  conversation={conversation}
-                  busy={actionBusy}
-                  close={close}
-                  onToggleArchive={() => void runChatAction(conversation.archivedAt ? "unarchive" : "archive")}
-                  onAsk={(kind) => {
-                    setActionError(null);
-                    setConfirmKind(kind);
-                  }}
-                />
-                )}
-                {!teamChannel && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    close();
-                    // Sahip başka üye varken ayrılamaz: açıklama ve devir yolu bilgi penceresindedir.
-                    if (group && leaveOutcome(group.myRole, group.memberCount) === "must_transfer") openGroupInfo("overview");
-                    else setLeaveOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-small text-danger hover:bg-surface-soft"
-                >
-                  <LogOut size={16} /> {t("groups.about.leave")}
-                </button>
-                )}
-              </>
-            )}
+                  />
+                </>
+              );
+            }}
           </ChatHeaderMenu>
         ) : (
         <ProfileMoreMenu
@@ -1995,9 +1927,18 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
           summary={teamSummary}
           channels={teamChannelsState.channels}
           currentChannelId={id ?? ""}
-          muted={Boolean(conversation.mutedAt)}
-          muteBusy={actionBusy}
-          onToggleMute={() => void toggleGroupMute()}
+          onlineCount={channelPresence.onlineCount}
+          pinnedCount={pinned.items.length}
+          starredCount={starredIds.size}
+          onShowPinned={() => {
+            const first = pinned.items[0];
+            setTeamInfoOpen(false);
+            if (first) void jumpWithFeedback(first.message.id);
+          }}
+          onAddChannel={() => {
+            setTeamInfoOpen(false);
+            setNewChannelOpen(true);
+          }}
           onClose={() => setTeamInfoOpen(false)}
           onSearch={() => {
             setTeamInfoOpen(false);
@@ -2021,6 +1962,7 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
           projectRole={currentProjectRole}
           onlineCount={channelPresence.onlineCount}
           pinnedCount={pinned.items.length}
+          starredCount={starredIds.size}
           onShowPinned={() => {
             const first = pinned.items[0];
             setChannelInfoOpen(false);
@@ -2030,6 +1972,14 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             setChannelInfoOpen(false);
             setSearchOpen(true);
           }}
+          onOpenTeamInfo={() => {
+            setChannelInfoOpen(false);
+            setTeamInfoOpen(true);
+          }}
+          onEdit={() => {
+            setChannelInfoOpen(false);
+            setChannelSettingsOpen(true);
+          }}
           onClose={() => setChannelInfoOpen(false)}
           onChanged={teamChannelsState.reload}
           onGone={() => {
@@ -2038,6 +1988,28 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             teamChannelsState.reload();
             if (next) openTeamChannel(next.id);
             else router.push("/messages");
+          }}
+        />
+      )}
+      {newChannelOpen && teamChannel && (
+        <NewChannelDialog
+          teamId={teamChannel.id}
+          onClose={() => setNewChannelOpen(false)}
+          onCreated={() => {
+            setNewChannelOpen(false);
+            teamChannelsState.reload();
+            router.replace(teamHubHref(teamChannel.id));
+          }}
+        />
+      )}
+      {channelSettingsOpen && teamChannel && currentTeamChannel && (
+        <ChannelSettingsSx
+          teamName={teamChannel.name}
+          channel={currentTeamChannel}
+          onClose={() => setChannelSettingsOpen(false)}
+          onChanged={() => {
+            setChannelSettingsOpen(false);
+            teamChannelsState.reload();
           }}
         />
       )}
@@ -2052,6 +2024,13 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             room={infoRoom}
             canManage={canManageRooms}
             pinnedCount={isActive ? pinned.items.length : 0}
+            starredCount={starredIds.size}
+            memberCount={group.memberCount}
+            onlineCount={groupOnline ?? 0}
+            onOpenCommunityInfo={() => {
+              setRoomInfoId(null);
+              setGroupInfoFocus("overview");
+            }}
             onShowPinned={() => {
               const first = pinned.items[0];
               setRoomInfoId(null);
@@ -2073,16 +2052,6 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
       })()}
       {roomFormOpen && id && (
         <RoomFormModal communityId={id} rooms={roomsState.rooms} onClose={() => setRoomFormOpen(false)} onSaved={(roomId) => roomId && setRoomId(roomId)} />
-      )}
-      {leaveOpen && group && (
-        <LeaveCommunityDialog
-          groupId={group.id}
-          name={group.name}
-          role={group.myRole}
-          memberCount={group.memberCount}
-          onLeft={() => handleGroupGone("left")}
-          onClose={() => setLeaveOpen(false)}
-        />
       )}
     </div>
     {!isDock && group && activeRoom && (

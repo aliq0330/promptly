@@ -29,6 +29,7 @@ export function ChatActionItems({
   onToggleArchive,
   onAsk,
   close,
+  clearOnly = false,
 }: {
   /** `conversation.kind === "group"` ise "Sohbeti sil" yerine "Listemden kaldır" yazar (grup SİLİNMEZ; yalnız kişisel liste). */
   conversation: Conversation;
@@ -36,24 +37,28 @@ export function ChatActionItems({
   onToggleArchive: () => void;
   onAsk: (kind: ChatConfirmKind) => void;
   close: () => void;
+  /** Yalnız "Mesajları temizle" (ekip kanalı: arşiv ve listeden kaldırma ekip listelerine yansımaz, docs/history/488-*). */
+  clearOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const archived = Boolean(conversation.archivedAt);
   return (
     <>
-      <button
-        type="button"
-        role="menuitem"
-        disabled={busy}
-        onClick={() => {
-          close();
-          onToggleArchive();
-        }}
-        className={cn(itemClass, "text-text")}
-      >
-        {archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-        {archived ? t("messages.unarchive") : t("messages.archive")}
-      </button>
+      {!clearOnly && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={busy}
+          onClick={() => {
+            close();
+            onToggleArchive();
+          }}
+          className={cn(itemClass, "text-text")}
+        >
+          {archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+          {archived ? t("messages.unarchive") : t("messages.archive")}
+        </button>
+      )}
       <button
         type="button"
         role="menuitem"
@@ -67,19 +72,21 @@ export function ChatActionItems({
         <Eraser size={16} />
         {t("messages.clearHistory")}
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        disabled={busy}
-        onClick={() => {
-          close();
-          onAsk("delete");
-        }}
-        className={cn(itemClass, "text-danger")}
-      >
-        <TrashIcon size={16} />
-        {conversation.kind === "group" ? t("groups.chat.hideFromList") : t("messages.deleteChat")}
-      </button>
+      {!clearOnly && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={busy}
+          onClick={() => {
+            close();
+            onAsk("delete");
+          }}
+          className={cn(itemClass, "text-danger")}
+        >
+          <TrashIcon size={16} />
+          {conversation.kind === "group" ? t("groups.chat.hideFromList") : t("messages.deleteChat")}
+        </button>
+      )}
     </>
   );
 }

@@ -9,6 +9,12 @@ import { createDb, installMock, U } from "./mock.mjs";
 
 const PORT = 4219;
 const BASE = `http://localhost:${PORT}/promptly`;
+const openTeamInfo = async (page) => {
+  // Başlığa dokunmak bulunulan KANALIN bilgisini açar (docs/history/488-*); Ekip bilgisine E bölümündeki satırdan geçilir.
+  await page.locator("[data-team-header]").click();
+  await page.locator("[data-channel-info]").waitFor();
+  await page.locator("[data-channel-info-row='team']").click();
+};
 const server = await serve(PORT);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
 const results = [];
@@ -76,6 +82,10 @@ function seed(db, { role = "owner", invitations = [] } = {}) {
   reply("team_list_channels", () => [channel(CH_GENERAL, "genel", "open", { unread_count: 3 }), channel(CH_SECRET, "yonetim", "private")]);
   reply("team_channel_members", () => []);
   reply("team_set_channel_notify", () => null);
+  // Bildirimler kartı (docs/history/488-*): ekip merkezi + "Tüm ekip sohbetleri" düzeyi.
+  reply("team_my_prefs_v2", () => [{ chat_level: null, hub_level: null }]);
+  reply("team_set_hub_level", () => null);
+  reply("team_set_chat_level", () => null);
   reply("team_archive_channel", () => null);
   reply("team_delete_channel", () => null);
   reply("team_list_invitations", () => []);
@@ -173,15 +183,20 @@ await scenario("4c. Konuk: yalnız Space'ler ve Sohbet; süre bandı", async ({ 
   assert.ok(!guest.some((t) => t.startsWith("Kütüphane")) && !guest.some((t) => t.startsWith("Üyeler")), `guest tabs: ${guest}`);
 }, { role: "guest" });
 
-await scenario("8. Sohbet: kanal çipleri (özel kanalda kilit), okunmamış rozeti, kanal değişince başlık", async ({ page }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat`);
-  const list = page.getByTestId("team-channel-chips");
-  await list.waitFor();
-  await list.locator('[data-channel-chip="yonetim"]').click();
-  await list.locator('[data-channel-chip="genel"]').getByText("3").waitFor();
-  await page.getByTestId("team-channel-view").getByRole("heading", { name: /yonetim/ }).waitFor();
-  assert.equal(await page.locator(`[data-channel-id="${CH_SECRET}"]`).count(), 1);
-});
+const twoChannels = (role = "owner") => (db) => {
+  db.addTeamChannel(CH_GENERAL, { name: "genel", myRole: role, members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] });
+  db.addTeamChannel(CH_SECRET, { name: "yonetim", myRole: role, members: [[U.bob, "member"]], texts: [[U.bob, "bütçe toplantısı"]] });
+};
+
+await scenario("8. Ekip sayfasında Sohbet sekmesi YOK (docs/history/488-*); eski ?tab=chat&channel=<ad> Mesajlar'daki ekip sohbetine, kanal kimliğiyle açılır", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  await page.getByTestId("team-tabs").waitFor();
+  assert.equal(await page.locator('[data-team-tab-link="chat"]').count(), 0, "Sohbet sekmesi yok");
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=yonetim`);
+  await page.waitForURL(/\/messages\/local\/?\?/);
+  assert.match(page.url(), /hub=team/);
+  assert.match(page.url(), new RegExp(`id=${CH_SECRET}`));
+}, { setup: twoChannels() });
 
 await scenario("9. Yönetim → Davetler: kullanıcı adıyla davet team_invite_user'a gider; bağlantı jetonu bir kez gösterilir", async ({ page, db }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=admin&section=invites`);
@@ -255,28 +270,25 @@ await scenario("13. Telefon: Ekipler, ekip sayfası ve Yönetim yatay taşmaz", 
   assert.ok(await overflowFree(page), "admin");
 }, { viewport: { width: 390, height: 800 } });
 
-await scenario("14. Telefon: ekip sayfasında Sohbet = kanal listesi; kanala dokunmak Mesajlar'daki TAM EKRAN sohbeti açar (ekip başlığı + kanal çipleri), geri düğmesi ekip sayfasına döner", async ({ page }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat`);
-  await page.getByTestId("team-channel-list").waitFor();
-  assert.equal(await page.getByTestId("team-channel-view").isVisible().catch(() => false), false, "telefonda sayfa içinde gömülü sohbet yok");
+await scenario("14. Telefon: ekip bandındaki «Ekip sohbetini aç» Mesajlar'daki ekip kanal listesine gider; kanala dokunmak TAM EKRAN sohbeti açar", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  const open = page.locator("[data-team-open-chat]").first();
+  await open.waitFor();
   assert.ok(await overflowFree(page));
-  await page.locator('[data-channel="genel"]').click();
-  await page.waitForURL(/\/messages\/local\/?\?id=.*from=team/);
+  await open.click();
+  await page.waitForURL(/\/messages\/local\/?\?.*hub=team/);
+  await page.locator('[data-hub-row="genel"]').click();
   await page.locator("[data-team-header]").waitFor();
   assert.match(await page.locator("[data-team-header]").innerText(), /Atölye Mor/);
   await page.locator("[data-team-header-sub]").waitFor();
-  // docs/history/369-*: kanal çipleri sohbet ekranından kalktı; kanallar ekip sayfasında listelenir.
   assert.equal(await page.locator("[data-channel-chips]").count(), 0, "sohbet ekranında çip satırı yok");
   assert.ok(await overflowFree(page));
   await shot(page, "m_chat");
-  await page.getByRole("button", { name: /Mesaj listesine dön|Back to message list/i }).first().click();
-  await page.waitForURL(/\/teams\/local\/?\?id=atolye-mor/);
-  await page.getByTestId("team-channel-list").waitFor();
 }, { viewport: { width: 390, height: 800 }, setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
 
 await scenario("17. Ekip sohbeti (gömülü): '+' menüsünde Kütüphaneden paylaş ve içe aktar, sohbette ara düğmesi", async ({ page }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=genel`);
-  await page.getByTestId("team-channel-view").waitFor();
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("[data-team-header]").waitFor();
   await page.locator("[data-chat-search-toggle]").first().waitFor();
   await page.locator("[data-chat-search-toggle]").first().click();
   await page.getByPlaceholder(/ara/i).first().waitFor();
@@ -307,11 +319,10 @@ await scenario("15. Ekip başlığı (mockup): Ekip rozeti, üye · proje · Yal
 });
 
 await scenario("16. Ekip kanalı = gerçek sohbet ekranı: mesajlar, yazma alanı, gönderme; Mesajlar listesinde Ekip rozetiyle AYNI konuşma", async ({ page, db }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=genel`);
-  const view = page.getByTestId("team-channel-view");
-  await view.waitFor();
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  const view = page.locator("[data-chat-scroll]");
   await view.getByText("lansman afişi hazır").waitFor();
-  const box = view.getByRole("textbox").last();
+  const box = page.getByRole("textbox").last();
   await box.fill("harika, teşekkürler");
   await box.press("Enter");
   await view.getByText("harika, teşekkürler").waitFor();
@@ -324,10 +335,6 @@ await scenario("16. Ekip kanalı = gerçek sohbet ekranı: mesajlar, yazma alan�
 }, { setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
 
 // --- Yön A: tek sohbet, tek bilgi sayfası (docs/history/353-*) ---
-const twoChannels = (role = "owner") => (db) => {
-  db.addTeamChannel(CH_GENERAL, { name: "genel", myRole: role, members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] });
-  db.addTeamChannel(CH_SECRET, { name: "yonetim", myRole: role, members: [[U.bob, "member"]], texts: [[U.bob, "bütçe toplantısı"]] });
-};
 
 await scenario("18. Mesajlar: ekibin iki kanalı TEK satırdır (ekip adı + etiket + '# kanal' + özet), özet satırı ve CTA", async ({ page }) => {
   await page.goto(`${BASE}/messages`);
@@ -362,21 +369,30 @@ await scenario("19. Ekip sohbeti başlığı: ekip adı + '# kanal · N üye'; �
   await page.locator("[data-chat-scroll]").getByText("bütçe toplantısı").waitFor();
 }, { setup: twoChannels() });
 
-await scenario("20. Ekip bilgisi (E3): tek sayfa — kanal listesi (açık olan işaretli), Ekip sayfası, Kanal ekle (new=1), kanallara toplu bildirim düzeyi", async ({ page, db }) => {
+await scenario("20. Ekip bilgisi (docs/history/488-*): kanal listesi (açık olan işaretli), Ekip sayfası, Kanal ekle PENCERE açar, ortak Bildirimler kartı (merkez + tüm ekip sohbetleri)", async ({ page, db }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
-  await page.locator("[data-team-header]").click();
+  await openTeamInfo(page);
   const info = page.locator("[data-team-info]");
   await info.waitFor();
   await info.locator("[data-info-channel='genel'][aria-current='true']").waitFor();
   await info.locator("[data-info-channel='yonetim']").waitFor();
   assert.match(await info.locator("[data-info-team-link]").first().getAttribute("href"), /teams\/local\/?\?id=/);
-  assert.match(await info.locator("[data-info-add-channel]").getAttribute("href"), /new=1/);
-  await info.locator("[data-segmented='team-notify'] [data-segment='none']").click();
-  await page.waitForFunction(() => true);
+  await info.locator("[data-info-facts]").waitFor();
+  await info.locator("[data-info-row='pinned']").waitFor();
+  await info.locator("[data-info-row='starred']").waitFor();
+  // Ekibin her kanalına tek tek yazan eski toplu segment kalktı: "Tüm ekip sohbetleri" düzeyi tek RPC'dir.
+  await info.locator("[data-segmented='team-notify-chats'] [data-segment='none']").click();
   await page.waitForTimeout(400);
-  const calls = called(db, "team_set_channel_notify");
-  assert.equal(calls.length, 2, "ekibin her kanalına yazılır");
-  assert.ok(calls.every((c) => c.body.p_level === "none"));
+  assert.equal(called(db, "team_set_channel_notify").length, 0, "kanallara tek tek yazılmaz");
+  assert.ok(called(db, "team_set_chat_level").some((c) => c.body.p_level === "none"), "tüm ekip sohbetleri düzeyi yazılır");
+  await info.locator("[data-segmented='team-notify-hub'] [data-segment='important']").click();
+  await page.waitForTimeout(300);
+  assert.ok(called(db, "team_set_hub_level").some((c) => c.body.p_level === "important"), "merkez düzeyi yazılır");
+  await info.locator("[data-info-add-channel]").click();
+  await page.getByTestId("team-new-channel-form").waitFor();
+  await page.getByRole("button", { name: "Vazgeç" }).first().click();
+  await page.getByTestId("team-new-channel-form").waitFor({ state: "detached" });
+  await openTeamInfo(page);
   await info.locator("[data-info-channel='yonetim']").click();
   await page.waitForFunction((id) => location.search.includes(`id=${id}`), CH_SECRET);
 }, { setup: twoChannels() });
@@ -384,21 +400,20 @@ await scenario("20. Ekip bilgisi (E3): tek sayfa — kanal listesi (açık olan 
 await scenario("21. Kanal bilgisi (E4): kim görür/yazar, bildirim düzeyi, yönetici Düzenle (settings=1) · Arşivle onayı; üye yönetimi görmez", async ({ page, db }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
   await page.locator("[data-team-header]").click();
-  await page.locator("[data-info-channel-info='genel']").click();
   const sheet = page.locator("[data-channel-info]");
   await sheet.waitFor();
   await sheet.getByText("Kim görür").waitFor();
   await sheet.locator("[data-notify-section='channel'] [data-option='all']").click();
   await page.waitForTimeout(300);
   assert.ok(called(db, "team_set_channel_notify").some((c) => c.body.p_channel === CH_GENERAL && c.body.p_level === "all"));
-  assert.match(await sheet.locator("[data-channel-edit]").getAttribute("href"), /settings=1/);
+  await sheet.locator("[data-channel-edit]").click();
+  await page.getByTestId("team-channel-settings-page").waitFor();
   assert.equal(await sheet.locator("[data-channel-archive]").count(), 0, "varsayılan kanal arşivlenemez");
 }, { setup: twoChannels() });
 
 await scenario("21b. Kanal bilgisi: yönetici gizli olmayan kanalı arşivler (onaylı); üye Düzenle/Arşivle görmez", async ({ page, db }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_SECRET}`);
   await page.locator("[data-team-header]").click();
-  await page.locator("[data-info-channel-info='yonetim']").click();
   await page.locator("[data-channel-info]").waitFor();
   await page.locator("[data-channel-archive]").click();
   await page.locator("#channel-confirm-title").waitFor();
@@ -410,7 +425,6 @@ await scenario("21b. Kanal bilgisi: yönetici gizli olmayan kanalı arşivler (o
 await scenario("21c. Üye: kanal bilgisinde yönetim bölümü yok", async ({ page }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
   await page.locator("[data-team-header]").click();
-  await page.locator("[data-info-channel-info='genel']").click();
   await page.locator("[data-channel-info]").waitFor();
   assert.equal(await page.locator("[data-channel-admin]").count(), 0);
 }, { role: "member", setup: twoChannels("member") });
@@ -419,7 +433,7 @@ await scenario("22. Konuk (E5): sohbette 'Konuk erişimi' bandı; Kanal ekle yok
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
   await page.locator("[data-guest-banner]").waitFor();
   assert.match(await page.locator("[data-guest-banner]").innerText(), /Konuk erişimi/);
-  await page.locator("[data-team-header]").click();
+  await openTeamInfo(page);
   await page.locator("[data-team-info]").waitFor();
   assert.equal(await page.locator("[data-info-add-channel]").count(), 0);
 }, { role: "guest", setup: twoChannels("guest") });
@@ -427,9 +441,9 @@ await scenario("22. Konuk (E5): sohbette 'Konuk erişimi' bandı; Kanal ekle yok
 await scenario("23. İngilizce: ekip bilgisi ve kanal bilgisi başlıkları", async ({ page }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
   await page.locator("[data-team-header]").click();
-  await page.getByRole("heading", { name: "Team info" }).waitFor();
-  await page.locator("[data-info-channel-info='genel']").click();
   await page.locator("[data-channel-info]").getByText("Who can see it").waitFor().catch(async () => { await page.locator("[data-channel-info]").getByText(/Channel/).first().waitFor(); });
+  await page.locator("[data-channel-info-row='team']").click();
+  await page.getByRole("heading", { name: "Team info" }).waitFor();
 }, { lang: "en", setup: twoChannels() });
 
 // --- Masaüstü çalışma alanı (Seçenek 1, docs/history/354-*) ---
@@ -437,37 +451,25 @@ const withMembers = (db) => {
   db.rpc.team_channel_members = () => ({ body: [U.bob, U.carol, U.dave].map((u) => ({ user_id: u.id, username: u.username, display_name: u.display_name ?? u.username, avatar_url: null, team_role: "member" })) });
 };
 
-await scenario("24. Masaüstü sohbet (Merkez): kartta kanal çipleri, sağda kanal bilgisi + çevrimiçi üyeler; Ara ve bilgi düğmeleri", async ({ page }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=genel`);
-  const view = page.getByTestId("team-channel-view");
-  await view.waitFor();
-  const aside = page.getByTestId("team-channel-aside");
-  assert.equal(await aside.isVisible(), true);
-  await aside.getByTestId("team-channel-info-card").waitFor();
-  await aside.getByTestId("team-online").getByText(/çevrimiçi/).waitFor();
-  assert.match(await view.locator("h3").first().innerText(), /# genel/);
-  await view.locator("[data-channel-faces]").waitFor();
-  const chips = view.getByTestId("team-channel-chips");
-  assert.equal(await chips.isVisible(), true, "kanal çipleri sohbet kartının içinde (Merkez düzeni)");
-  await chips.locator("[data-channel-chip='genel']").waitFor();
-  await view.locator("[data-chat-search-toggle]").getByText("Ara…").waitFor();
-  await view.locator("[data-chat-search-toggle]").click();
-  await page.getByPlaceholder(/ara/i).first().waitFor();
-  await view.locator("[data-channel-info-open]").click();
-  await page.locator("[data-channel-info]").waitFor();
-  await page.locator("[data-channel-info]").getByText("genel").first().waitFor();
+await scenario("24. Ekip bandı (masaüstü): «Ekip sohbetini aç» okunmamış sayısını taşır ve ekip kanal listesine gider; ⋮ menüsünde Bağlantıyı kopyala · Davet et · Bildirimler · Ekip bilgisi", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  const band = page.getByTestId("team-band");
+  await band.locator("[data-team-open-chat]").waitFor();
+  await band.locator("[data-team-open-chat] [data-team-chat-unread]").waitFor();
+  await band.locator("[data-team-menu]").click();
+  await band.locator("[data-team-copy-link]").waitFor();
+  await band.locator("[data-team-invite-header]").waitFor();
+  assert.equal(await band.getByRole("menuitem", { name: "Bildirimler" }).count(), 1);
+  await band.getByRole("menuitem", { name: "Ekip bilgisi" }).waitFor();
+  await page.keyboard.press("Escape");
+  await band.locator("[data-team-open-chat]").click();
+  await page.waitForURL(/\/messages\/local\/?\?.*hub=team/);
 }, { setup: (db) => { withMembers(db); db.addTeamChannel(CH_GENERAL, { name: "genel", myRole: "owner", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
 
-await scenario("25. Tablet: kanal kartı gizli, kanallar sohbet kartının çip satırında; çip kanalı değiştirir", async ({ page }) => {
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=genel`);
-  await page.getByTestId("team-channel-view").waitFor();
-  assert.equal(await page.getByTestId("team-channel-aside").isVisible(), false, "tablette kanal kartı yok");
-  const chips = page.getByTestId("team-channel-chips");
-  await chips.waitFor();
-  assert.ok((await chips.locator("[data-channel-chip]").count()) >= 2);
-  await chips.locator("[data-channel-chip='yonetim']").click();
-  await page.waitForFunction(() => location.search.includes("channel=yonetim"));
-}, { viewport: { width: 834, height: 1000 }, setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
+await scenario("25. Ekip bildirim sayfası: Bant ⋮ → Bildirimler (?notify=1) merkez + tüm ekip sohbetleri + proje satırı açar", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&notify=1`);
+  await page.getByTestId("team-notify-page").waitFor();
+}, { setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
 
 // --- Faz 1: mockup ile birebir sayfalar (docs/history/355-*) ---
 const member = (id, name, username, role, extra = {}) => ({ user_id: id, username, display_name: name, avatar_url: null, role, joined_at: "2026-10-01T00:00:00Z", guest_org: null, guest_until: null, group_ids: null, group_names: ["Tasarım"], ...extra });
@@ -643,16 +645,16 @@ await scenario("36. Telefon: Yönetim bölümleri (Denetim, Panel, Politikalar, 
   db.rpc.team_integrations = () => ({ body: { slug: "atolye-mor", enabled: true, audience: "members", month_reads: 0, apps: [] } });
 } });
 
-await scenario("37. Telefon: Ekip sayfasında genel üst menü görünür; açık kanalda (tam ekran sohbet) gizlenir", async ({ page }) => {
+await scenario("37. Telefon: Ekip sayfasında genel üst menü görünür; Bildirimler sayfası (?notify=1) bant ve sekmeleri gizler", async ({ page }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=projects`);
   await page.getByTestId("team-band").waitFor();
   assert.equal(await page.locator("[data-app-header]").isVisible(), true, "Genel bakış: üst menü görünür");
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
   await page.getByTestId("team-band").waitFor();
   assert.equal(await page.locator("[data-app-header]").isVisible(), true, "Üyeler: üst menü görünür");
-  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat&channel=genel`);
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-team-focus"));
-  assert.equal(await page.locator("[data-app-header]").isVisible(), false, "açık kanal: üst menü gizli");
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&notify=1`);
+  await page.getByTestId("team-notify-page").waitFor();
+  assert.equal(await page.getByTestId("team-band").count(), 0, "bildirim sayfasında bant yok (kendi başlığı)");
 }, { viewport: { width: 390, height: 800 } });
 
 await scenario("38. Telefon (Merkez, mockup): kenardan kenara bant (im + ad üstte, tam genişlik «Ekip sohbetini aç» + ⋮ altta) + kaydırılan sekme şeridi; sekme adresi değiştirir; proje açılınca bant yerine proje başlığı", async ({ page }) => {
@@ -683,7 +685,7 @@ await scenario("38. Telefon (Merkez, mockup): kenardan kenara bant (im + ad üst
   const tabsBox = await tabs.getByRole("tablist").boundingBox();
   assert.ok(tabsBox.x <= 1 && tabsBox.width >= 389, "sekme çubuğu da kenardan kenara");
   assert.ok(tabsBox.y - (bandBox.y + bandBox.height) <= 2, "sekmeler bandın hemen altında");
-  for (const key of ["projects", "approvals", "chat", "members", "panel", "admin"]) await tabs.locator(`[data-team-tab-link=${key}]`).waitFor({ state: "attached" });
+  for (const key of ["projects", "approvals", "members", "panel", "admin"]) await tabs.locator(`[data-team-tab-link=${key}]`).waitFor({ state: "attached" });
   await tabs.locator("[data-team-tab-link=approvals]").click();
   await page.waitForFunction(() => location.search.includes("tab=approvals"));
   await page.getByTestId("team-approvals").waitFor();

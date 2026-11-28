@@ -10,6 +10,9 @@ import { MessagesSquare } from "@/components/icons/messages-square";
 import { Bell } from "@/components/icons/bell";
 import { Flag } from "@/components/icons/flag";
 import { Link2 } from "@/components/icons/link-2";
+import { LogOut } from "@/components/icons/log-out";
+import { UserPlus } from "@/components/icons/user-plus";
+import { Info } from "@/components/icons/info";
 import { DropdownMenu, MenuItem } from "@/components/ui/dropdown-menu";
 import { useReport } from "@/features/moderation/report-provider";
 import { absoluteUrl, cn, formatCount } from "@/lib/utils";
@@ -41,7 +44,9 @@ import { useCommunityPresenceCount } from "@/features/presence/community-presenc
 import { CommunityCover } from "./community-cover";
 import { Eyebrow } from "@/features/content/detail-parts";
 import { accessibleTabs, communityChatHref, communityHref, communityTopicLabelKey, resolveCommunityView, type CommunityTab } from "@/lib/communities";
-import { can } from "@/lib/chat-groups";
+import { can, leaveOutcome } from "@/lib/chat-groups";
+import { membersSections } from "@/lib/communities";
+import { LeaveCommunityDialog } from "@/features/groups/leave-community-dialog";
 import { memberCountText } from "@/lib/group-labels";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { ChatGroup, GroupRole } from "@/types";
@@ -100,6 +105,7 @@ function CommunityPageInner() {
   const unread = conversations.find((c) => c.id === id)?.unreadCount ?? 0;
   const onlineCount = useCommunityPresenceCount(id);
   const { openReport } = useReport();
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   function goTab(next: CommunityTab, section?: string) {
     if (id) router.replace(communityHref(id, next, section));
@@ -224,10 +230,30 @@ function CommunityPageInner() {
                       void navigator.clipboard?.writeText(absoluteUrl(communityHref(g.id))).then(() => show(t("common.copied")), () => undefined);
                     }}
                   />
+                  {role && membersSections(role, g.rolePermissions).includes("invites") && (
+                    <MenuItem
+                      icon={<UserPlus size={16} />}
+                      label={t("tm.invite.title")}
+                      onClick={() => {
+                        close();
+                        goTab("members", "invites");
+                      }}
+                    />
+                  )}
                   {role && (
                     <MenuItem
                       icon={<Bell size={16} />}
                       label={t("communities.menu.preferences")}
+                      onClick={() => {
+                        close();
+                        goTab("about");
+                      }}
+                    />
+                  )}
+                  {role && (
+                    <MenuItem
+                      icon={<Info size={16} />}
+                      label={t("groups.chat.info")}
                       onClick={() => {
                         close();
                         goTab("about");
@@ -242,6 +268,19 @@ function CommunityPageInner() {
                       onClick={() => {
                         close();
                         openReport({ type: "community", id: g.id, title: g.name });
+                      }}
+                    />
+                  )}
+                  {role && (
+                    <MenuItem
+                      icon={<LogOut size={16} />}
+                      label={t("groups.about.leave")}
+                      danger
+                      onClick={() => {
+                        close();
+                        // Sahip başka üye varken ayrılamaz: açıklama ve devir yolu Hakkında sekmesindedir.
+                        if (leaveOutcome(role, g.memberCount) === "must_transfer") goTab("about");
+                        else setLeaveOpen(true);
                       }}
                     />
                   )}
@@ -319,6 +358,19 @@ function CommunityPageInner() {
               </div>
             </HubDetailLayout>
           </>
+        )}
+        {leaveOpen && role && (
+          <LeaveCommunityDialog
+            groupId={g.id}
+            name={g.name}
+            role={role}
+            memberCount={g.memberCount}
+            onLeft={() => {
+              setLeaveOpen(false);
+              void membershipChanged("none");
+            }}
+            onClose={() => setLeaveOpen(false)}
+          />
         )}
         {toastNode}
       </div>

@@ -8,6 +8,12 @@ import { createDb, installMock, U } from "./mock.mjs";
 
 const PORT = 4231;
 const BASE = `http://localhost:${PORT}/promptly`;
+const openTeamInfo = async (page) => {
+  // Başlığa dokunmak bulunulan KANALIN bilgisini açar (docs/history/488-*); Ekip bilgisine E bölümündeki satırdan geçilir.
+  await page.locator("[data-team-header]").click();
+  await page.locator("[data-channel-info]").waitFor();
+  await page.locator("[data-channel-info-row='team']").click();
+};
 const server = await serve(PORT);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
 const results = [];
@@ -282,10 +288,10 @@ await scenario("8. Düzenleyici: kanal ekle düğmesi ve sohbeti olmayan dosyala
 
 await scenario("9. Kanal bilgisi: ekip sessizken 'bu kanaldan bildirim gelmiyor' bandı + 'Ekibin sesini aç' team_set_mute(false); düzey açıklaması görünür", async ({ page, db }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
-  await page.locator("[data-team-header]").click();
+  await openTeamInfo(page);
   const info = page.locator("[data-team-info]");
   await info.waitFor();
-  await info.locator('[data-mute-card="team"][data-muted="true"]').waitFor();
+  await info.locator("[data-segmented='team-notify-hub']").getByRole("radio", { name: "Sessiz", checked: true }).waitFor();
   await info.locator("[data-info-channel-info='genel']").click();
   const sheet = page.locator("[data-channel-info]");
   await sheet.waitFor();
@@ -303,7 +309,7 @@ await scenario("9. Kanal bilgisi: ekip sessizken 'bu kanaldan bildirim gelmiyor'
 
 await scenario("10. Kanal bilgisi: proje sessizken bant 'Projenin sesini aç' (proje kimliğiyle); proje ana kanalı arşivlenemez/silinemez", async ({ page, db }) => {
   await page.goto(`${BASE}/messages/local?id=${CH_MAIN}`);
-  await page.locator("[data-team-header]").click();
+  await openTeamInfo(page);
   const info = page.locator("[data-team-info]");
   await info.waitFor();
   await info.locator("[data-info-channel-info='villa-projesi']").click();

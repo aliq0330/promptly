@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { listMyTeams, listTeamChannels, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
 import { teamLink } from "@/lib/teams";
+import { teamHubHref } from "@/lib/team-chat";
 import { formatRelativeTime } from "@/lib/utils";
 import { TeamMark } from "./team-ui";
 
@@ -62,7 +63,7 @@ export function TeamChannelsInbox() {
           <ul className="divide-y divide-border-soft">
             {channels.map((channel) => (
               <li key={channel.id}>
-                <Link href={teamLink(team.id, "chat", { channel: channel.name })} data-team-channel-row={channel.id} className="flex min-h-12 items-center gap-3 px-1 py-2 hover:bg-surface-soft">
+                <Link href={teamHubHref(team.id, null, channel.id)} data-team-channel-row={channel.id} className="flex min-h-12 items-center gap-3 px-1 py-2 hover:bg-surface-soft">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-surface-soft text-text-secondary">
                     {channel.mode === "private" ? <Lock size={16} aria-hidden /> : <Hash size={16} aria-hidden />}
                   </span>
