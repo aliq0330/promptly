@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import { OptionGroup, type OptionItem } from "@/components/ui/option-group";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
-import type { NotifyChatLevel, NotifyPick } from "@/lib/notify-standard";
+import { NOTIFY_MUTE_HOURS, type NotifyChatLevel, type NotifyPick } from "@/lib/notify-standard";
 
 /** Bildirim standardı (docs/history/485-*): Topluluk odası ve ekip kanalı AYNI "Bildirimler" bölümünü kullanır; seçenekler ve sözcükler tek yerde. */
 
@@ -43,6 +44,38 @@ export function NotifyInheritBanner({ scope, busy, onUnmute }: { scope: "team" |
 }
 
 /**
+ * Süreli sessizlik (docs/history/486-*): her kademede (topluluk, oda, ekip, proje, kanal) AYNI süreler ve cümle. Seçince `onPick(saat)`, etkinse bitişi
+ * ve "Sesi aç" görünür. Süre bitince sunucu kendiliğinden eski düzeye döner (zamanlayıcı yok).
+ */
+export function NotifyMuteFor({ until, busy, hint, onPick, onClear, testId }: { until: string | null | undefined; busy?: boolean; hint?: string; onPick: (hours: number) => void; onClear: () => void; testId?: string }) {
+  const { t, language } = useTranslation();
+  // Sunucu yalnız GELECEKTEKİ bitişi döner (dolmuş süre null gelir); render içinde saat okunmaz.
+  const active = Boolean(until);
+  return (
+    <div className="space-y-2" data-notify-mute={testId}>
+      <p className="text-caption font-semibold text-text-muted">{t("notify.muteFor")}</p>
+      <ChoiceGroup<string>
+        variant="pill"
+        ariaLabel={t("notify.muteFor")}
+        value={null}
+        disabled={busy}
+        onChange={(key) => onPick(Number(key))}
+        options={NOTIFY_MUTE_HOURS.map((h) => ({ key: String(h), label: t(`communities.notify.hours.${h}` as "communities.notify.hours.1") }))}
+      />
+      {active && until && (
+        <p className="text-small text-text-secondary" data-notify-muted-until>
+          {t("notify.mutedUntil", { until: new Date(until).toLocaleString(language === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })}{" "}
+          <button type="button" disabled={busy} onClick={onClear} className="font-semibold text-primary-text hover:underline disabled:opacity-50">
+            {t("notify.unmute")}
+          </button>
+        </p>
+      )}
+      {hint && <p className="text-caption text-text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+/**
  * "Bildirimler" bölümü: seçenek kartları (Varsayılan · Tüm mesajlar · Bahsetmeler · Sessiz; kademe hangilerini sunuyorsa onlar) + isteğe bağlı miras bandı.
  * Seçenekleri çağıran kurar (`items`); sıra ve etiketler `NOTIFY_PICK_LABEL`'dan gelir.
  */
@@ -54,6 +87,7 @@ export function NotifySection<K extends NotifyPick>({
   disabled,
   testId,
   banner,
+  mute,
 }: {
   heading: string;
   value: K;
@@ -63,6 +97,8 @@ export function NotifySection<K extends NotifyPick>({
   /** Testler ve çözümleme için kademe adı: "room" | "channel". */
   testId: string;
   banner?: ReactNode;
+  /** Altta "Geçici sessize al" satırı (`NotifyMuteFor`). */
+  mute?: ReactNode;
 }) {
   const { t } = useTranslation();
   const options: OptionItem<K>[] = items.map((item) => ({ key: item.key, label: t(NOTIFY_PICK_LABEL[item.key]), description: item.description }));
@@ -71,6 +107,7 @@ export function NotifySection<K extends NotifyPick>({
       <p className="text-caption font-semibold text-text-muted">{heading}</p>
       {banner}
       <OptionGroup<K> value={value} options={options} onChange={onChange} ariaLabel={heading} disabled={disabled} />
+      {mute}
     </div>
   );
 }

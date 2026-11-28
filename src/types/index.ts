@@ -515,6 +515,12 @@ export interface CommunityRoom {
   lastMessageAt: string | null;
   /** Çağıran şu an bu odaya yazabilir mi (sunucu hesaplar: arşiv, kapalı topluluk, politika). */
   canPost: boolean;
+  /** Bildirim standardı Faz 2 (docs/history/486-*): kendi seçimim (boş/undefined = "Varsayılan": topluluk sohbet düzeyini izle). */
+  notifyLevel?: "all" | "mentions" | "none" | null;
+  /** Süreli sessizlik bitişi (yalnız gelecekteyse dolu). */
+  mutedUntil?: string | null;
+  /** ETKİN düzey (sunucu çözer: topluluk süreli sessizliği, oda süresi, kendi seçimim, sohbet düzeyi). Eski sunucuda yok. */
+  effectiveLevel?: "all" | "mentions" | "none";
 }
 
 /** Sabitlenmiş mesaj (`pinned_messages`): mesajın kendisi kopyalanmaz, yalnız başvuru + kim/ne zaman sabitledi. */

@@ -248,7 +248,20 @@ await scenario("9. Oda sessize alma: ⋮ menüsü → sunucuya yazılır; oda bi
   assert.equal(await page.locator("[data-notify-section='room'] [data-option='none']").getAttribute("aria-checked"), "true");
   await page.locator("[data-notify-section='room'] [data-option='all']").click();
   await page.waitForTimeout(300);
-  assert.ok(db.roomCalls.some((c) => c.fn === "mute" && c.body.p_muted === false && c.body.p_room_id === seedResult.ann.id), "oda bilgisinden sesi açılır");
+  assert.ok(db.roomCalls.some((c) => c.fn === "notify" && c.body.p_level === "all" && c.body.p_room_id === seedResult.ann.id), "oda bilgisinden sesi açılır (düzey: Tüm mesajlar)");
+  // Bildirim standardı Faz 2: oda artık dört seçenekli (Varsayılan · Tüm mesajlar · Bahsetmeler · Sessiz) ve süreli sessize alınabilir.
+  const section = page.locator("[data-notify-section='room']");
+  for (const opt of ["default", "all", "mentions", "none"]) assert.equal(await section.locator(`[data-option='${opt}']`).count(), 1, `seçenek ${opt}`);
+  await section.locator("[data-option='mentions']").click();
+  await page.waitForTimeout(300);
+  assert.ok(db.roomCalls.some((c) => c.fn === "notify" && c.body.p_level === "mentions"), "Bahsetmeler seçimi sunucuya yazılır");
+  await section.locator("[data-option='default']").click();
+  await page.waitForTimeout(300);
+  assert.ok(db.roomCalls.some((c) => c.fn === "notify" && c.body.p_level === null), "Varsayılan = null");
+  await section.getByRole("radio", { name: "1 saat" }).click();
+  await page.waitForTimeout(300);
+  const timed = db.roomCalls.filter((c) => c.fn === "muteUntil").at(-1);
+  assert.ok(timed && timed.body.p_room_id === seedResult.ann.id && new Date(timed.body.p_until) > new Date(), "süreli sessiz: gelecekte bir bitiş yazılır");
 }, { setup: (db) => { seedResult = seed(db); } });
 
 // 10
@@ -529,7 +542,7 @@ await scenario("15. Mobil: bilgi sayfası, sohbet ve yönetim yatay taşma yapma
 }, { viewport: { width: 360, height: 740 }, setup: (db) => { seedResult = seed(db); } });
 
 await scenario("16. Oda yüklenemezse (eski veritabanı) sohbet eski davranışla açılır: oda çipleri yok, mesajlar tam", async ({ page, db }) => {
-  db.rpc.community_rooms_overview = () => ({ status: 404, body: { code: "PGRST202", message: "function not found" } });
+  db.rpc.community_rooms_overview = db.rpc.community_rooms_overview_v2 = () => ({ status: 404, body: { code: "PGRST202", message: "function not found" } });
   await page.goto(`${BASE}/messages/local?id=${G}`);
   await page.locator("button[aria-label^='Topluluk seçenekleri'], button[aria-label^='Community options']").first().waitFor();
   await page.waitForTimeout(500);

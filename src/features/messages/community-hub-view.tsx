@@ -106,7 +106,7 @@ export function CommunityHubView({ communityId, embedded = false }: { communityI
     },
     mute: async (key, muted) => {
       await setRoomMuted(key, muted);
-      patchCachedRoom(communityId, key, { muted });
+      patchCachedRoom(communityId, key, { muted, notifyLevel: muted ? "none" : null, mutedUntil: null });
     },
     remove: isOwner
       ? async (key) => {

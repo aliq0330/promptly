@@ -1135,13 +1135,13 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
   async function toggleRoomMute() {
     if (!id || !activeRoom) return;
     const muting = !activeRoom.muted;
-    patchCachedRoom(id, activeRoom.id, { muted: muting });
+    patchCachedRoom(id, activeRoom.id, { muted: muting, notifyLevel: muting ? "none" : null, mutedUntil: null });
     try {
       await setRoomMuted(activeRoom.id, muting);
       showToast(muting ? t("rooms.chat.mutedToast") : t("rooms.chat.unmutedToast"));
     } catch (err) {
       console.error("setRoomMuted", err);
-      patchCachedRoom(id, activeRoom.id, { muted: !muting });
+      patchCachedRoom(id, activeRoom.id, { muted: !muting, notifyLevel: activeRoom.notifyLevel, mutedUntil: activeRoom.mutedUntil });
       showToast(t("rooms.chat.muteFailed"));
     }
   }

@@ -8,11 +8,11 @@ import { Search } from "@/components/icons/search";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
-import { NotifySection } from "@/features/notify/notify-section";
-import { roomPick } from "@/lib/notify-standard";
+import { NOTIFY_PICK_LABEL, NotifyMuteFor, NotifySection } from "@/features/notify/notify-section";
+import { muteUntilFromHours, pickToServer, roomPickOf, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { communityHref } from "@/lib/communities";
-import { archiveCommunityRoom, setRoomMuted } from "@/lib/supabase/community-rooms";
+import { archiveCommunityRoom, setRoomMuteUntil, setRoomNotify } from "@/lib/supabase/community-rooms";
 import { cn } from "@/lib/utils";
 import type { CommunityRoom } from "@/types";
 import { RoomFormModal } from "./room-form-modal";
@@ -20,8 +20,6 @@ import { RoomIconTile } from "./room-icon";
 import { patchCachedRoom, refreshCommunityRooms } from "./use-community-rooms";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { DialogShell } from "@/components/ui/dialog-shell";
-
-type RoomNotify = "all" | "none";
 
 /**
  * Oda bilgisi (Yön A, mockup "Topluluk 4", docs/history/353-*): topluluk sohbetinin oda çipinden / bilgi sayfasındaki oda satırından açılan alttan sayfa.
@@ -58,15 +56,33 @@ export function RoomInfoSheet({
   const [editing, setEditing] = useState(false);
   const readOnly = !room.isDefault && room.postingPolicy === "admins";
 
-  async function changeNotify(next: RoomNotify) {
+  async function changeNotify(next: NotifyPick) {
     setBusy(true);
     setError(null);
-    const muted = next === "none";
-    patchCachedRoom(community.id, room.id, { muted });
+    const server = pickToServer(next);
+    const before = { notifyLevel: room.notifyLevel, muted: room.muted, mutedUntil: room.mutedUntil };
+    patchCachedRoom(community.id, room.id, { notifyLevel: server, muted: server === "none", mutedUntil: null });
     try {
-      await setRoomMuted(room.id, muted);
+      await setRoomNotify(room.id, server);
+      await refreshCommunityRooms(community.id);
     } catch {
-      patchCachedRoom(community.id, room.id, { muted: !muted });
+      patchCachedRoom(community.id, room.id, before);
+      setError(t("rooms.chat.muteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function muteFor(hours: number | null) {
+    setBusy(true);
+    setError(null);
+    const until = hours === null ? null : muteUntilFromHours(hours);
+    patchCachedRoom(community.id, room.id, { mutedUntil: until });
+    try {
+      await setRoomMuteUntil(room.id, until);
+      await refreshCommunityRooms(community.id);
+    } catch {
+      patchCachedRoom(community.id, room.id, { mutedUntil: room.mutedUntil });
       setError(t("rooms.chat.muteFailed"));
     } finally {
       setBusy(false);
@@ -124,14 +140,17 @@ export function RoomInfoSheet({
               ))}
             </dl>
 
-            <NotifySection<"all" | "none">
+            <NotifySection<NotifyPick>
               testId="room"
               heading={t("rooms.info.notifyHeading")}
-              value={roomPick(room.muted)}
+              value={roomPickOf(room.notifyLevel, room.effectiveLevel !== undefined, room.muted)}
               disabled={busy}
               onChange={(next) => void changeNotify(next)}
+              mute={<NotifyMuteFor testId="room" until={room.mutedUntil} busy={busy} onPick={(h) => void muteFor(h)} onClear={() => void muteFor(null)} />}
               items={[
+                { key: "default", description: room.effectiveLevel && !room.notifyLevel && !room.mutedUntil ? t("notify.default.room", { level: t(NOTIFY_PICK_LABEL[room.effectiveLevel]) }) : t("notify.default.roomUnknown") },
                 { key: "all", description: t("notify.room.all") },
+                { key: "mentions", description: t("notify.room.mentions") },
                 { key: "none", description: t("notify.room.none") },
               ]}
             />

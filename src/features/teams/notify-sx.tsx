@@ -8,10 +8,10 @@ import { SxAvatar, SxBarAction, SxBtn, SxCard, SxField, SxGap, SxHash, SxLabel, 
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { listProjects, type ProjectSummary } from "@/lib/supabase/team-projects";
-import { archiveTeamChannel, deleteTeamChannel, setChannelNotify, setMemberRole, updateTeamChannel, type TeamChannel, type TeamMember } from "@/lib/supabase/teams";
+import { archiveTeamChannel, deleteTeamChannel, fetchTeamChatLevel, muteChannelUntil, setChannelNotify, setMemberRole, setTeamChatLevel, updateTeamChannel, type TeamChannel, type TeamMember } from "@/lib/supabase/teams";
 import { teamLink, teamRank, type TeamRole } from "@/lib/teams";
-import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL } from "@/features/notify/notify-section";
-import { channelPick, NOTIFY_PICK_ORDER, pickToServer, type NotifyPick } from "@/lib/notify-standard";
+import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyMuteFor } from "@/features/notify/notify-section";
+import { channelDefaultLevel, channelPickOf, muteUntilFromHours, NOTIFY_PICK_ORDER, pickToServer, type NotifyChatLevel, type NotifyPick } from "@/lib/notify-standard";
 import type { TeamCtx } from "./team-page";
 import { useTeamChannelList, useTeamMutes } from "./team-chat-data";
 import { roleLabelKey } from "./team-ui";
@@ -115,7 +115,7 @@ export function ChannelSettingsSx({ ctx, channel, onClose, onChanged }: { ctx: T
   const [description, setDescription] = useState(channel.description ?? "");
   const [mode, setMode] = useState<"open" | "private">(channel.mode === "private" ? "private" : "open");
   const [editing, setEditing] = useState<"name" | "description" | null>(null);
-  const [level, setLevel] = useState<NotifyPick>(channelPick(channel.notifyLevel, channel.notifyDefault));
+  const [level, setLevel] = useState<NotifyPick>(channelPickOf(channel.myNotifyLevel, channel.notifyLevel, channelDefaultLevel(channel.teamChatLevel, channel.notifyDefault)));
   const [posting, setPosting] = useState<"members" | "admins">(channel.postingPolicy);
   const action = useAsyncAction();
   const [confirm, setConfirm] = useState<null | "archive" | "delete">(null);
@@ -278,7 +278,15 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
       alive = false;
     };
   }, [team.id]);
-  const pickOf = (c: TeamChannel): NotifyPick => channelPick(c.notifyLevel, c.notifyDefault);
+  const pickOf = (c: TeamChannel): NotifyPick => channelPickOf(c.myNotifyLevel, c.notifyLevel, channelDefaultLevel(c.teamChatLevel, c.notifyDefault));
+  const [chatLevel, setChatLevel] = useState<NotifyChatLevel | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchTeamChatLevel(team.id).then((l) => alive && setChatLevel(l));
+    return () => {
+      alive = false;
+    };
+  }, [team.id]);
   const levelLabel = (c: TeamChannel) => (c.muted || c.notifyLevel === "none" ? t("notify.level.none") : t(NOTIFY_PICK_LABEL[c.notifyLevel]));
   const busy = mutes.busy || !mutes.loaded;
   return (
@@ -296,6 +304,36 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
             options={[{ key: "all", label: t("notify.hub.all") }, { key: "none", label: t("notify.level.none") }]}
           />
           <p className="hint" style={{ padding: "8px 4px 4px" }}>{t("ay.notify.muteTeamDesc")}</p>
+        </SxCard>
+        <div style={{ margin: "12px 16px 0" }}>
+          <NotifyMuteFor testId="team" until={mutes.teamUntil} busy={busy} hint={t("notify.muteFor.team")} onPick={(h) => void mutes.muteFor(null, muteUntilFromHours(h))} onClear={() => void mutes.muteFor(null, null)} />
+        </div>
+
+        <SxLabel>{t("notify.section.chats")}</SxLabel>
+        <SxCard style={{ padding: 12 }}>
+          <div className="t" style={{ padding: "2px 4px 10px" }}>{t("notify.chats.team")}</div>
+          <ChoiceGroup<NotifyChatLevel>
+            variant="sx-seg"
+            ariaLabel={t("notify.chats.team")}
+            value={chatLevel}
+            disabled={action.busy}
+            onChange={(next) =>
+              void action.run(async () => {
+                const before = chatLevel;
+                setChatLevel(next);
+                try {
+                  await setTeamChatLevel(team.id, next);
+                  reload();
+                } catch (err) {
+                  setChatLevel(before);
+                  throw err;
+                }
+                return true;
+              })
+            }
+            options={[{ key: "all", label: t("notify.level.all") }, { key: "mentions", label: t("notify.level.mentions") }, { key: "none", label: t("notify.level.none") }]}
+          />
+          <p className="hint" style={{ padding: "8px 4px 4px" }}>{t("notify.chats.teamHint")}</p>
         </SxCard>
         <SxLabel>{t("ay.notify.projects")}</SxLabel>
         <SxCard>
@@ -341,12 +379,13 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
           title={pick.name}
           label={t("ay.chan.yourNotify")}
           options={[
-            { key: "default", label: t("notify.level.default"), desc: t("notify.default.channel", { level: t(NOTIFY_PICK_LABEL[pick.notifyDefault]) }) },
+            { key: "default", label: t("notify.level.default"), desc: t("notify.default.channel", { level: t(NOTIFY_PICK_LABEL[channelDefaultLevel(pick.teamChatLevel, pick.notifyDefault)]) }) },
             { key: "all", label: t("notify.level.all"), desc: t(NOTIFY_CHANNEL_HINT.all) },
             { key: "mentions", label: t("notify.level.mentions"), desc: t(NOTIFY_CHANNEL_HINT.mentions) },
             { key: "none", label: t("notify.level.none"), desc: t(NOTIFY_CHANNEL_HINT.none) },
           ]}
           value={pickOf(pick)}
+          note={<NotifyMuteFor testId="channel" until={pick.mutedUntil} busy={action.busy} onPick={(h) => void action.run(async () => { await muteChannelUntil(pick.id, muteUntilFromHours(h)); reload(); return true; })} onClear={() => void action.run(async () => { await muteChannelUntil(pick.id, null); reload(); return true; })} />}
           onPick={(next) => void action.run(async () => { await setChannelNotify(pick.id, pickToServer(next)); reload(); return true; })}
           pickLabel={t("ay.pick")}
           testId="team-notify-level-picker"
@@ -364,6 +403,7 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
             { key: "none", label: t("notify.level.none"), desc: t("notify.picker.projectNone") },
           ]}
           value={mutes.isProjectMuted(pickProject.id) ? "none" : "all"}
+          note={<NotifyMuteFor testId="project" until={mutes.projectUntil(pickProject.id)} busy={busy} onPick={(h) => void mutes.muteFor(pickProject.id, muteUntilFromHours(h))} onClear={() => void mutes.muteFor(pickProject.id, null)} />}
           onPick={(next) => void mutes.setProjectMuted(pickProject.id, next === "none")}
           pickLabel={t("ay.pick")}
           testId="team-notify-project-picker"

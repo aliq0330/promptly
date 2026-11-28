@@ -22,7 +22,14 @@ interface RoomOverviewRow {
   unread_count: number | null;
   last_message_at: string | null;
   can_post: boolean;
+  /** v2 (docs/history/486-*) sütunları; eski sunucuda yoktur. */
+  notify_level?: string | null;
+  muted_until?: string | null;
+  effective_level?: string | null;
 }
+
+const LEVELS = ["all", "mentions", "none"] as const;
+const asLevel = (v: unknown): "all" | "mentions" | "none" | null => (LEVELS as readonly unknown[]).includes(v) ? (v as "all" | "mentions" | "none") : null;
 
 const ICONS: readonly string[] = ["message", "prompt", "image", "megaphone", "sparkles", "help", "shield", "palette"];
 
@@ -42,11 +49,17 @@ export function mapRoomRow(row: RoomOverviewRow): CommunityRoom {
     unreadCount: Number(row.unread_count ?? 0),
     lastMessageAt: row.last_message_at,
     canPost: row.can_post === true,
+    notifyLevel: asLevel(row.notify_level),
+    mutedUntil: row.muted_until ?? null,
+    effectiveLevel: asLevel(row.effective_level) ?? undefined,
   };
 }
 
 /** Bir topluluğun odaları + kişisel durumum + okunmamış sayıları. Üye değilsem ya da migration yoksa boş liste. */
 export async function fetchCommunityRooms(communityId: string): Promise<CommunityRoom[]> {
+  // v2 düzey/süre sütunlarını da döner; migration henüz uygulanmadıysa (eski sunucu) eski işleve düşer.
+  const v2 = await supabase.rpc("community_rooms_overview_v2", { p_community_id: communityId });
+  if (!v2.error) return Array.isArray(v2.data) ? (v2.data as RoomOverviewRow[]).map(mapRoomRow) : [];
   const { data, error } = await supabase.rpc("community_rooms_overview", { p_community_id: communityId });
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? (data as RoomOverviewRow[]).map(mapRoomRow) : [];
@@ -105,6 +118,21 @@ export async function markRoomReadUpTo(roomId: string, upTo: string): Promise<bo
 
 export async function setRoomMuted(roomId: string, muted: boolean): Promise<void> {
   await callRpc<null>("set_room_muted", { p_room_id: roomId, p_muted: muted });
+}
+
+/** Bu odadaki bildirim düzeyim: "all" | "mentions" | "none"; null = Varsayılan (topluluk sohbet düzeyini izle). Süreli sessizliği iptal eder. */
+export async function setRoomNotify(roomId: string, level: "all" | "mentions" | "none" | null): Promise<void> {
+  await callRpc<null>("set_room_notify", { p_room_id: roomId, p_level: level });
+}
+
+/** Odayı süreyle sessize al (düzeyine dokunmaz); `until` null ise süreli sessizliği kaldırır. */
+export async function setRoomMuteUntil(roomId: string, until: string | null): Promise<void> {
+  await callRpc<null>("set_room_mute_until", { p_room_id: roomId, p_until: until });
+}
+
+/** "Tüm topluluk sohbetleri" düzeyim (docs/history/486-*): "none" eski sohbet sessize almasıdır. */
+export async function setCommunityChatLevel(communityId: string, level: "all" | "mentions" | "none"): Promise<void> {
+  await callRpc<null>("set_community_chat_level", { p_community: communityId, p_level: level });
 }
 
 /** Odayı kendim için sabitle / sabitlemeyi kaldır (docs/history/381-*). */

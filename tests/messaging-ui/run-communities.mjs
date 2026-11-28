@@ -522,7 +522,11 @@ await scenario("16b. Bildirim tercihi: Tümü / Yalnızca önemli / Sessiz kendi
   assert.ok(patches.every((c) => !("role" in c.body)), "only the preference columns are written");
   // Bildirim standardı (docs/history/485-*): "Tüm topluluk sohbetleri" ekip ile aynı sözlüğü kullanır (Tüm mesajlar · Sessiz) ve kendi üyelik satırının muted_at'ini yazar.
   const chats = prefs.getByRole("radiogroup", { name: "Tüm topluluk sohbetleri" });
-  assert.equal(await chats.getByRole("radio", { name: "Tüm mesajlar" }).getAttribute("aria-checked"), "true");
+  assert.equal(await chats.getByRole("radio", { name: "Bahsetmeler" }).getAttribute("aria-checked"), "true", "varsayılan sohbet düzeyi Bahsetmeler");
+  await chats.getByRole("radio", { name: "Tüm mesajlar" }).click();
+  await page.waitForFunction(() => document.querySelector("[aria-label='Tüm topluluk sohbetleri'] [aria-checked='true']")?.textContent === "Tüm mesajlar");
+  assert.equal(calls(db, "rpc/set_community_chat_level").at(-1).body.p_level, "all");
+  assert.equal(db.member(C1, ME).chat_notify_level, "all");
   await chats.getByRole("radio", { name: "Sessiz" }).click();
   await page.waitForFunction(() => document.querySelector("[aria-label='Tüm topluluk sohbetleri'] [aria-checked='true']")?.textContent === "Sessiz");
   assert.ok(db.member(C1, ME).muted_at, "chat muted_at stored");

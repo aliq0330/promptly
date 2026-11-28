@@ -10,10 +10,10 @@ import { Search } from "@/components/icons/search";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
-import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyInheritBanner, NotifySection } from "@/features/notify/notify-section";
-import { channelPick, pickToServer, type NotifyPick } from "@/lib/notify-standard";
+import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyInheritBanner, NotifyMuteFor, NotifySection } from "@/features/notify/notify-section";
+import { channelDefaultLevel, channelPickOf, muteUntilFromHours, pickToServer, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { archiveTeamChannel, deleteTeamChannel, setChannelNotify, setTeamMute, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
+import { archiveTeamChannel, deleteTeamChannel, muteChannelUntil, setChannelNotify, setTeamMute, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
 import { channelParam } from "@/lib/team-chat";
 import { teamLink, teamRoleCan } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -123,12 +123,13 @@ export function ChannelInfoSheet({
             <NotifySection<NotifyPick>
               testId="channel"
               heading={t("th.notify.heading")}
-              value={channelPick(channel.notifyLevel, channel.notifyDefault)}
+              value={channelPickOf(channel.myNotifyLevel, channel.notifyLevel, channelDefaultLevel(channel.teamChatLevel, channel.notifyDefault))}
               disabled={busy}
               onChange={(next) => void run(() => setChannelNotify(channel.id, pickToServer(next)), onChanged)}
+              mute={<NotifyMuteFor testId="channel" until={channel.mutedUntil} busy={busy} onPick={(h) => void run(() => muteChannelUntil(channel.id, muteUntilFromHours(h)), onChanged)} onClear={() => void run(() => muteChannelUntil(channel.id, null), onChanged)} />}
               banner={inherited ? <NotifyInheritBanner scope={inherited} busy={busy} onUnmute={() => void run(() => setTeamMute(team.id, inherited === "project" ? (channel.projectId ?? null) : null, false), onChanged)} /> : undefined}
               items={[
-                { key: "default", description: t("notify.default.channel", { level: t(NOTIFY_PICK_LABEL[channel.notifyDefault]) }) },
+                { key: "default", description: t("notify.default.channel", { level: t(NOTIFY_PICK_LABEL[channelDefaultLevel(channel.teamChatLevel, channel.notifyDefault)]) }) },
                 { key: "all", description: t(NOTIFY_CHANNEL_HINT.all) },
                 { key: "mentions", description: t(NOTIFY_CHANNEL_HINT.mentions) },
                 { key: "none", description: t(NOTIFY_CHANNEL_HINT.none) },
