@@ -46,7 +46,7 @@ function seed(db, { role = "owner", invitations = [] } = {}) {
       return { body: fn(body) };
     };
     // Kanal listesi artık `team_channels_overview` (docs/history/369-*): eski adın yanıtı yeni adda da geçerlidir.
-    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc[name];
+    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc.team_channels_overview_v2 = db.rpc[name];
   };
   reply("my_teams", () => [teamRow(role)]);
   reply("my_teams_preview", () => [{ team_id: TEAM, members_preview: [{ user_id: "u1", username: "aylin", display_name: "Aylin Demir", avatar_url: null }, { user_id: "u2", username: "elifk", display_name: "Elif Kaya", avatar_url: null }], recent: { action: "member_joined", actor_name: "Elif Kaya", label: null, at: "2026-11-08T08:00:00Z" } }]);

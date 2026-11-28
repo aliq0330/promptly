@@ -47,12 +47,18 @@ export function setupRooms(db) {
       .map((r) => ({
         id: r.id, name: r.name, description: r.description, icon: r.icon, section: r.section, position: r.position,
         posting_policy: r.posting_policy, read_policy: r.read_policy, is_default: r.is_default, archived_at: r.archived_at,
-        muted: Boolean(stateOf(r.id)?.muted_at), unread_count: unreadOf(r),
+        muted: Boolean(stateOf(r.id)?.muted_at) || stateOf(r.id)?.notify_level === "none", unread_count: unreadOf(r),
+        // v2 sütunları (docs/history/486-*): kendi seçimim, süreli sessizlik, etkin düzey (varsayılan "mentions").
+        notify_level: stateOf(r.id)?.notify_level ?? (stateOf(r.id)?.muted_at ? "none" : null),
+        muted_until: stateOf(r.id)?.muted_until ?? null,
+        effective_level: stateOf(r.id)?.notify_level ?? (stateOf(r.id)?.muted_at ? "none" : "mentions"),
         last_message_at: db.messages.filter((m) => m.conversation_id === r.community_id && (r.is_default ? !m.room_id : m.room_id === r.id)).map((m) => m.created_at).sort().pop() ?? null,
         can_post: !r.archived_at && !g.closed_at && (r.posting_policy === "members" || STAFF.includes(role)) && (!r.is_default || g.posting_policy === "members" || STAFF.includes(role)),
       }));
     return ok(rows);
   };
+  // Faz 2 istemcisi önce v2 ister (docs/history/486-*); taklitte aynı yanıt.
+  db.rpc.community_rooms_overview_v2 = db.rpc.community_rooms_overview;
   db.rpc.community_last_rooms = (body) => {
     const out = [];
     for (const cid of body.p_conversation_ids ?? []) {
@@ -117,6 +123,23 @@ export function setupRooms(db) {
     let s = stateOf(body.p_room_id);
     if (!s) { s = { user_id: ME, room_id: body.p_room_id, last_read_at: null, muted_at: null }; db.roomState.push(s); }
     s.muted_at = body.p_muted ? db.stamp() : null;
+    return ok();
+  };
+  // Bildirim standardı Faz 2 (docs/history/486-*): oda düzeyi (null = Varsayılan) ve süreli sessizlik. "none" eski muted_at ile eşitlenir.
+  db.rpc.set_room_notify = (body) => {
+    db.roomCalls.push({ fn: "notify", body });
+    let s = stateOf(body.p_room_id);
+    if (!s) { s = { user_id: ME, room_id: body.p_room_id, last_read_at: null, muted_at: null }; db.roomState.push(s); }
+    s.notify_level = body.p_level;
+    s.muted_at = body.p_level === "none" ? db.stamp() : null;
+    s.muted_until = null;
+    return ok();
+  };
+  db.rpc.set_room_mute_until = (body) => {
+    db.roomCalls.push({ fn: "muteUntil", body });
+    let s = stateOf(body.p_room_id);
+    if (!s) { s = { user_id: ME, room_id: body.p_room_id, last_read_at: null, muted_at: null }; db.roomState.push(s); }
+    s.muted_until = body.p_until;
     return ok();
   };
   // Oda sabitleme (docs/history/381-*): kişisel sabit `community_room_state.pinned_at`'tedir; okuma yalnız çağıranın sabitleridir.

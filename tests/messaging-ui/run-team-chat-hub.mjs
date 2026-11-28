@@ -70,6 +70,7 @@ function seed(db, { role = "owner", projectRole = "lead", fileChat = false, mute
   reply("team_list_groups", () => []);
   reply("team_list_channels", overview);
   reply("team_channels_overview", overview);
+  reply("team_channels_overview_v2", overview); // Faz 2 istemcisi önce v2 ister (docs/history/486-*)
   reply("team_my_mutes", () => [...(st.teamMuted ? [{ team_id: TEAM, project_id: null }] : []), ...(st.projectMuted ? [{ team_id: TEAM, project_id: PROJECT }] : [])]);
   reply("team_set_mute", (b) => {
     if (b.p_project) st.projectMuted = b.p_muted; else st.teamMuted = b.p_muted;

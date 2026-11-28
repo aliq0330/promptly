@@ -6,7 +6,7 @@ import { useOnlineIds } from "@/features/presence/use-presence";
 import { fetchChannelPreviews } from "@/lib/supabase/messages";
 import { fetchMyProjectRole } from "@/lib/supabase/team-projects";
 import type { ProjectRole } from "@/lib/team-projects";
-import { fetchMyTeam, listChannelMembers, listMyTeamMutes, listTeamChannels, setTeamMute, type ChannelMember, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
+import { fetchMyTeam, listChannelMembers, listMyTeamMuteUntil, listMyTeamMutes, listTeamChannels, muteTeam, setTeamMute, type ChannelMember, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
 
 /**
  * Mesajlar'daki ekip sohbetinin başlığı, kanal çipleri ve bilgi sayfası için ortak okumalar (docs/history/353-*, Yön A).
@@ -90,6 +90,11 @@ export function useChannelPresence(channelId: string | null | undefined): { memb
  * Çağıranın ekip ve proje sessizlikleri (docs/history/369-*). Anahtarlar KENDİ satırını gösterir: ekip sessizken proje ayrıca sessiz olabilir ve ekibin sesi
  * açılınca o kalır; bu yüzden anahtar durumu kanalların etkin sessizliğinden değil `team_my_mutes` satırlarından okunur. Değişiklik iyimser, hata olursa geri döner.
  */
+function untilState(teamId: string, list: { teamId: string; projectId: string | null; untilAt: string }[]) {
+  const mine = list.filter((row) => row.teamId === teamId);
+  return { teamId, team: mine.find((row) => !row.projectId)?.untilAt ?? null, projects: Object.fromEntries(mine.filter((row) => row.projectId).map((row) => [row.projectId as string, row.untilAt])) };
+}
+
 export function useTeamMutes(teamId: string | null | undefined, onChanged?: () => void): {
   loaded: boolean;
   teamMuted: boolean;
@@ -98,7 +103,13 @@ export function useTeamMutes(teamId: string | null | undefined, onChanged?: () =
   error: string | null;
   setTeamMuted: (muted: boolean) => Promise<void>;
   setProjectMuted: (projectId: string, muted: boolean) => Promise<void>;
+  /** Süreli sessizlik bitişleri (docs/history/486-*): ekip ve proje başına; süresiz sessizlikte boş. */
+  teamUntil: string | null;
+  projectUntil: (projectId: string) => string | null;
+  /** Ekibi/projeyi `until` (ISO) anına kadar sessize al; `until` boşsa süreli sessizliği kaldırır (sesi açar). */
+  muteFor: (projectId: string | null, until: string | null) => Promise<void>;
 } {
+  const [untils, setUntils] = useState<{ teamId: string; team: string | null; projects: Record<string, string> } | null>(null);
   const [state, setState] = useState<{ teamId: string; teamMuted: boolean; projects: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +129,19 @@ export function useTeamMutes(teamId: string | null | undefined, onChanged?: () =
     };
   }, [teamId]);
   const current = state && state.teamId === teamId ? state : null;
+  const loadUntils = useCallback(async () => {
+    if (!teamId) return;
+    setUntils(untilState(teamId, await listMyTeamMuteUntil()));
+  }, [teamId]);
+  useEffect(() => {
+    if (!teamId) return;
+    let cancelled = false;
+    void listMyTeamMuteUntil().then((list) => !cancelled && setUntils(untilState(teamId, list)));
+    return () => {
+      cancelled = true;
+    };
+  }, [teamId]);
+  const currentUntils = untils && untils.teamId === teamId ? untils : null;
 
   const apply = useCallback(
     async (projectId: string | null, muted: boolean) => {
@@ -149,8 +173,33 @@ export function useTeamMutes(teamId: string | null | undefined, onChanged?: () =
     isProjectMuted: (projectId) => current?.projects.includes(projectId) ?? false,
     busy,
     error,
-    setTeamMuted: (muted) => apply(null, muted),
-    setProjectMuted: (projectId, muted) => apply(projectId, muted),
+    setTeamMuted: async (muted) => {
+      await apply(null, muted);
+      await loadUntils().catch(() => undefined);
+    },
+    setProjectMuted: async (projectId, muted) => {
+      await apply(projectId, muted);
+      await loadUntils().catch(() => undefined);
+    },
+    teamUntil: currentUntils?.team ?? null,
+    projectUntil: (projectId) => currentUntils?.projects[projectId] ?? null,
+    muteFor: async (projectId, until) => {
+      if (!teamId || busy) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await muteTeam(teamId, projectId, until !== null, until);
+        const rows = await listMyTeamMutes();
+        const mine = rows.filter((row) => row.teamId === teamId);
+        setState({ teamId, teamMuted: mine.some((row) => !row.projectId), projects: mine.filter((row) => row.projectId).map((row) => row.projectId as string) });
+        await loadUntils();
+        onChanged?.();
+      } catch (err) {
+        setError((err as TeamActionError).message);
+      } finally {
+        setBusy(false);
+      }
+    },
   };
 }
 

@@ -217,6 +217,10 @@ export interface TeamChannel {
   fileId?: string | null;
   fileTitle?: string | null;
   projectMain?: boolean;
+  /** Bildirim standardı Faz 2 (docs/history/486-*): kendi seçimim (boş = Varsayılan), süreli sessizlik bitişi, "Tüm ekip sohbetleri" düzeyim. Eski sunucuda yok. */
+  myNotifyLevel?: "all" | "mentions" | "none" | null;
+  mutedUntil?: string | null;
+  teamChatLevel?: "all" | "mentions" | "none" | null;
 }
 
 export interface TeamPolicy {
@@ -480,7 +484,14 @@ export const pruneExpiredGuests = (team: string) => rpc<number>("team_prune_expi
 // ---------------------------------------------------------------------------------------------
 
 /** Ekibin TÜM kanalları — ekip kanalları + proje/dosya/ek kanallar — etkin sessizlik kaynağıyla (`team_channels_overview`, docs/history/369-*). */
-export const listTeamChannels = (team: string) => rows<TeamChannel>("team_channels_overview", { p_team: team });
+export const listTeamChannels = async (team: string) => {
+  // v2 düzey/süre sütunlarını da döner; migration henüz uygulanmadıysa eski işleve düşer.
+  try {
+    return await rows<TeamChannel>("team_channels_overview_v2", { p_team: team });
+  } catch {
+    return rows<TeamChannel>("team_channels_overview", { p_team: team });
+  }
+};
 
 /**
  * Projeye ana kanal DIŞINDA bir kanal ekler: `file` verilirse o dosyanın sohbet kanalı (dosya başına en çok bir; ad dosyadan), verilmezse adlı ek kanal
@@ -501,6 +512,27 @@ export const setTeamMute = (team: string, project: string | null, muted: boolean
 
 /** Çağıranın sessize aldığı ekipler ve projeler (satır = sessiz; `projectId` boş = ekibin tamamı). */
 export const listMyTeamMutes = () => rows<{ teamId: string; projectId: string | null }>("team_my_mutes");
+
+/** Süreli ekip/proje sessizlikleri ve bitişleri (docs/history/486-*); eski sunucuda boş. */
+export const listMyTeamMuteUntil = () => rows<{ teamId: string; projectId: string | null; untilAt: string }>("team_my_mute_until").catch(() => []);
+
+/** Ekibi/projeyi süreyle sessize al (`until` boş = süresiz); `muted=false` kaldırır. */
+export const muteTeam = (team: string, project: string | null, muted: boolean, until: string | null) => rpc<void>("team_mute", { p_team: team, p_project: project, p_muted: muted, p_until: until });
+
+/** Kanalı süreyle sessize al (düzeyine dokunmaz); `until` boşsa süreli sessizliği kaldırır. */
+export const muteChannelUntil = (channel: string, until: string | null) => rpc<void>("team_mute_channel", { p_channel: channel, p_until: until });
+
+/** "Tüm ekip sohbetleri" düzeyim (null = kanalın kendi varsayılanı). */
+export const setTeamChatLevel = (team: string, level: "all" | "mentions" | "none" | null) => rpc<void>("team_set_chat_level", { p_team: team, p_level: level });
+
+export const fetchTeamChatLevel = async (team: string): Promise<"all" | "mentions" | "none" | null> => {
+  try {
+    const list = await rows<{ chatLevel: "all" | "mentions" | "none" | null }>("team_my_prefs", { p_team: team });
+    return list[0]?.chatLevel ?? null;
+  } catch {
+    return null;
+  }
+};
 
 export const createTeamChannel = (team: string, input: { name: string; description: string; mode: string; space: string | null; posting: string; notify: string; entries: AccessEntry[] }) =>
   rpc<string>("team_create_channel", { p_team: team, p_name: input.name, p_description: input.description, p_mode: input.mode, p_space: input.space, p_posting: input.posting, p_notify: input.notify, p_entries: entriesOut(input.entries) });

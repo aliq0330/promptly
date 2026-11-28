@@ -530,6 +530,8 @@ export interface MyCommunityMembership {
   mutedAt: string | null;
   notifyLevel: CommunityNotifyLevel;
   notifyMutedUntil: string | null;
+  /** "Tüm topluluk sohbetleri" düzeyi: "all" | "mentions" (eski/boş = mentions); "Sessiz" `mutedAt`'tır (docs/history/486-*). */
+  chatNotifyLevel: "all" | "mentions";
   acceptedRulesVersion: number | null;
 }
 
@@ -537,19 +539,20 @@ export interface MyCommunityMembership {
 export async function fetchMyCommunityMembership(groupId: string, userId: string): Promise<MyCommunityMembership | null> {
   const { data, error } = await supabase
     .from("conversation_members")
-    .select("role, muted_at, notify_level, notify_muted_until")
+    .select("role, muted_at, notify_level, notify_muted_until, chat_notify_level")
     .eq("conversation_id", groupId)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw toGroupError(error);
   if (!data) return null;
-  const row = data as { role: GroupRole; muted_at: string | null; notify_level: string; notify_muted_until: string | null };
+  const row = data as { role: GroupRole; muted_at: string | null; notify_level: string; notify_muted_until: string | null; chat_notify_level?: string | null };
   const accepted = await supabase.from("community_rule_acceptances").select("rules_version").eq("community_id", groupId).eq("user_id", userId).maybeSingle();
   return {
     role: row.role,
     mutedAt: row.muted_at,
     notifyLevel: normalizeNotifyLevel(row.notify_level),
     notifyMutedUntil: row.notify_muted_until,
+    chatNotifyLevel: row.chat_notify_level === "all" ? "all" : "mentions",
     acceptedRulesVersion: (accepted.data as { rules_version: number } | null)?.rules_version ?? null,
   };
 }

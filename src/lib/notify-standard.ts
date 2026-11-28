@@ -40,3 +40,38 @@ export type NotifyMuteSource = "channel" | "project" | "team" | null | undefined
 export function muteSourceKey(source: NotifyMuteSource): "channel" | "project" | "team" | null {
   return source === "channel" || source === "project" || source === "team" ? source : null;
 }
+
+/**
+ * Odada seçili seçenek (Faz 2, docs/history/486-*): v2 sunucu kendi seçimimi döner (`notifyLevel`, boş = Varsayılan).
+ * Eski sunucuda (`effectiveLevel` yok) yalnız `muted` bilinir: sessizse "Sessiz", değilse "Varsayılan".
+ */
+export function roomPickOf(notifyLevel: NotifyChatLevel | null | undefined, effectiveKnown: boolean, muted: boolean): NotifyPick {
+  if (notifyLevel) return notifyLevel;
+  return !effectiveKnown && muted ? "none" : "default";
+}
+
+/** Kanalda seçili seçenek: v2 sunucuda kendi seçimim kesindir; eski sunucuda etkin düzeyden tahmin edilir (`channelPick`). */
+export function channelPickOf(mine: NotifyChatLevel | null | undefined, effective: NotifyChatLevel, channelDefault: NotifyChatLevel): NotifyPick {
+  if (mine === undefined) return channelPick(effective, channelDefault);
+  return mine ?? "default";
+}
+
+/** "Varsayılan"ın fiilen izlediği düzey: kişinin "Tüm ekip sohbetleri" düzeyi, yoksa kanalın kendi varsayılanı. */
+export function channelDefaultLevel(teamChatLevel: NotifyChatLevel | null | undefined, notifyDefault: NotifyChatLevel): NotifyChatLevel {
+  return teamChatLevel ?? notifyDefault;
+}
+
+/** Süreli sessizlik seçenekleri (saat) — her kademede aynı; `lib/communities` `MUTE_DURATIONS_HOURS` ile aynı değerler. */
+export const NOTIFY_MUTE_HOURS: readonly number[] = [1, 8, 24, 168];
+
+/** Süre şimdi ileride mi (dolmuş süreli sessizlik yok sayılır). */
+export function isMuteActive(until: string | null | undefined, now: number = Date.now()): boolean {
+  if (!until) return false;
+  const t = Date.parse(until);
+  return Number.isFinite(t) && t > now;
+}
+
+/** Saat sayısından bitiş anı (ISO). */
+export function muteUntilFromHours(hours: number, now: number = Date.now()): string {
+  return new Date(now + hours * 3_600_000).toISOString();
+}

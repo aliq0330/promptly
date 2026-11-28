@@ -545,6 +545,15 @@ export function setupCommunities(db) {
       const list = (db.commentVersions ?? []).filter((v) => v.comment_id === body.p_comment_id).sort((a, b) => b.created_at.localeCompare(a.created_at));
       return json(200, list.map((v) => ({ id: v.id, body: v.body, written_at: v.written_at })));
     }
+    // Bildirim standardı Faz 2 (docs/history/486-*): "Tüm topluluk sohbetleri" düzeyi. "none" eski sohbet muted_at'ıdır.
+    if (table === "rpc/set_community_chat_level") {
+      log("set_community_chat_level", body);
+      const m = db.member(body.p_community, signedIn);
+      if (!m) return json(404, { code: "P0001", message: "group_not_found" });
+      m.muted_at = body.p_level === "none" ? (m.muted_at ?? new Date().toISOString()) : null;
+      if (body.p_level !== "none") m.chat_notify_level = body.p_level;
+      return json(200, null);
+    }
     if (table === "rpc/set_comment_subscription") {
       log("set_comment_subscription", body);
       db.commentSubs = db.commentSubs ?? [];

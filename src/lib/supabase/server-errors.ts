@@ -114,6 +114,8 @@ const OPTIONAL_COLUMNS = [
   "cover_path",
   // Topluluk alanı (docs/history/426-*): sütun yoksa topluluk yine açılır, yalnız konu etiketi görünmez.
   "domain",
+  // Bildirim standardı Faz 2 (docs/history/486-*): sütun yoksa üyelik yine okunur, yalnız "Bahsetmeler/Tüm mesajlar" düzeyi varsayılan görünür.
+  "chat_notify_level",
 ] as const;
 const missingOptional = new Set<string>();
 
