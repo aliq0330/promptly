@@ -527,6 +527,25 @@ await scenario("29. Ekip kanalı ⋮ menüsünde Arşivle ve Listemden kaldır a
   assert.ok(db.calls.some((c) => c.method === "PATCH" && /conversation_members/.test(c.table) && c.body && "archived_at" in c.body), "kişisel arşiv işareti yazıldı");
 }, { setup: twoChannels() });
 
+await scenario("30. Topluluk ile görünüm eşitliği (docs/history/490-*): bant menüsünde Bildirimler simgeli; sohbet başlığında üye sayısı düğmesi Ekip bilgisini açar; Ekip bilgisinde ⋮ ve 'Ara' karosu", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  const band = page.getByTestId("team-band");
+  await band.locator("[data-team-menu]").click();
+  assert.equal(await band.getByRole("menuitem", { name: "Bildirimler" }).locator("svg").count(), 1, "Bildirimler satırı simgeli");
+  await page.keyboard.press("Escape");
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("[data-team-header]").waitFor();
+  const toggle = page.locator("[data-team-members-toggle]");
+  await toggle.waitFor();
+  assert.match(await toggle.innerText(), /6/);
+  await toggle.click();
+  const info = page.locator("[data-team-info]");
+  await info.waitFor();
+  await info.locator("button[aria-haspopup='menu']").waitFor();
+  assert.equal(await info.locator("[data-info-tile='search']").count() + await info.getByText("Ara", { exact: true }).count() >= 1, true, "'Ara' karosu");
+  assert.equal(await info.getByText("Kanalda ara").count(), 0, "karo adı Topluluk ile aynı");
+}, { setup: twoChannels() });
+
 // --- Faz 1: mockup ile birebir sayfalar (docs/history/355-*) ---
 const member = (id, name, username, role, extra = {}) => ({ user_id: id, username, display_name: name, avatar_url: null, role, joined_at: "2026-10-01T00:00:00Z", guest_org: null, guest_until: null, group_ids: null, group_names: ["Tasarım"], ...extra });
 

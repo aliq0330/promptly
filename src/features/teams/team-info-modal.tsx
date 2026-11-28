@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Hash } from "@/components/icons/hash";
@@ -47,8 +47,11 @@ export function TeamInfoModal({
   onOpenChannelInfo,
   onChannelsChanged,
   onAddChannel,
+  menu,
 }: {
   team: { id: string; slug: string; name: string; tone: string; channelName: string };
+  /** Sağ üstteki ⋮ menüsü: Topluluk bilgisiyle aynı sohbet eylemleri (docs/history/490-*). */
+  menu?: ReactNode;
   summary: TeamSummary | null;
   channels: TeamChannel[];
   currentChannelId: string;
@@ -129,7 +132,7 @@ export function TeamInfoModal({
   }
 
   return (
-    <InfoPanelShell title={t("tm.info.title")} titleId="team-info-title" onClose={onClose} attrs={{ "data-team-info": "" }}>
+    <InfoPanelShell title={t("tm.info.title")} titleId="team-info-title" onClose={onClose} attrs={{ "data-team-info": "" }} menu={menu}>
       <InfoIdentity
         media={<TeamMark name={team.name} tone={team.tone} size={104} className="rounded-xl" />}
         name={team.name}
@@ -145,7 +148,7 @@ export function TeamInfoModal({
 
       <InfoTiles>
         <InfoTile icon={<ArrowUpRight size={24} />} label={t("tm.info.teamPage")} href={teamLink(team.slug, "projects")} testId="team-page" attrs={{ "data-info-team-link": "" }} />
-        <InfoTile icon={<Search size={24} />} label={t("tm.chan.search")} onClick={onSearch} testId="search" />
+        <InfoTile icon={<Search size={24} />} label={t("messages.contact.search")} onClick={onSearch} testId="search" />
       </InfoTiles>
 
       <InfoFacts

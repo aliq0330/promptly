@@ -1494,6 +1494,19 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             <Users size={16} aria-hidden /> {group.memberCount.toLocaleString()}
           </button>
         )}
+        {teamChannel && (
+          // Topluluktaki üye sayısı düğmesinin ekip karşılığı: ekibin üye sayısını gösterir, Ekip bilgisini (üyeler satırı orada) açar (docs/history/490-*).
+          <button
+            type="button"
+            onClick={() => setTeamInfoOpen(true)}
+            aria-label={t("tm.info.title")}
+            title={t("tm.info.title")}
+            data-team-members-toggle
+            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-soft px-3 text-small font-semibold text-text-secondary transition-colors hover:bg-border-soft hover:text-text lg:flex"
+          >
+            <Users size={16} aria-hidden /> {(teamSummary?.memberCount ?? group?.memberCount ?? 0).toLocaleString()}
+          </button>
+        )}
         {renderCallButtons("flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-transparent text-text-muted transition-colors hover:bg-surface-soft hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}
         <button
           type="button"
@@ -1946,6 +1959,24 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             setNewChannelOpen(true);
           }}
           onClose={() => setTeamInfoOpen(false)}
+          menu={
+            conversation.myStatus === "accepted" ? (
+              <ChatHeaderMenu>
+                {(close) => (
+                  <ChatActionItems
+                    conversation={conversation}
+                    busy={actionBusy}
+                    close={close}
+                    onToggleArchive={() => void runChatAction(conversation.archivedAt ? "unarchive" : "archive")}
+                    onAsk={(kind) => {
+                      setActionError(null);
+                      setConfirmKind(kind);
+                    }}
+                  />
+                )}
+              </ChatHeaderMenu>
+            ) : undefined
+          }
           onSearch={() => {
             setTeamInfoOpen(false);
             setSearchOpen(true);
