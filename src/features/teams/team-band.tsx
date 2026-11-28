@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Bell } from "@/components/icons/bell";
 import { UserPlus } from "@/components/icons/user-plus";
 import { Flag } from "@/components/icons/flag";
 import { Info } from "@/components/icons/info";
@@ -218,6 +219,7 @@ export function TeamBand({
               {menuItems.map((item) => (
                 <li key={item.key} role="none">
                   <Link href={item.href} role="menuitem" onClick={() => setMenuOpen(false)} className={MENU_ITEM_CLASS}>
+                    <Bell size={16} aria-hidden />
                     {item.label}
                   </Link>
                 </li>

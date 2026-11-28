@@ -1177,6 +1177,20 @@ await scenario("34. Kontrol satırı (docs/history/232-*, 474-*): Topluluklar an
   await slot.locator("[data-create-post]").waitFor();
 }, { setup: (db) => seed(db, { myRole: "owner" }) });
 
+await scenario("35. Bant ⋮ menüsü (docs/history/490-*): sağdaki yan sütun kartının ALTINDA kalmaz — son satır tıklanabilir (elementFromPoint menüyü verir)", async ({ page }) => {
+  await open(page, C1, "feed");
+  await page.locator("[data-community-menu] button").first().click();
+  const items = page.getByRole("menuitem");
+  await items.last().waitFor();
+  await page.locator("[data-community-aside='about']").waitFor();
+  const covered = await items.last().evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return !(hit && el.closest("[role='menu']")?.contains(hit));
+  });
+  assert.equal(covered, false, "menünün son satırı başka bir kartın altında kalmadı");
+}, { viewport: { width: 1400, height: 900 }, setup: (db) => seed(db, { myRole: "owner" }) });
+
 let failed = 0;
 for (const [s, n] of results) { if (s === "FAIL") failed++; console.log(`${s}  ${n}`); }
 console.log(`\n${results.length - failed}/${results.length} passed`);
