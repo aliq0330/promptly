@@ -6,9 +6,12 @@
 const KEY = "promptly-generate-handoff";
 
 export interface GenerateHandoff {
-  contentType: "image" | "text";
+  contentType: "image" | "text" | "audio" | "video";
   promptText: string;
   toolId: string;
+  /** Prompt Compare → Smart Merge (docs/history/490-*): önerilen başlık ve araç/model referansları; Studio göndermez. */
+  title?: string;
+  tools?: string[];
   /** `data:` URL of the generated image (image results only). */
   imageUrl?: string;
   width?: number;

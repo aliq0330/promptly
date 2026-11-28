@@ -59,7 +59,7 @@ await scenario("1. masaüstü: kenar çubuğu = Oluştur + üç grup (başlıks�
   await open(page);
   const side = page.locator("aside[aria-label]:visible");
   assert.equal(await side.count(), 1, "tek gezinme yüzeyi görünür (ray gizli)");
-  assert.deepEqual(await texts(side.locator("nav").getByRole("link")), ["Ana Sayfa", "Keşfet", "Topluluklar", "Spaces", "Ekipler", "Studio", "Kaydedilenler", "Takip ettiğim kişiler", "Yaratıcı paneli"]);
+  assert.deepEqual(await texts(side.locator("nav").getByRole("link")), ["Ana Sayfa", "Keşfet", "Topluluklar", "Spaces", "Ekipler", "Studio", "Prompt Compare", "Kaydedilenler", "Takip ettiğim kişiler", "Yaratıcı paneli"]);
   assert.deepEqual(await texts(side.locator("nav p")), ["Çalışma", "Kütüphane"]);
   assert.equal(await side.locator("[data-nav-create]").innerText(), "Oluştur");
   assert.equal(await side.locator("a[href*='/settings'], a[href*='/privacy'], a[href*='/terms'], a[href*='/developers'], a[href*='/moderation']").count(), 0, "Ayarlar/Yasal kenar çubuğunda tekrarlanmaz");
@@ -131,8 +131,8 @@ await scenario("5. tablet: «Sen» menüsü rayın yanına açılır ve rayda ol
   await page.locator("aside:visible [data-nav-you]").click();
   const menu = page.getByRole("menu", { name: "Hesap menüsü" });
   await menu.waitFor();
-  const links = await texts(menu.locator("a[href*='/following'], a[href*='/insights'], a[href*='/studio']"));
-  assert.deepEqual(links, ["Takip ettiğim kişiler", "Yaratıcı paneli", "Studio"]);
+  const links = await texts(menu.locator("a[href*='/following'], a[href*='/insights'], a[href*='/studio'], a[href*='/prompts/compare']"));
+  assert.deepEqual(links, ["Takip ettiğim kişiler", "Yaratıcı paneli", "Studio", "Prompt Compare"]);
   assert.equal(await menu.locator("a[href*='/saved'], a[href*='/teams'], a[href*='/spaces']").count(), 0, "rayda olanlar tekrarlanmaz");
   const rail = await page.locator("aside:visible").boundingBox();
   const m = await menu.boundingBox();
@@ -165,12 +165,12 @@ await scenario("6. telefon: alt çubuk = Ana Sayfa · Odak · Mesajlar · Bildir
   await shot(page, "phone");
 }, { viewport: PHONE });
 
-await scenario("7. telefon: avatar alttan «Sen» sayfası açar — profil, 7 kısayol (Topluluklar dahil), İçeriklerim · Ayarlar · Görünüm · Dil · Çıkış; gezinince kapanır", async ({ page }) => {
+await scenario("7. telefon: avatar alttan «Sen» sayfası açar — profil, 8 kısayol (Topluluklar ve Prompt Compare dahil), İçeriklerim · Ayarlar · Görünüm · Dil · Çıkış; gezinince kapanır", async ({ page }) => {
   await open(page);
   await page.locator("header[data-app-header] [data-header-you]").click();
   const sheet = page.locator("[data-account-sheet]");
   await sheet.waitFor();
-  assert.deepEqual(await texts(sheet.locator("ul a")), ["Kaydedilenler", "Spaces", "Topluluklar", "Ekipler", "Takip", "Panel", "Studio"]);
+  assert.deepEqual(await texts(sheet.locator("ul a")), ["Kaydedilenler", "Spaces", "Topluluklar", "Ekipler", "Takip", "Panel", "Studio", "Prompt Compare"]);
   assert.match(await sheet.getByRole("menuitem", { name: "Profilim" }).innerText(), /Profilini gör/);
   for (const row of ["İçeriklerim", "Ayarlar", "Görünüm", "Dil", "Çıkış Yap"]) {
     assert.ok(await sheet.getByRole("menuitem", { name: new RegExp(row, "i") }).first().isVisible(), `satır: ${row}`);
@@ -277,7 +277,7 @@ await scenario("10e. masaüstü: aynı sayfalarda sayfanın kendi başlığı G�
 await scenario("11. misafir masaüstü: kenar çubuğunda Ekipler/Kütüphane yok, altta «Giriş Yap»", async ({ page }) => {
   await open(page);
   const side = page.locator("aside[aria-label]:visible");
-  assert.deepEqual(await texts(side.locator("nav").getByRole("link")), ["Ana Sayfa", "Keşfet", "Topluluklar", "Spaces", "Studio"]);
+  assert.deepEqual(await texts(side.locator("nav").getByRole("link")), ["Ana Sayfa", "Keşfet", "Topluluklar", "Spaces", "Studio", "Prompt Compare"]);
   assert.equal(await side.getByRole("link", { name: "Giriş Yap" }).count(), 1);
   assert.equal(await side.locator("[data-nav-you]").count(), 0);
 }, { guest: true });

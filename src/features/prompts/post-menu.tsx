@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
+import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { Ban } from "@/components/icons/ban";
 import { Bell } from "@/components/icons/bell";
 import { BellOff } from "@/components/icons/bell-off";
@@ -41,6 +43,7 @@ import { AddToSpaceModal } from "@/features/spaces/add-to-space-modal";
 import { SaveToCollectionModal } from "@/features/collections/save-to-collection-modal";
 import { StatisticsModal, type StatisticsTarget } from "@/features/statistics/statistics-modal";
 import { announceNotice } from "@/lib/app-notice";
+import { stageForCompare } from "@/features/prompt-compare/stage-compare";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { notificationHrefBase } from "@/lib/notification-mirror";
 import { POST_MENU_GROUPS, POST_MENU_LAYOUT, postMenuItems, type PostMenuFlags, type PostMenuGroup, type PostMenuItemId, type PostMenuKind, type PostMenuSurface } from "@/lib/post-menu";
@@ -375,6 +378,14 @@ function PostMenuRows({
   const { t } = useTranslation();
   const { openReport } = useReport();
   const has = (id: PostMenuItemId) => ids.includes(id);
+  const router = useRouter();
+
+  /** Prompt Compare (docs/history/490-*): ilk prompt bekler, ikincisi karşılaştırmayı açar. */
+  function addToCompare() {
+    const staged = stageForCompare(info.id);
+    if (staged.kind === "ready") router.push(staged.href);
+    else announceNotice(t(staged.kind === "same" ? "cmp.tray.same" : "cmp.tray.first"), 6000);
+  }
 
   const pinKind = info.kind === "result" ? null : (info.kind as PinKind);
   const pin = usePinToggle(pinKind ?? "prompt", info.id, has("pin") && pinKind !== null);
@@ -404,6 +415,7 @@ function PostMenuRows({
   if (has("collection")) add("collection", { label: t("postMenu.addToCollection"), icon: <Bookmark size={16} />, onSelect: () => openModal("collection"), attrs: { "data-post-menu-item": "collection" } });
   if (has("export")) add("export", { label: t("exchange.export.menu"), icon: <Download size={16} />, onSelect: () => openModal("export"), attrs: { "data-export-prompt": "", "data-post-menu-item": "export" } });
   if (has("stats") && info.stats) add("stats", { label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, onSelect: () => openModal("stats"), attrs: { "data-post-menu-item": "stats" } });
+  if (has("compare")) add("compare", { label: t("cmp.menu.add"), icon: <ArrowLeftRight size={16} />, onSelect: addToCompare, attrs: { "data-post-menu-item": "compare" } });
   if (has("edit")) {
     if (info.kind === "result") add("edit", { label: t("common.edit"), icon: <Pencil size={16} />, onSelect: onEdit, attrs: { "data-post-menu-item": "edit" } });
     else if (info.editHref) add("edit", { label: t("common.edit"), icon: <Pencil size={16} />, href: info.editHref + (info.communityId ? `&community=${info.communityId}` : ""), attrs: { "data-post-menu-item": "edit" } });

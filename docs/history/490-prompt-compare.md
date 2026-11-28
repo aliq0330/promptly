@@ -12,14 +12,17 @@ Kullanıcı mockup'ı onayladı ve "önerilerinle uygula, merge et" dedi. **Bu d
 - **Çıktılar:** yalnız mevcut `prompt_media` (yazarın çıktısı) ve `prompt_results` (kullanıcı sonuçları). `generator_prompt_results` diye bir tablo YOK. Aynı model/seed/ayar karşılaştırması sonuçlarda kayıtlı olmadığı için SUNULMAZ. Çıktıların AI analizi ilk sürüm KAPSAM DIŞI.
 - **Oturum:** `prompt_comparisons` + `prompt_comparison_items` (yalnız referans: prompt kimliği + sürüm no); prompt metni kopyalanmaz. RLS yalnız sahibi; öğe koruması başkasının özel/taslak/topluluk/ekip/silinmiş promptunu reddeder (`compare_forbidden`), kişi başına 50.
 
+## Ne yapıldı
+- **Saf çekirdek** `src/lib/prompt-compare/` (birim testli, `compare.test.ts`): `diff.ts` (mevcut `prompt-diff` kelime LCS'i sarıldı: ortak baş/son kırpma, hücre sınırı `MAX_LCS_CELLS` → uzun metinde tek "değişti" bloğu; added/removed/changed blokları; yan yana/birleşik/satır içi satır kurucuları), `metrics.ts`, `structure.ts` (mevcut DNA analizörü + kayıtlı DNA), `dna.ts` (eksen kapsamı, PUAN DEĞİL), `findings.ts`, `access.ts`, `ai-eval.ts` + `smart-merge.ts` + `ai-shared.ts` (istek kurma + doğrulama; model çağrısı yok), `result-cache.ts`, `url-state.ts`, `tray.ts`, `recent.ts`, `versions.ts`.
+- **Veritabanı** `20261227100000_prompt_comparisons.sql`: yalnız ekleyici; `prompt_comparisons` + `prompt_comparison_items`, RLS yalnız sahibi, öğe koruması (SECURITY INVOKER, çağıranın RLS'i: başkasının özel/taslak/topluluk/ekip/silinmiş promptu `compare_forbidden`, olmayan sürüm `compare_version_not_found`), kişi başına 50 (`comparison_limit`), birleştirme sonucu yalnız kendi promptu, hız sınırı + askı koruması. `supabase/tests/prompt-comparisons.sql` (yerel PG16, FAILED=0), `scripts/smoke-test.mjs` iki KAPALI kontrol.
+- **Arayüz** `features/prompt-compare/` (sayfa, seçici pencere, A/B kart, diff, analiz panelleri, DNA radarı, sürüm zaman çizelgesi, çıktı karşılaştırma, AI değerlendirme, Smart Merge, kayıtlı oturumlar). Rota `src/app/(app)/prompts/compare/page.tsx` (Suspense). Mevcut sistemler yeniden kullanıldı: `fetchPromptById`, `fetchVersionsForPrompt`, `fetchDnaSections`, `fetchVariablesForPrompt`, `fetchResultsForPrompt`, `PromptPlayableOutput`, `ResultTypePreview`, `ImageLightbox`, `lib/ai-generate` (anahtar deposu + sağlayıcılar), `usePagedList`/`PagedListState`, `SpaceDialog`, Studio'nun `generate.*` metinleri, `create-prompt-form` el değiştirme (`generate-handoff`: `title`/`tools` + ses/video türü eklendi).
+- **Girişler**: `nav-items.ts` («Çalışma» grubu + telefonda «Sen» ızgarası; `notMatch` ile Keşfet'in `/prompts` ön eki Compare'i yutmaz), `post-menu.ts` satırı `compare` (content grubu, sıra 17; yalnız prompt + herkese açık/kendi), `PostMenuRows` (`stageForCompare`), `PromptHistoryPanel` "Sürümleri karşılaştır".
+- **Metinler** `translations-prompt-compare.ts` (TR+EN, `cmp.*` + `error.compare*`), hata kodları `server-errors.ts`.
+- **Testler**: `compare.test.ts` (34), `post-menu.test.ts` (+1), SQL testi, `tests/messaging-ui/run-prompt-compare.mjs` (22 senaryo, 3 genişlik, TR/EN, koyu tema; CI paralel listesine eklendi), `run-nav-layout.mjs` beklentileri yeni girişe göre güncellendi.
+
+## Bilinçli sınırlar (kapsam dışı / sonraya)
+- Arayüzde 3. prompt yok (veri modeli hazır). Çıktıların AI analizi ve "aynı model/seed/ayar" karşılaştırması yok. `prompt_comparisons.merge_prompt_id` sütunu hazır ama arayüz doldurmuyor (birleşik prompt kullanıcı tarafından oluşturma ekranında kaydedilir; ona bağ ileride). AI analizi oturuma kaydedilirken önbellekteki sonuç `analysis` sütununa yazılır; kayıtlı oturum açılınca geri yüklenmez (aynı tarayıcıda önbellek zaten geri getirir).
+- AI çağrıları gerçek Gemini/OpenAI'ye karşı DENENMEDİ (ağ taklitli); Edge Function değişikliği YOK (deploy gerekmez).
+
 ## Durum
-| Aşama | Durum |
-|---|---|
-| Saf çekirdek `src/lib/prompt-compare/*` (diff, metrics, structure, dna, findings, access, ai-eval, smart-merge, result-cache, url-state, tray, versions) + testler | yapıldı |
-| Migration `20261227100000_prompt_comparisons.sql` + `supabase/tests/prompt-comparisons.sql` (yerel PG16, FAILED=0) + smoke-test | yapıldı |
-| Veri katmanı `lib/supabase/prompt-comparisons.ts`, hata kodları (`server-errors.ts`) | yapıldı |
-| TR/EN metinleri `translations-prompt-compare.ts` | yapıldı |
-| Menü kuralı `post-menu.ts` (+ test) | yapıldı |
-| Arayüz `features/prompt-compare/*`, rota, nav, ⋮ satırı, geçmiş paneli düğmesi | yapılacak |
-| Playwright UI paketi (3 viewport) | yapılacak |
-| tsc / lint / npm test / build, PR, merge | yapılacak |
+Hepsi yapıldı; canlıya `deploy.yml` ile (migration `apply-migrations` ile uygulanır). PR + merge notu final raporunda.

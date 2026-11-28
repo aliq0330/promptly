@@ -262,7 +262,8 @@ export function CreatePromptForm() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time seed from the hand-off
     setContentType(handoff.contentType);
     setPromptText(handoff.promptText);
-    setTools([handoff.toolId]);
+    if (handoff.title) setTitle(handoff.title);
+    setTools(handoff.tools && handoff.tools.length > 0 ? handoff.tools.slice(0, 3) : handoff.toolId ? [handoff.toolId] : []);
     if (handoff.imageUrl) {
       const { imageUrl, width, height } = handoff;
       fetch(imageUrl)

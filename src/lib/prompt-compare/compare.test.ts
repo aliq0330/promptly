@@ -12,6 +12,7 @@ import { AiResultError, hashText } from "./ai-shared.ts";
 import { CACHE_MAX_ENTRIES, createResultCache, type KeyValueStorage } from "./result-cache.ts";
 import { compareHref, emptySlots, parseCompareParams, serializeCompareState } from "./url-state.ts";
 import { cleanTray, readTray, stagePrompt, TRAY_STORAGE_KEY, TRAY_TTL_MS, writeTray } from "./tray.ts";
+import { pushRecent, readRecent, rememberRecent, RECENT_MAX, RECENT_STORAGE_KEY } from "./recent.ts";
 import { buildVersionOptions, contentOfVersion, describeChange, type VersionSnapshot } from "./versions.ts";
 
 const A = "Create a cinematic portrait of a woman wearing a black dress, soft studio lighting, shallow depth of field, 85mm lens, {palette} color palette, high detail.";
@@ -403,4 +404,22 @@ test("sürümler: sürüm içeriği; olmayan sürüm null", () => {
   assert.equal(contentOfVersion(live, [snap(1, "eski")], null)?.promptText, "güncel");
   assert.equal(contentOfVersion(live, [snap(1, "eski")], 1)?.promptText, "eski");
   assert.equal(contentOfVersion(live, [snap(1, "eski")], 7), null);
+});
+
+// ------------------------------------------------------------------ recent ----
+
+test("son kullanılanlar: en yeni başta, tekrar yok, sınırlı; bozuk veri boş liste", () => {
+  assert.deepEqual(pushRecent([ID1], [ID2]), [ID2, ID1]);
+  assert.deepEqual(pushRecent([ID1, ID2], [ID2]), [ID2, ID1]);
+  assert.deepEqual(pushRecent([], ["bozuk", ID1]), [ID1]);
+  const many = Array.from({ length: RECENT_MAX + 5 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  assert.equal(pushRecent(many, [ID1]).length, RECENT_MAX);
+  const data = new Map<string, string>();
+  const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  rememberRecent(storage, [ID1]);
+  rememberRecent(storage, [ID2]);
+  assert.deepEqual(readRecent(storage), [ID2, ID1]);
+  data.set(RECENT_STORAGE_KEY, "{bozuk");
+  assert.deepEqual(readRecent(storage), []);
+  assert.deepEqual(readRecent(null), []);
 });
