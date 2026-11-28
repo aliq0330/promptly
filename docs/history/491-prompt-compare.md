@@ -1,0 +1,28 @@
+# 9.491 — Prompt Compare: iki promptu (ve sürümlerini) yan yana karşılaştırma
+
+Kullanıcı mockup'ı onayladı ve "önerilerinle uygula, merge et" dedi. **Bu dosya aynı zamanda İLERLEME NOTUDUR** (limit dolarsa devam edecek oturum buradan okur; bitince durum tablosu güncellenir).
+
+## Kararlar (kullanıcıyla netleşti)
+- **Yer:** ana giriş prompt sayfasındaki ⋮ menüsü ("Karşılaştırmaya ekle", `post-menu.ts` `compare`, yalnız prompt, herkese açık yayında ya da kendi promptu) ve sürüm geçmişi paneli ("Sürümleri karşılaştır"). Ayrı sayfa `/prompts/compare`; kenar çubuğunda "Çalışma" grubunda (`nav-items.ts`), telefonda «Sen» kısayol ızgarasında.
+- **Akış:** ⋮ → "Karşılaştırmaya ekle" prompt kimliğini kısa süre (24 sa, yalnız kimlik) tarayıcıda bekletir (`lib/prompt-compare/tray.ts`); ikinci prompt eklenince karşılaştırma açılır. Derin bağlantı `?prompt=<id>` / `?a=&b=&av=&bv=&tab=&mode=`.
+- **Arayüzde 2 prompt (A/B)**; veri modeli ve veritabanı 3'e kadar hazır (`MAX_SLOTS`, konum 0–2). Üçüncü yuva arayüze sonra eklenir.
+- **AI (analiz + Smart Merge) YALNIZ kullanıcının kendi API anahtarıyla tarayıcıdan** (`lib/ai-generate`; Gemini/OpenAI). Promptly'nin sunucusunda model çağrısı YOKTUR ve anahtar Supabase'e ASLA gitmez (CLAUDE.md §7). Anahtar yoksa "Analiz için sağlayıcı ve anahtar gerekir" gösterilir, uydurma skor yok.
+- **Skor nasıl üretilir (arayüzde yazılı):** model sekiz ölçütü 0–100 puanlar; toplam = sekiz ölçütün ortalaması (istemcide hesaplanır, modelin iddiası değil); fark < 3 = berabere; eksik/geçersiz skor reddedilir.
+- **DNA:** Prompt DNA sisteminde PUAN yok (yalnız bölümler). Eksen değeri = o eksenin uygulanabilir DNA bölümlerinin kaçının dolu olduğu (KAPSAM); arayüz "kalite puanı değil" der. Kaynak: yazarın kayıtlı DNA'sı (yalnız güncel sürümde) ya da metinden yerel DNA analizi.
+- **Çıktılar:** yalnız mevcut `prompt_media` (yazarın çıktısı) ve `prompt_results` (kullanıcı sonuçları). `generator_prompt_results` diye bir tablo YOK. Aynı model/seed/ayar karşılaştırması sonuçlarda kayıtlı olmadığı için SUNULMAZ. Çıktıların AI analizi ilk sürüm KAPSAM DIŞI.
+- **Oturum:** `prompt_comparisons` + `prompt_comparison_items` (yalnız referans: prompt kimliği + sürüm no); prompt metni kopyalanmaz. RLS yalnız sahibi; öğe koruması başkasının özel/taslak/topluluk/ekip/silinmiş promptunu reddeder (`compare_forbidden`), kişi başına 50.
+
+## Ne yapıldı
+- **Saf çekirdek** `src/lib/prompt-compare/` (birim testli, `compare.test.ts`): `diff.ts` (mevcut `prompt-diff` kelime LCS'i sarıldı: ortak baş/son kırpma, hücre sınırı `MAX_LCS_CELLS` → uzun metinde tek "değişti" bloğu; added/removed/changed blokları; yan yana/birleşik/satır içi satır kurucuları), `metrics.ts`, `structure.ts` (mevcut DNA analizörü + kayıtlı DNA), `dna.ts` (eksen kapsamı, PUAN DEĞİL), `findings.ts`, `access.ts`, `ai-eval.ts` + `smart-merge.ts` + `ai-shared.ts` (istek kurma + doğrulama; model çağrısı yok), `result-cache.ts`, `url-state.ts`, `tray.ts`, `recent.ts`, `versions.ts`.
+- **Veritabanı** `20261227100000_prompt_comparisons.sql`: yalnız ekleyici; `prompt_comparisons` + `prompt_comparison_items`, RLS yalnız sahibi, öğe koruması (SECURITY INVOKER, çağıranın RLS'i: başkasının özel/taslak/topluluk/ekip/silinmiş promptu `compare_forbidden`, olmayan sürüm `compare_version_not_found`), kişi başına 50 (`comparison_limit`), birleştirme sonucu yalnız kendi promptu, hız sınırı + askı koruması. `supabase/tests/prompt-comparisons.sql` (yerel PG16, FAILED=0), `scripts/smoke-test.mjs` iki KAPALI kontrol.
+- **Arayüz** `features/prompt-compare/` (sayfa, seçici pencere, A/B kart, diff, analiz panelleri, DNA radarı, sürüm zaman çizelgesi, çıktı karşılaştırma, AI değerlendirme, Smart Merge, kayıtlı oturumlar). Rota `src/app/(app)/prompts/compare/page.tsx` (Suspense). Mevcut sistemler yeniden kullanıldı: `fetchPromptById`, `fetchVersionsForPrompt`, `fetchDnaSections`, `fetchVariablesForPrompt`, `fetchResultsForPrompt`, `PromptPlayableOutput`, `ResultTypePreview`, `ImageLightbox`, `lib/ai-generate` (anahtar deposu + sağlayıcılar), `usePagedList`/`PagedListState`, `SpaceDialog`, Studio'nun `generate.*` metinleri, `create-prompt-form` el değiştirme (`generate-handoff`: `title`/`tools` + ses/video türü eklendi).
+- **Girişler**: `nav-items.ts` («Çalışma» grubu + telefonda «Sen» ızgarası; `notMatch` ile Keşfet'in `/prompts` ön eki Compare'i yutmaz), `post-menu.ts` satırı `compare` (content grubu, sıra 17; yalnız prompt + herkese açık/kendi), `PostMenuRows` (`stageForCompare`), `PromptHistoryPanel` "Sürümleri karşılaştır".
+- **Metinler** `translations-prompt-compare.ts` (TR+EN, `cmp.*` + `error.compare*`), hata kodları `server-errors.ts`.
+- **Testler**: `compare.test.ts` (34), `post-menu.test.ts` (+1), SQL testi, `tests/messaging-ui/run-prompt-compare.mjs` (22 senaryo, 3 genişlik, TR/EN, koyu tema; CI paralel listesine eklendi), `run-nav-layout.mjs` beklentileri yeni girişe göre güncellendi.
+
+## Bilinçli sınırlar (kapsam dışı / sonraya)
+- Arayüzde 3. prompt yok (veri modeli hazır). Çıktıların AI analizi ve "aynı model/seed/ayar" karşılaştırması yok. `prompt_comparisons.merge_prompt_id` sütunu hazır ama arayüz doldurmuyor (birleşik prompt kullanıcı tarafından oluşturma ekranında kaydedilir; ona bağ ileride). AI analizi oturuma kaydedilirken önbellekteki sonuç `analysis` sütununa yazılır; kayıtlı oturum açılınca geri yüklenmez (aynı tarayıcıda önbellek zaten geri getirir).
+- AI çağrıları gerçek Gemini/OpenAI'ye karşı DENENMEDİ (ağ taklitli); Edge Function değişikliği YOK (deploy gerekmez).
+
+## Durum
+Hepsi yapıldı; canlıya `deploy.yml` ile (migration `apply-migrations` ile uygulanır). PR + merge notu final raporunda.

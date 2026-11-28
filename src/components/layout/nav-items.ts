@@ -1,6 +1,7 @@
 import type { IconComponent } from "@/components/icons/icon";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { Briefcase } from "@/components/icons/briefcase";
+import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { Bell } from "@/components/icons/bell";
 import { Bookmark } from "@/components/icons/bookmark";
 import { Compass } from "@/components/icons/compass";
@@ -28,6 +29,8 @@ export interface NavItem {
    * matches on "/profile" instead.
    */
   match?: string;
+  /** Bu ön eklerden biriyle başlayan yolda giriş YANMAZ (Keşfet'in `/prompts` ön eki Prompt Compare'i de yutmasın diye). */
+  notMatch?: string[];
   /** Further path prefixes that keep this entry lit (Keşfet: the content list / topic pages that are one of its sections now, docs/history/227-*). */
   alsoMatch?: string[];
   /** Tablet rayında (md–lg) görünür; rayda OLMAYAN kısayollar «Sen» menüsünde listelenir (docs/history/387-*). */
@@ -53,7 +56,7 @@ export const navGroups: NavGroup[] = [
   {
     items: [
       { href: "/", labelKey: "nav.home", icon: Home, rail: true },
-      { href: "/discover", labelKey: "nav.discover", icon: Compass, rail: true, alsoMatch: ["/prompts", "/requests", "/workflows", "/presets", "/skills", "/tags", "/categories", "/tools", "/results", "/quotes"] },
+      { href: "/discover", labelKey: "nav.discover", icon: Compass, rail: true, alsoMatch: ["/prompts", "/requests", "/workflows", "/presets", "/skills", "/tags", "/categories", "/tools", "/results", "/quotes"], notMatch: ["/prompts/compare"] },
       { href: "/communities", labelKey: "nav.communities", icon: Users, rail: true },
     ],
   },
@@ -65,6 +68,8 @@ export const navGroups: NavGroup[] = [
       // Ekipler (docs/history/350-*): tamamen kapalı topluluk = ekip; günlük çalışma alanı, Topluluklar'dan ayrı bir giriş.
       { href: "/teams", labelKey: "nav.teams", icon: Briefcase, visibility: "authenticated", rail: true },
       { href: "/studio", labelKey: "nav.studio", icon: WandSparkles },
+      // Prompt Compare (docs/history/491-*): iki promptu / sürümü karşılaştırma; asıl girişler prompt sayfasındaki ⋮ menüsü ve sürüm geçmişidir.
+      { href: "/prompts/compare", labelKey: "cmp.nav", icon: ArrowLeftRight },
     ],
   },
   {
@@ -82,7 +87,7 @@ export const navGroups: NavGroup[] = [
  * «Sen» sayfasındaki kısayol kutularının sırası (telefon): alt çubukta olmayan her hedef. Topluluklar alt çubuktan buraya taşındı
  * (docs/history/462-*: alt çubuk Ana Sayfa · Odak · Mesajlar · Bildirimler · Keşfet).
  */
-const ACCOUNT_SHORTCUT_HREFS = ["/saved", "/spaces", "/communities", "/teams", "/following", "/insights", "/studio"];
+const ACCOUNT_SHORTCUT_HREFS = ["/saved", "/spaces", "/communities", "/teams", "/following", "/insights", "/studio", "/prompts/compare"];
 export const accountShortcutItems: NavItem[] = ACCOUNT_SHORTCUT_HREFS.map((href) => navGroups.flatMap((group) => group.items).find((item) => item.href === href)!);
 
 /** Shown to guests where a member sees their profile entry. */
@@ -110,6 +115,7 @@ export const mobileNavItems: NavItem[] = [
 ];
 
 export function isNavItemActive(pathname: string, item: NavItem) {
+  if (item.notMatch?.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return false;
   const prefixes = [item.match ?? item.href, ...(item.alsoMatch ?? [])];
   return prefixes.some((prefix) => (prefix === "/" ? pathname === "/" : pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(prefix)));
 }

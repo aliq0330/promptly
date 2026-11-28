@@ -56,6 +56,8 @@ const CHECKS = [
   { name: "rpc space_apply_workflow_plan ziyaretçiye KAPALI olmalı (workflow'u panoya tek işlemde yazar, docs/history/339-*)", rpc: "space_apply_workflow_plan", body: { p_space_id: "00000000-0000-4000-8000-000000000000", p_group: null, p_items: [], p_connections: [] }, mustBeDenied: true },
   { name: "space_items onay sütunları (ekip kütüphanesi, docs/history/348-*)", get: () => `space_items?select=${encodeURIComponent("id,approved_at,approved_by")}&limit=1` },
   { name: "space_items inceleme sütunları (Onaya gönder, docs/history/349-*)", get: () => `space_items?select=${encodeURIComponent("id,review_requested_at,review_requested_by")}&limit=1` },
+  { name: "prompt_comparisons ziyaretçiye KAPALI olmalı (Prompt Compare oturumları yalnız sahibine, docs/history/491-*)", get: () => `prompt_comparisons?select=${encodeURIComponent("id,owner_id,title,kind,analysis_key,merge_prompt_id")}&limit=1`, mustBeDenied: true },
+  { name: "prompt_comparison_items ziyaretçiye KAPALI olmalı (docs/history/491-*)", get: () => `prompt_comparison_items?select=${encodeURIComponent("comparison_id,position,prompt_id,version_number")}&limit=1`, mustBeDenied: true },
   { name: "prompt_comments medya + içerik eki (docs/history/308-*)", get: () => `prompt_comments?select=${encodeURIComponent("id,media_kind,media_ref,media_width,media_height,attach_type,attach_id")}&limit=1` },
   { name: "prompt_likes tepki sütunu + hedef (docs/history/265-*)", get: () => `prompt_likes?select=${encodeURIComponent("id,reaction,target_id")}&limit=1` },
   { name: "reaction_stats (hedef başına tepki sayıları, docs/history/265-*)", get: () => `reaction_stats?select=${encodeURIComponent("target_id,reaction,n")}&limit=1` },

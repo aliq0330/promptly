@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { buttonClassName } from "@/components/ui/button";
+import { compareHref } from "@/lib/prompt-compare/url-state";
 import { diffPromptFields, FIELD_DIFF_LABEL_KEYS } from "@/lib/prompt-diff";
 import { fetchSuggestionsForPrompt } from "@/lib/supabase/prompt-edit-suggestions";
 import { restorePromptVersion } from "@/lib/supabase/content-versions";
@@ -38,6 +41,17 @@ export function PromptHistoryPanel({ promptId, versions, isOwner }: { promptId: 
   }, [promptId, isOwner]);
 
   return (
+    <div className="space-y-3">
+      {/* Prompt Compare (docs/history/491-*): iki sürümü metin farkı, yapı, DNA ve AI ile ayrıntılı karşılaştır. */}
+      <div className="flex justify-end">
+        <Link
+          href={compareHref({ tab: "versions", slots: [{ promptId, version: null }, { promptId, version: null }] })}
+          className={buttonClassName({ variant: "outline", size: "sm" })}
+          data-compare-versions-link=""
+        >
+          {t("cmp.history.compare")}
+        </Link>
+      </div>
     <VersionHistoryPanel
       title={t("promptHistory.title")}
       contentId={promptId}
@@ -51,5 +65,6 @@ export function PromptHistoryPanel({ promptId, versions, isOwner }: { promptId: 
         <TextFieldsDiffView diffs={diffPromptFields(older, newer)} labelKeyFor={(key) => FIELD_DIFF_LABEL_KEYS[key]} />
       )}
     />
+    </div>
   );
 }

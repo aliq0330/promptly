@@ -17,6 +17,7 @@ export type PostMenuItemId =
   | "collection"
   | "export"
   | "stats"
+  | "compare"
   | "edit"
   | "duplicate"
   | "pin"
@@ -41,6 +42,7 @@ export const POST_MENU_LAYOUT: Record<PostMenuItemId, { group: PostMenuGroup; or
   collection: { group: "keep", order: 20 },
   export: { group: "keep", order: 30 },
   stats: { group: "content", order: 10 },
+  compare: { group: "content", order: 17 },
   edit: { group: "content", order: 20 },
   duplicate: { group: "content", order: 30 },
   pin: { group: "content", order: 40 },
@@ -122,6 +124,8 @@ export function postMenuItems(f: PostMenuFlags): PostMenuItemId[] {
   if (f.signedIn && SAVABLE.includes(f.kind) && (f.kind !== "skill" || f.publicPublished)) ids.add("collection");
   if (f.kind === "prompt") ids.add("export");
   ids.add("stats");
+  // Prompt Compare (docs/history/491-*): yalnız promptlar; karşılaştırılabilen = herkese açık yayında ya da kendi promptu (topluluğa özgü içerik yukarıda elendi).
+  if (f.kind === "prompt" && (f.publicPublished || f.isOwn)) ids.add("compare");
 
   if (f.isOwn) {
     ids.add("edit");

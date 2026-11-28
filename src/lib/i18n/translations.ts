@@ -46,6 +46,7 @@ import { firstRunTranslations } from "./translations-first-run";
 import { settingsTranslations } from "./translations-settings";
 import { connectGuideTranslations } from "./translations-connect-guide";
 import { worksTranslations } from "./translations-works";
+import { promptCompareTranslations } from "./translations-prompt-compare";
 import { postMenuTranslations } from "./translations-post-menu";
 import { composeStudioTranslations } from "./translations-compose-studio";
 import { focusTranslations } from "./translations-focus";
@@ -3366,6 +3367,7 @@ export const translations = {
   ...settingsTranslations,
   ...connectGuideTranslations,
   ...worksTranslations,
+  ...promptCompareTranslations,
   ...postMenuTranslations,
   ...composeStudioTranslations,
   ...focusTranslations,
