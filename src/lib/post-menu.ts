@@ -124,7 +124,7 @@ export function postMenuItems(f: PostMenuFlags): PostMenuItemId[] {
   if (f.signedIn && SAVABLE.includes(f.kind) && (f.kind !== "skill" || f.publicPublished)) ids.add("collection");
   if (f.kind === "prompt") ids.add("export");
   ids.add("stats");
-  // Prompt Compare (docs/history/490-*): yalnız promptlar; karşılaştırılabilen = herkese açık yayında ya da kendi promptu (topluluğa özgü içerik yukarıda elendi).
+  // Prompt Compare (docs/history/491-*): yalnız promptlar; karşılaştırılabilen = herkese açık yayında ya da kendi promptu (topluluğa özgü içerik yukarıda elendi).
   if (f.kind === "prompt" && (f.publicPublished || f.isOwn)) ids.add("compare");
 
   if (f.isOwn) {

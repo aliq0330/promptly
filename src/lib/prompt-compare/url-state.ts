@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — adres durumu (docs/history/490-*). Sekme, seçili promptlar/sürümler ve diff görünümü adreste yaşar: bağlantı paylaşılabilir,
+ * Prompt Compare — adres durumu (docs/history/491-*). Sekme, seçili promptlar/sürümler ve diff görünümü adreste yaşar: bağlantı paylaşılabilir,
  * geri tuşu çalışır, "Karşılaştırmaya ekle" derin bağlantısı (`?prompt=<id>`) aynı yoldan açılır. Saf ve bağımlılıksızdır.
  */
 export const COMPARE_TABS = ["difference", "versions", "outputs", "dna"] as const;

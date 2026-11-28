@@ -1,4 +1,4 @@
-/** Prompt Compare — deterministik metrikler (docs/history/490-*): kelime, karakter, satır, değişken, bölüm; tümü metinden hesaplanır. */
+/** Prompt Compare — deterministik metrikler (docs/history/491-*): kelime, karakter, satır, değişken, bölüm; tümü metinden hesaplanır. */
 import { extractVariableTokenNames, isDefinableTokenName } from "../prompt-variables.ts";
 import { countWords, type PromptDiff } from "./diff.ts";
 

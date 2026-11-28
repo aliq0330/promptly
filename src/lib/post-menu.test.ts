@@ -116,7 +116,7 @@ test("ekstra satırlar sıraya girer: İlişki haritası İstatistik'ten sonra, 
   assert.deepEqual(content.map((row) => row.id), ["stats", "relation", "compare", "edit", "duplicate", "pin"]);
 });
 
-test("Karşılaştırmaya ekle: yalnız prompt; herkese açık ya da kendi promptu; topluluğa özgü ve özel/taslak başkası yok (docs/history/490-*)", () => {
+test("Karşılaştırmaya ekle: yalnız prompt; herkese açık ya da kendi promptu; topluluğa özgü ve özel/taslak başkası yok (docs/history/491-*)", () => {
   assert.ok(postMenuItems(flags({})).includes("compare"));
   assert.ok(!postMenuItems(flags({ kind: "workflow" })).includes("compare"));
   assert.ok(!postMenuItems(flags({ kind: "request" })).includes("compare"));

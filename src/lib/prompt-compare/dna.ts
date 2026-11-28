@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — DNA karşılaştırması (docs/history/490-*). Mevcut DNA sisteminde PUAN yoktur (yalnız bölümler ve "N / M bölüm" kapsamı);
+ * Prompt Compare — DNA karşılaştırması (docs/history/491-*). Mevcut DNA sisteminde PUAN yoktur (yalnız bölümler ve "N / M bölüm" kapsamı);
  * bu yüzden burada uydurma skor üretilmez: eksen değeri = o eksene ait ve içerik türüne uygun DNA bölümlerinin kaçının promptta DOLU olduğu
  * (`completeness` ile aynı mantık, eksen eksen). Değer bir kalite puanı değil KAPSAMDIR; arayüz de öyle adlandırır.
  */

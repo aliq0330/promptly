@@ -380,7 +380,7 @@ function PostMenuRows({
   const has = (id: PostMenuItemId) => ids.includes(id);
   const router = useRouter();
 
-  /** Prompt Compare (docs/history/490-*): ilk prompt bekler, ikincisi karşılaştırmayı açar. */
+  /** Prompt Compare (docs/history/491-*): ilk prompt bekler, ikincisi karşılaştırmayı açar. */
   function addToCompare() {
     const staged = stageForCompare(info.id);
     if (staged.kind === "ready") router.push(staged.href);

@@ -1,4 +1,4 @@
--- Prompt Compare oturumları (docs/history/490-*): prompt_comparisons + prompt_comparison_items — RLS, erişim koruması, sınırlar.
+-- Prompt Compare oturumları (docs/history/491-*): prompt_comparisons + prompt_comparison_items — RLS, erişim koruması, sınırlar.
 -- Çalıştırma: supabase/tests/run-local.sh supabase/tests/prompt-comparisons.sql  ("FAIL" satırı beklenmez).
 \set ON_ERROR_STOP off
 \pset pager off

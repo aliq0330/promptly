@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — kim hangi promptu karşılaştırabilir (docs/history/490-*). Kural veritabanındaki `prompt_comparison_items` korumasıyla
+ * Prompt Compare — kim hangi promptu karşılaştırabilir (docs/history/491-*). Kural veritabanındaki `prompt_comparison_items` korumasıyla
  * AYNIDIR (`20261227100000_prompt_comparisons.sql`); istemci tek koruma değildir, bu yalnız erken ve anlaşılır hata içindir.
  *
  *   * herkese açık + yayında + topluluğa/ekibe özgü olmayan → herkes

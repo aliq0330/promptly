@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — iki prompt metninin farkı (docs/history/490-*). Saf ve bağımlılıksızdır (yalnız mevcut `prompt-diff.ts`'in kelime LCS'ini kullanır):
+ * Prompt Compare — iki prompt metninin farkı (docs/history/491-*). Saf ve bağımlılıksızdır (yalnız mevcut `prompt-diff.ts`'in kelime LCS'ini kullanır):
  * yeni bir diff motoru yazılmadı, mevcut olan uzun metinde çökmesin diye (ortak baş/son kırpma + hücre sınırı) ve blok düzeyinde
  * (eklendi / silindi / değişti) okunabilsin diye sarıldı.
  */

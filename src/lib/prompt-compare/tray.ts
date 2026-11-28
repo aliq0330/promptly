@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — "Karşılaştırmaya ekle" bekleme kutusu (docs/history/490-*). Kullanıcı bir prompt sayfasında "Karşılaştırmaya ekle" der,
+ * Prompt Compare — "Karşılaştırmaya ekle" bekleme kutusu (docs/history/491-*). Kullanıcı bir prompt sayfasında "Karşılaştırmaya ekle" der,
  * başka bir prompta gider, aynısını yapar: iki prompt hazır olunca karşılaştırma açılır. Seçim sayfa değişince kaybolmasın diye tarayıcıda
  * kısa süre tutulur (yalnız prompt KİMLİĞİ). Saf mantıktır; depolama dışarıdan verilir.
  */

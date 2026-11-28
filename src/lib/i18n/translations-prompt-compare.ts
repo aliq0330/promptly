@@ -1,5 +1,5 @@
 /**
- * Prompt Compare (docs/history/490-*) — TR/EN metinleri. `translations.ts` bu nesneyi açar (`...promptCompareTranslations`).
+ * Prompt Compare (docs/history/491-*) — TR/EN metinleri. `translations.ts` bu nesneyi açar (`...promptCompareTranslations`).
  * Karşılaştırma kuralları `lib/prompt-compare/*` içindedir; buradaki cümleler yalnız gösterimdir.
  */
 export const promptCompareTranslations = {

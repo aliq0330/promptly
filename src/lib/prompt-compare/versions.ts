@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — sürüm seçenekleri ve sürüm özeti (docs/history/490-*). Yeni bir sürüm sistemi YOK: `prompt_versions` (mevcut sürüm geçmişi)
+ * Prompt Compare — sürüm seçenekleri ve sürüm özeti (docs/history/491-*). Yeni bir sürüm sistemi YOK: `prompt_versions` (mevcut sürüm geçmişi)
  * okunur. Bir sürümün "değişiklik özeti" kayıtlı bir alan değil, bir önceki sürümle metin farkından hesaplanır (kelime ekleme/silme + değişen alanlar).
  */
 import { comparePrompts } from "./diff.ts";

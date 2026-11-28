@@ -531,7 +531,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_K
 node tests/messaging-ui/run-post-menu.mjs   # 16/16 beklenir
 ```
 
-## Prompt Compare (`docs/history/490-*`)
+## Prompt Compare (`docs/history/491-*`)
 
 `run-prompt-compare.mjs` (22 senaryo): `/prompts/compare` boş durum + seçici, deep link ile iki prompt kartı ve fark sayıları, üç diff görünümü, alt analiz sekmeleri (bulgular, yapı, DNA radarı, metrikler), başkasının özel promptu → erişim hatası, Sürüm Kıyasla zaman çizelgesi (varsayılan A/B + adres), AI değerlendirme (anahtar yok/var, skor, önbellek, kota/biçim hatası), Smart Merge (seçenekler isteğe yansır, kaynak prompta yazılmaz, düzenleyiciye taşıma), Çıktı ve DNA sekmeleri, oturum kaydı (yalnız kimlik/sürüm yazılır), misafir, prompt ⋮ → "Karşılaştırmaya ekle", gezinme, üç genişlikte taşma, İngilizce, koyu tema. Ağ taklidi: bu dosyanın kendi `install` fonksiyonu (prompts/sürümler/DNA/sonuçlar/karşılaştırma tabloları + sahte Gemini uçları). Gerçek Supabase'e ve gerçek AI sağlayıcısına KARŞI DENENMEDİ — RLS/erişim `supabase/tests/prompt-comparisons.sql`'dedir.
 

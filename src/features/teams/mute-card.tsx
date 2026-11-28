@@ -55,7 +55,8 @@ export function MuteCard({
             {effective ? <BellOff size={16} /> : <Bell size={16} />}
           </span>
           <p className="min-w-0 flex-1 truncate text-small font-semibold text-text">{t(`${prefix}.title` as "th.mute.team.title")}</p>
-          <span className={cn("shrink-0", busy && "pointer-events-none opacity-60")}>
+          {/* min-w-max + nowrap: "Sessiz" satıra kırılmasın (docs/history/490-*). */}
+          <span className={cn("min-w-max shrink-0 [&_[data-segment]]:whitespace-nowrap [&_[data-segment]_span]:[overflow-wrap:normal]", busy && "pointer-events-none opacity-60")}>
             <MuteChoice muted={muted} label={t(`${prefix}.title` as "th.mute.team.title")} onToggle={onToggle} />
           </span>
         </div>

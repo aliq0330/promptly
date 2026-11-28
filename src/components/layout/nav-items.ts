@@ -68,7 +68,7 @@ export const navGroups: NavGroup[] = [
       // Ekipler (docs/history/350-*): tamamen kapalı topluluk = ekip; günlük çalışma alanı, Topluluklar'dan ayrı bir giriş.
       { href: "/teams", labelKey: "nav.teams", icon: Briefcase, visibility: "authenticated", rail: true },
       { href: "/studio", labelKey: "nav.studio", icon: WandSparkles },
-      // Prompt Compare (docs/history/490-*): iki promptu / sürümü karşılaştırma; asıl girişler prompt sayfasındaki ⋮ menüsü ve sürüm geçmişidir.
+      // Prompt Compare (docs/history/491-*): iki promptu / sürümü karşılaştırma; asıl girişler prompt sayfasındaki ⋮ menüsü ve sürüm geçmişidir.
       { href: "/prompts/compare", labelKey: "cmp.nav", icon: ArrowLeftRight },
     ],
   },

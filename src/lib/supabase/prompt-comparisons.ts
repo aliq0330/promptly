@@ -8,7 +8,7 @@ import type { DnaSection } from "@/lib/prompt-dna/types";
 import type { Prompt, PromptVariable, PromptVersion } from "@/types";
 
 /**
- * Prompt Compare veri katmanı (docs/history/490-*). Yeni bir prompt/sürüm/DNA okuması YOK: mevcut `fetchPromptById`, `fetchVersionsForPrompt`,
+ * Prompt Compare veri katmanı (docs/history/491-*). Yeni bir prompt/sürüm/DNA okuması YOK: mevcut `fetchPromptById`, `fetchVersionsForPrompt`,
  * `fetchDnaSections` ve `fetchVariablesForPrompt` birleştirilir. Kayıtlı oturum yalnız REFERANS tutar (`prompt_comparisons` + `prompt_comparison_items`);
  * prompt metni hiçbir yerde kopyalanmaz.
  */

@@ -382,7 +382,8 @@ export function HubDetailBand({
   return (
     <header
       className={cn(
-        "relative isolate bg-primary-soft",
+        // z-20: bandın ⋮ menüsü, altındaki `sticky` yan sütunun (topluluk) üstünde açılsın (docs/history/490-*).
+        "relative isolate z-20 bg-primary-soft",
         "max-md:rounded-none md:rounded-lg md:border md:border-border-soft xl:rounded-xl",
         HUB_BLEED_CLASS,
         HUB_BLEED_TOP_CLASS,

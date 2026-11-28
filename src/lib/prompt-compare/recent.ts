@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — "son kullanılan" promptlar (docs/history/490-*): karşılaştırmaya alınan son prompt kimlikleri, YALNIZ bu tarayıcıda (kimlik listesi; içerik değil).
+ * Prompt Compare — "son kullanılan" promptlar (docs/history/491-*): karşılaştırmaya alınan son prompt kimlikleri, YALNIZ bu tarayıcıda (kimlik listesi; içerik değil).
  * Saf mantık; depolama dışarıdan verilir.
  */
 import { isPromptId } from "./url-state.ts";

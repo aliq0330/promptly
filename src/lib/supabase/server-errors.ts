@@ -64,7 +64,7 @@ const SERVER_ERROR_KEYS: Record<string, TranslationKey> = {
   skill_secret_found: "error.skillSecretFound",
   // Profilde sabitle (docs/history/480-*)
   pin_limit: "error.profilePinLimit",
-  // Prompt Compare (docs/history/490-*)
+  // Prompt Compare (docs/history/491-*)
   compare_forbidden: "error.compareForbidden",
   compare_version_not_found: "error.compareVersionNotFound",
   compare_merge_not_owned: "error.compareMergeNotOwned",

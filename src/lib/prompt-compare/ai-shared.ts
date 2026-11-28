@@ -1,4 +1,4 @@
-/** Prompt Compare — AI çağrılarının ortak yardımcıları (docs/history/490-*): JSON ayıklama, kesme, önbellek anahtarı. Saf ve bağımlılıksızdır. */
+/** Prompt Compare — AI çağrılarının ortak yardımcıları (docs/history/491-*): JSON ayıklama, kesme, önbellek anahtarı. Saf ve bağımlılıksızdır. */
 
 export type AiResultErrorCode = "no_json" | "invalid" | "empty";
 

@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — AI değerlendirmesi (docs/history/490-*). Model çağrısı bu dosyada DEĞİL (`ai-generate/providers.ts`, kullanıcının kendi
+ * Prompt Compare — AI değerlendirmesi (docs/history/491-*). Model çağrısı bu dosyada DEĞİL (`ai-generate/providers.ts`, kullanıcının kendi
  * anahtarıyla tarayıcıdan); burası yalnız istek metnini kurar ve yanıtı doğrular.
  *
  * Skor nasıl üretilir (arayüzde de yazılır): model her ölçütü 0–100 verir ve gerekçe yazar; TOPLAM skor modelin söylediği değil, sekiz ölçütün

@@ -1,4 +1,4 @@
-// Prompt Compare (docs/history/490-*): /prompts/compare. Ağ taklitli; gerçek Supabase'e ve gerçek AI sağlayıcısına KARŞI DENENMEDİ — RLS/erişim koruması
+// Prompt Compare (docs/history/491-*): /prompts/compare. Ağ taklitli; gerçek Supabase'e ve gerçek AI sağlayıcısına KARŞI DENENMEDİ — RLS/erişim koruması
 // `supabase/tests/prompt-comparisons.sql`'dedir, diff/metrik/yapı/DNA/AI ayrıştırma kuralları `src/lib/prompt-compare/compare.test.ts`'tedir. Burada yalnız istemci davranışı
 // sınanır: deep-link, iki prompt + fark, üç diff görünümü, alt analiz sekmeleri, erişim hatası, sürüm sekmesi, AI değerlendirme (anahtar/önbellek/hata), Smart Merge
 // (kaynak prompta yazılmaz), çıktı sekmesi, oturum kaydı, "Karşılaştırmaya ekle", üç genişlik (taşma yok), iki dil.

@@ -1,4 +1,4 @@
--- Prompt Compare — kaydedilen karşılaştırma oturumları (docs/history/490-*).
+-- Prompt Compare — kaydedilen karşılaştırma oturumları (docs/history/491-*).
 --
 -- YALNIZCA EKLEYİCİ: iki yeni tablo + tetikleyici; mevcut hiçbir nesneye dokunmaz, `drop` yok.
 --

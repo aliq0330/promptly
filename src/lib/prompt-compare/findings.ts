@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — "En önemli değişiklikler" (docs/history/490-*). Tamamı deterministiktir: yapısal analiz satırlarından, değişken
+ * Prompt Compare — "En önemli değişiklikler" (docs/history/491-*). Tamamı deterministiktir: yapısal analiz satırlarından, değişken
  * farkından, araç farkından ve (bir bölümle açıklanamayan) ham metin bloklarından türetilir; AI kullanılmaz.
  */
 import type { DnaSectionType } from "../prompt-dna/types.ts";

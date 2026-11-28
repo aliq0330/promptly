@@ -42,7 +42,7 @@ export function PromptHistoryPanel({ promptId, versions, isOwner }: { promptId: 
 
   return (
     <div className="space-y-3">
-      {/* Prompt Compare (docs/history/490-*): iki sürümü metin farkı, yapı, DNA ve AI ile ayrıntılı karşılaştır. */}
+      {/* Prompt Compare (docs/history/491-*): iki sürümü metin farkı, yapı, DNA ve AI ile ayrıntılı karşılaştır. */}
       <div className="flex justify-end">
         <Link
           href={compareHref({ tab: "versions", slots: [{ promptId, version: null }, { promptId, version: null }] })}

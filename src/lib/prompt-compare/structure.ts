@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — yapısal analiz (docs/history/490-*). Yeni bir bölüm tespiti YOK: mevcut Prompt DNA motoru (`prompt-dna/analyzer`, yerel ve
+ * Prompt Compare — yapısal analiz (docs/history/491-*). Yeni bir bölüm tespiti YOK: mevcut Prompt DNA motoru (`prompt-dna/analyzer`, yerel ve
  * deterministik) kullanılır; yazarın kabul ettiği kayıtlı DNA bölümleri varsa (yalnız promptun GÜNCEL hâli için) onlar esas alınır.
  */
 import { analyzePromptDna } from "../prompt-dna/analyzer.ts";

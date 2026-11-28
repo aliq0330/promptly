@@ -54,7 +54,7 @@ const TAB_LABEL: Record<CompareTab, TranslationKey> = {
 const isReady = (side: { status: string }): side is ReadySide => side.status === "ready";
 
 /**
- * Prompt Compare sayfası (docs/history/490-*): sekmeler (Karşılaştır · Sürüm Kıyasla · Çıktı Karşılaştır · DNA Analizi), A/B prompt kartları, metin farkı,
+ * Prompt Compare sayfası (docs/history/491-*): sekmeler (Karşılaştır · Sürüm Kıyasla · Çıktı Karşılaştır · DNA Analizi), A/B prompt kartları, metin farkı,
  * alt analiz sekmeleri, AI değerlendirme ve Smart Merge. Durum adreste yaşar (`use-compare-state`); veri mevcut prompt/sürüm/DNA/sonuç okumalarından gelir.
  * Deterministik hesap ("Hesaplanan") ile yapay zekâ üretimi ("Yapay zekâ üretimi") ayrı bölümlerde ve ayrı rozetlerle gösterilir.
  */

@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — AI analiz önbelleği (docs/history/490-*): aynı (A metni, B metni, dil, sağlayıcı, model) için analiz TEKRAR çalıştırılmaz.
+ * Prompt Compare — AI analiz önbelleği (docs/history/491-*): aynı (A metni, B metni, dil, sağlayıcı, model) için analiz TEKRAR çalıştırılmaz.
  * Yalnız bu tarayıcıdadır (localStorage); API anahtarı ASLA buraya yazılmaz, yalnız model çıktısı yazılır. Depolama kapalıysa bellekte kalır.
  */
 export interface KeyValueStorage {

@@ -3,7 +3,7 @@
 import { readTray, stagePrompt, writeTray, type StageResult } from "@/lib/prompt-compare/tray";
 
 /**
- * "Karşılaştırmaya ekle" (docs/history/490-*): promptun kimliğini bekleme kutusuna koyar ve ne olduğunu söyler (`first` → ikinci prompt beklenir,
+ * "Karşılaştırmaya ekle" (docs/history/491-*): promptun kimliğini bekleme kutusuna koyar ve ne olduğunu söyler (`first` → ikinci prompt beklenir,
  * `ready` → karşılaştırma açılabilir, `same` → zaten kutuda). Yalnız kimlik tutulur (tarayıcıda, 24 saat); depolama yoksa karşılaştırma
  * yine de adresle açılır.
  */

@@ -1,4 +1,4 @@
-# 9.490 — Prompt Compare: iki promptu (ve sürümlerini) yan yana karşılaştırma
+# 9.491 — Prompt Compare: iki promptu (ve sürümlerini) yan yana karşılaştırma
 
 Kullanıcı mockup'ı onayladı ve "önerilerinle uygula, merge et" dedi. **Bu dosya aynı zamanda İLERLEME NOTUDUR** (limit dolarsa devam edecek oturum buradan okur; bitince durum tablosu güncellenir).
 

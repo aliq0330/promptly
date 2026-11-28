@@ -9,7 +9,7 @@ export interface GenerateHandoff {
   contentType: "image" | "text" | "audio" | "video";
   promptText: string;
   toolId: string;
-  /** Prompt Compare → Smart Merge (docs/history/490-*): önerilen başlık ve araç/model referansları; Studio göndermez. */
+  /** Prompt Compare → Smart Merge (docs/history/491-*): önerilen başlık ve araç/model referansları; Studio göndermez. */
   title?: string;
   tools?: string[];
   /** `data:` URL of the generated image (image results only). */

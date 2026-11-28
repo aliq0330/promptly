@@ -1,5 +1,5 @@
 /**
- * Prompt Compare — Smart Merge (docs/history/490-*). Model çağrısı burada değil (kullanıcının kendi anahtarıyla tarayıcıdan); burası isteği
+ * Prompt Compare — Smart Merge (docs/history/491-*). Model çağrısı burada değil (kullanıcının kendi anahtarıyla tarayıcıdan); burası isteği
  * kurar, yanıtı doğrular ve değişken kaybını ölçer. Kaynak promptlara ASLA dokunulmaz: sonuç yeni bir metindir, kullanıcı onu oluşturma
  * ekranında kaydeder/yayınlar.
  */
