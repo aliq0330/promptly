@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { UserPlus } from "@/components/icons/user-plus";
+import { Flag } from "@/components/icons/flag";
+import { Info } from "@/components/icons/info";
 import { Link2 } from "@/components/icons/link-2";
 import { LogOut } from "@/components/icons/log-out";
 import { MoreVertical } from "@/components/icons/more-vertical";
@@ -15,6 +17,7 @@ import { MENU_ITEM_CLASS, MENU_ITEM_DANGER_CLASS, MENU_PANEL_CLASS } from "@/com
 import { Lock } from "@/components/icons/lock";
 import { VisibilityTag } from "@/components/ui/visibility-tag";
 import { focusMenuItem, menuKeyDown } from "@/components/ui/menu-keys";
+import { useReport } from "@/features/moderation/report-provider";
 import { useOnlineIds } from "@/features/presence/use-presence";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { listTeamMembers, type TeamMember, type TeamSummary } from "@/lib/supabase/teams";
@@ -50,18 +53,22 @@ export function TeamBand({
   canInvite,
   onInvite,
   onLeave,
+  onOpenInfo,
   menuItems,
 }: {
   team: TeamSummary;
   canInvite: boolean;
   onInvite: () => void;
   onLeave?: () => void;
+  /** "Ekip bilgisi": Mesajlar'daki ekip sohbetinin bilgi paneli (Topluluk bilgisiyle AYNI yüzey, docs/history/489-*). */
+  onOpenInfo: () => void;
   menuItems: { key: string; label: string; href: string }[];
 }) {
   const { t } = useTranslation();
   const [faces, setFaces] = useState<TeamMember[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { openReport } = useReport();
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -215,6 +222,38 @@ export function TeamBand({
                   </Link>
                 </li>
               ))}
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenInfo();
+                  }}
+                  data-team-open-info
+                  className={MENU_ITEM_CLASS}
+                >
+                  <Info size={16} aria-hidden />
+                  {t("tc.band.menu.info")}
+                </button>
+              </li>
+              {team.myRole !== "owner" && (
+                <li role="none">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openReport({ type: "team", id: team.id, title: team.name });
+                    }}
+                    data-team-report
+                    className={MENU_ITEM_CLASS}
+                  >
+                    <Flag size={16} aria-hidden />
+                    {t("tm.report.team")}
+                  </button>
+                </li>
+              )}
               {onLeave && (
                 <li role="none">
                   <button

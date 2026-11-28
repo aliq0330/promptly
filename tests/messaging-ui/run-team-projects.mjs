@@ -63,7 +63,7 @@ function seed(db, { role = "owner", projectRole = "lead" } = {}) {
       return { body: fn(body) };
     };
     // Kanal listesi artık `team_channels_overview` (docs/history/369-*): eski adın yanıtı yeni adda da geçerlidir.
-    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc.team_channels_overview_v2 = db.rpc[name];
+    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc.team_channels_overview_v2 = db.rpc.team_channels_overview_v3 = db.rpc[name];
   };
   reply("my_teams", () => [teamRow(role)]);
   reply("my_teams_preview", () => []);

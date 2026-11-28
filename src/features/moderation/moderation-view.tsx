@@ -59,6 +59,7 @@ const TYPE_KEY: Record<string, TranslationKey> = {
   quote: "moderation.type.quote",
   skill: "report.type.skill",
   community: "report.type.community",
+  team: "report.type.team",
 };
 
 /** Kuyruğun neden süzgeci: hepsi · 12 hazır neden · kodsuz eski şikâyetler (docs/history/284-*). */
@@ -233,7 +234,7 @@ function ReportCard({ report, onDone }: { report: ModerationReport; onDone: () =
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canRemove = report.targetExists && report.targetType !== "user" && report.targetType !== "community";
+  const canRemove = report.targetExists && report.targetType !== "user" && report.targetType !== "community" && report.targetType !== "team";
 
   async function run(action: ModerationAction) {
     if (busy) return;

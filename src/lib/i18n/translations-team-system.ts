@@ -519,6 +519,7 @@ export const teamSystemTranslations = {
   "tm.info.notifyMixed": { tr: "Kanallara göre farklı", en: "Differs per channel" },
   "tm.info.openTeam": { tr: "Ekip sayfasını aç", en: "Open the team page" },
   "tm.info.openTeamHint": { tr: "Projeler · Onaylar · Üyeler · Yönetim", en: "Projects · Approvals · Members · Admin" },
+  "tm.report.team": { tr: "Ekibi şikâyet et", en: "Report this team" },
   "tm.info.seesMembers": { tr: "Yalnız ekip üyeleri", en: "Team members only" },
   "tm.info.postsPerChannel": { tr: "Kanala göre", en: "Per channel" },
   "tm.info.manageMembers": { tr: "Üyeleri yönet", en: "Manage members" },

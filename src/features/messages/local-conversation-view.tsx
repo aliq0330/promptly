@@ -272,7 +272,7 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
   const teamChannelsState = useTeamChannelList(teamChannel?.id);
   const teamSummary = useTeamSummary(teamChannel?.id);
   const channelPresence = useChannelPresence(teamChannel ? id : null);
-  const currentTeamChannel = teamChannelsState.channels.find((channel) => channel.id === id) ?? null;
+  const currentTeamChannel = teamChannelsState.allChannels.find((channel) => channel.id === id) ?? null;
   // Sessize alma (docs/history/369-*): ekip anahtarı kendi satırını, kanalın etkin sessizliği ekip → proje → kanal birleşimini gösterir.
   const teamMutes = useTeamMutes(teamChannel?.id, teamChannelsState.reload);
   const currentProjectRole = useMyProjectRole(teamChannel?.projectId ?? currentTeamChannel?.projectId);
@@ -723,10 +723,12 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
       router.replace(communityHref(id, "members", panel));
       return;
     }
+    // Ekip kanalında `?panel=info` Ekip bilgisini açar (ekip sayfası bandındaki "Ekip bilgisi", docs/history/489-*).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL'den gelen tek seferlik açılış; render sırasında türetilemez
-    if (panel === "members" || panel === "settings") setGroupInfoFocus(panel);
+    if (teamChannel && (panel === "info" || panel === "about")) setTeamInfoOpen(true);
+    else if (panel === "members" || panel === "settings") setGroupInfoFocus(panel);
     else if (panel === "about") setGroupInfoFocus("overview");
-  }, [checked, isGroup, id, searchParams, router, isDock]);
+  }, [checked, isGroup, id, searchParams, router, isDock, teamChannel]);
 
   // Yeni bir mesaj geldiğinde yalnızca kullanıcı zaten en alttaysa (ya da
   // yeni mesajı kendisi gönderdiyse) en alta kaydır — eski mesajları
@@ -1022,6 +1024,8 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
         setConfirmKind(null);
         setRemovedFromList(true);
       }
+      // Ekip kanalında kişisel işaretler (arşiv / listemden kaldır) ekip kanal listelerine de yansır (docs/history/489-*).
+      if (teamChannel && action !== "clear") teamChannelsState.reload();
     } catch (err) {
       console.error("chat action", action, err);
       setActionError(t("messages.stateUpdateFailed"));
@@ -1551,8 +1555,6 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
                     conversation={conversation}
                     busy={actionBusy}
                     close={close}
-                    // Ekip kanalında arşiv ve "listemden kaldır" kişisel işaretleri ekip listelerine yansımaz; yalnız geçmişi temizlemek gerçekten çalışır.
-                    clearOnly={Boolean(teamChannel)}
                     onToggleArchive={() => void runChatAction(conversation.archivedAt ? "unarchive" : "archive")}
                     onAsk={(kind) => {
                       setActionError(null);
@@ -1930,6 +1932,10 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
           onlineCount={channelPresence.onlineCount}
           pinnedCount={pinned.items.length}
           starredCount={starredIds.size}
+          onJumpToMessage={(messageId) => {
+            setTeamInfoOpen(false);
+            void jumpWithFeedback(messageId);
+          }}
           onShowPinned={() => {
             const first = pinned.items[0];
             setTeamInfoOpen(false);
@@ -2023,6 +2029,7 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             rooms={roomsState.rooms}
             room={infoRoom}
             canManage={canManageRooms}
+            isOwner={group.myRole === "owner"}
             pinnedCount={isActive ? pinned.items.length : 0}
             starredCount={starredIds.size}
             memberCount={group.memberCount}

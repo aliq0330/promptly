@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePageTitle } from "@/components/layout/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +13,8 @@ import { InviteDialog } from "./team-invites";
 import { useAuth } from "@/features/auth/auth-provider";
 import { LanguageTermScope, useTranslation } from "@/lib/i18n/language-provider";
 import { rewriteAreaTerms } from "@/lib/team-area-terms";
-import { fetchMyTeam, fetchTeamPolicy, type TeamPolicy, type TeamSummary } from "@/lib/supabase/teams";
+import { fetchMyTeam, fetchTeamPolicy, listTeamChannels, type TeamPolicy, type TeamSummary } from "@/lib/supabase/teams";
+import { pickDefaultChannel } from "@/lib/messages-hub";
 import { fetchReviewBoard, type ReviewBoard } from "@/lib/supabase/team-center";
 import { approvalBadge } from "@/lib/team-center";
 import { DEFAULT_TEAM_ROLE_POLICY, isTeamTab, teamLink, teamRoleCan, type TeamCapability, type TeamRolePolicy, type TeamTab } from "@/lib/teams";
@@ -50,6 +51,7 @@ export interface TeamCtx {
 function TeamPageInner() {
   const { t } = useTranslation();
   const params = useSearchParams();
+  const router = useRouter();
   const { user } = useAuth();
   const id = params.get("id") ?? "";
   const rawTab = params.get("tab");
@@ -186,16 +188,23 @@ function TeamPageInner() {
     }
   })();
 
-  const menuItems = [
-    { key: "notify", label: t("tc.band.menu.notifications"), href: teamLink(id, "projects", { notify: "1" }) },
-    { key: "info", label: t("tc.band.menu.info"), href: adminVisible ? teamLink(id, "admin", { section: "overview" }) : teamLink(id, "members") },
-  ];
+  const menuItems = [{ key: "notify", label: t("tc.band.menu.notifications"), href: teamLink(id, "projects", { notify: "1" }) }];
+  // "Ekip bilgisi" Topluluk bilgisiyle AYNI yüzeydir: ekibin varsayılan kanalının sohbetinde bilgi paneli açılır (docs/history/489-*); kanalı yoksa yönetim sayfasına düşer.
+  const openTeamInfo = async () => {
+    const fallback = adminVisible ? teamLink(id, "admin", { section: "overview" }) : teamLink(id, "members");
+    try {
+      const pick = pickDefaultChannel((await listTeamChannels(id)).filter((channel) => !channel.archivedAt));
+      router.push(pick ? `/messages/local?id=${pick.id}&panel=info` : fallback);
+    } catch {
+      router.push(fallback);
+    }
+  };
 
   return (
     <div className={boardMode ? "mx-auto w-full max-w-none" : cn(HUB_PAGE_CLASS, "space-y-4")} data-testid="team-page" data-team-id={team.id} data-board-mode={boardMode ? "" : undefined}>
       {!hideChrome && (
         <div className="space-y-4 max-md:space-y-0" data-team-chrome>
-          <TeamBand team={team} canInvite={can("manage_members") && !isGuest} onInvite={() => setInviteOpen(true)} onLeave={team.myRole !== "owner" ? () => setLeaveOpen(true) : undefined} menuItems={menuItems} />
+          <TeamBand team={team} canInvite={can("manage_members") && !isGuest} onInvite={() => setInviteOpen(true)} onLeave={team.myRole !== "owner" ? () => setLeaveOpen(true) : undefined} menuItems={menuItems} onOpenInfo={() => void openTeamInfo()} />
           <TeamTabs teamId={team.id} items={items} active={tab} ariaLabel={t("tm.tab.aria")} />
         </div>
       )}

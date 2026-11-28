@@ -77,7 +77,8 @@ export function bulkMuteTarget(keys: readonly string[], isMuted: (key: string) =
   return !(keys.length > 0 && keys.every(isMuted));
 }
 
-export type HubFilter = "all" | "unread" | "muted";
+/** `archived` yalnız ekip kanal listesinde vardır (kendi arşivim, docs/history/489-*); satır süzgeci değil, hangi listenin gösterildiğini söyler. */
+export type HubFilter = "all" | "unread" | "muted" | "archived";
 
 /** Liste süzgeci: Okunmamış = rozeti görünen satırlar, Sessize alınanlar = kendisi ya da ekip/proje düzeyinde sessiz olanlar. */
 export function matchesHubFilter(filter: HubFilter, row: { unread: number; muted: boolean }): boolean {

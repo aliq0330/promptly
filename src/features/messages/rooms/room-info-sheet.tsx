@@ -1,36 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
 import { Star } from "@/components/icons/star";
-import { X } from "@/components/icons/x";
-import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
+import { InfoCard, InfoFacts, InfoIdentity, InfoPanelShell, InfoRow } from "@/features/messages/info-panel-kit";
 import { NOTIFY_PICK_LABEL, NotifyMuteFor, NotifySection } from "@/features/notify/notify-section";
 import { muteUntilFromHours, pickToServer, roomPickOf, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { archiveCommunityRoom, setRoomMuteUntil, setRoomNotify } from "@/lib/supabase/community-rooms";
-import { cn } from "@/lib/utils";
+import { archiveCommunityRoom, deleteCommunityRoom, setRoomMuteUntil, setRoomNotify } from "@/lib/supabase/community-rooms";
 import type { CommunityRoom } from "@/types";
 import { RoomFormModal } from "./room-form-modal";
 import { RoomIconTile } from "./room-icon";
 import { patchCachedRoom, refreshCommunityRooms } from "./use-community-rooms";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { DialogShell } from "@/components/ui/dialog-shell";
 
 /**
- * Oda bilgisi (Yön A, mockup "Topluluk 4", docs/history/353-*): topluluk sohbetinin oda çipinden / bilgi sayfasındaki oda satırından açılan alttan sayfa.
- * Kim görür · Kim yazar, bu odadaki bildirim (Tümü / Sessiz — oda bildirimi iki düzeylidir), sabit mesajlar · ara · topluluk sayfası ve
- * (oda yönetimi yetkisine) Düzenle · Arşivle. Yetkiyi yalnızca gizlemek yetmez: her işlem sunucuda yeniden yetkilendirilir.
+ * Oda bilgisi (docs/history/353-*; tam ekran panel: docs/history/489-*): Topluluk/Ekip bilgisiyle AYNI iskelet (`InfoPanelShell` — telefonda tam ekran, geniş ekranda sağdan panel).
+ * A kimlik · B kim görür/yazar/üyeler/çevrimiçi · C bildirimler (dört seçenek + süreli sessiz) · D sabit · yıldızlı · ara · E Topluluk bilgisi · F yönetim (Düzenle · Arşivle · Sil [yalnız sahip]).
+ * Yetkiyi yalnızca gizlemek yetmez: her işlem sunucuda yeniden yetkilendirilir.
  */
 export function RoomInfoSheet({
   community,
   rooms,
   room,
   canManage,
+  isOwner,
   pinnedCount,
   starredCount,
   memberCount,
@@ -45,6 +42,8 @@ export function RoomInfoSheet({
   rooms: readonly CommunityRoom[];
   room: CommunityRoom;
   canManage: boolean;
+  /** Odayı yalnız topluluk sahibi siler. */
+  isOwner: boolean;
   /** Yalnız açık odanın sabit mesajı bilinir; başka odanın bilgisi açıldıysa 0 verilir ve satır pasif kalır. */
   pinnedCount: number;
   starredCount: number;
@@ -56,13 +55,13 @@ export function RoomInfoSheet({
   onShowPinned: () => void;
   onSearch: () => void;
   onClose: () => void;
-  /** Oda arşivlendi: sohbet varsayılan odaya döner. */
+  /** Oda arşivlendi/silindi: sohbet varsayılan odaya döner. */
   onGone: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const [editing, setEditing] = useState(false);
   const readOnly = !room.isDefault && room.postingPolicy === "admins";
 
@@ -99,13 +98,14 @@ export function RoomInfoSheet({
     }
   }
 
-  async function archive() {
+  async function run(kind: "archive" | "delete") {
     setBusy(true);
     setError(null);
     try {
-      await archiveCommunityRoom(room.id, true);
+      if (kind === "archive") await archiveCommunityRoom(room.id, true);
+      else await deleteCommunityRoom(room.id);
       await refreshCommunityRooms(community.id);
-      setConfirmArchive(false);
+      setConfirm(null);
       onGone();
     } catch {
       setError(t("rooms.info.failed"));
@@ -114,44 +114,30 @@ export function RoomInfoSheet({
     }
   }
 
-  const facts: [string, string][] = [
-    [t("rooms.info.whoSees"), room.readPolicy === "staff" ? t("rooms.info.seesStaff") : t("rooms.info.seesAll")],
-    [t("rooms.info.whoPosts"), room.isDefault ? t("rooms.info.postsDefault") : room.postingPolicy === "admins" ? t("rooms.info.postsStaff") : t("rooms.info.postsAll")],
-    [t("tm.chan.members"), t("tm.chat.memberCount", { count: memberCount })],
-    [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
-  ];
-  const rowClass =
-    "flex min-h-12 w-full items-center gap-3 border-b border-border-soft px-4 text-left last:border-b-0 hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50";
+  const buttonClass = "flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft disabled:opacity-50";
 
   return (
     <>
-      <Modal onClose={busy ? () => undefined : onClose} labelledBy="room-info-title">
-        <DialogShell data-room-info className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-xl border border-border-soft bg-surface shadow-pop sm:rounded-lg">
-          <div className="flex shrink-0 items-center gap-3 px-5 pb-2 pt-5">
-            <RoomIconTile icon={room.icon} size={40} />
-            <div className="min-w-0 flex-1 leading-tight">
-              <h2 id="room-info-title" className="truncate font-display text-h3 font-bold text-text">
-                {room.name}
-              </h2>
-              <p className="truncate text-small text-text-muted">{t("rooms.info.title", { community: community.name })}</p>
-            </div>
-            <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-surface-soft text-text-secondary hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-              <X size={20} aria-hidden />
-            </button>
-          </div>
+      <InfoPanelShell title={room.name} titleId="room-info-title" onClose={busy ? () => undefined : onClose} attrs={{ "data-room-info": "" }}>
+        <InfoIdentity
+          media={<RoomIconTile icon={room.icon} size={104} className="rounded-xl" />}
+          name={room.name}
+          sub={t("rooms.info.title", { community: community.name })}
+          description={room.description || t("rooms.info.noDescription")}
+        />
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-4">
-            <p className="text-small leading-relaxed text-text-secondary">{room.description || t("rooms.info.noDescription")}</p>
+        <InfoFacts
+          data-info-facts=""
+          facts={[
+            [t("rooms.info.whoSees"), room.readPolicy === "staff" ? t("rooms.info.seesStaff") : t("rooms.info.seesAll")],
+            [t("rooms.info.whoPosts"), room.isDefault ? t("rooms.info.postsDefault") : room.postingPolicy === "admins" ? t("rooms.info.postsStaff") : t("rooms.info.postsAll")],
+            [t("tm.chan.members"), t("tm.chat.memberCount", { count: memberCount })],
+            [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
+          ]}
+        />
 
-            <dl className="overflow-hidden rounded-lg border border-border-soft">
-              {facts.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-3 border-b border-border-soft px-4 py-2.5 text-small last:border-b-0">
-                  <dt className="text-text-muted">{label}</dt>
-                  <dd className="text-right font-semibold text-text">{value}</dd>
-                </div>
-              ))}
-            </dl>
-
+        <InfoCard>
+          <div className="px-4 py-4">
             <NotifySection<NotifyPick>
               testId="room"
               heading={t("rooms.info.notifyHeading")}
@@ -166,64 +152,61 @@ export function RoomInfoSheet({
                 { key: "none", description: t("notify.room.none") },
               ]}
             />
-
-            <div className="overflow-hidden rounded-lg border border-border-soft">
-              <button type="button" data-room-info-row="pinned" disabled={pinnedCount === 0} onClick={onShowPinned} className={rowClass}>
-                <Pin size={20} className="shrink-0 text-text" aria-hidden />
-                <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("rooms.info.pinned")}</span>
-                <span className="text-small text-text-muted">{pinnedCount}</span>
-              </button>
-              <Link href="/messages/starred" data-room-info-row="starred" className={rowClass}>
-                <Star size={20} className="shrink-0 text-text" aria-hidden />
-                <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("messages.contact.starred")}</span>
-                <span className="text-small text-text-muted">{starredCount}</span>
-              </Link>
-              <button type="button" data-room-info-row="search" onClick={onSearch} className={rowClass}>
-                <Search size={20} className="shrink-0 text-text" aria-hidden />
-                <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("rooms.info.search")}</span>
-              </button>
-              <button type="button" data-room-info-row="community" onClick={onOpenCommunityInfo} className={rowClass}>
-                <ArrowUpRight size={20} className="shrink-0 text-primary-text" aria-hidden />
-                <span className="min-w-0 flex-1 text-small font-semibold text-primary-text">{t("groups.chat.info")}</span>
-              </button>
-            </div>
-
-            {readOnly && !canManage && <p className="text-caption text-text-muted">{t("rooms.info.readOnlyHint")}</p>}
-
-            {canManage && (
-              <div className="space-y-2" data-room-admin>
-                <p className="text-caption font-semibold text-text-muted">{t("rooms.info.adminHeading")}</p>
-                <div className="flex gap-2">
-                  <button type="button" data-room-edit onClick={() => setEditing(true)} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
-                    {t("rooms.info.edit")}
-                  </button>
-                  {!room.isDefault && (
-                    <button type="button" data-room-archive onClick={() => setConfirmArchive(true)} className={cn("flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft")}>
-                      {t("rooms.manage.archive")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-            {error && !confirmArchive && (
-              <InlineAlert>
-                {error}
-              </InlineAlert>
-            )}
           </div>
-        </DialogShell>
-      </Modal>
+        </InfoCard>
 
-      {confirmArchive && (
+        <InfoCard>
+          <InfoRow icon={<Pin size={20} />} onClick={pinnedCount > 0 ? onShowPinned : undefined} value={pinnedCount > 0 ? pinnedCount : t("messages.contact.none")} testId="pinned" attrs={{ "data-room-info-row": "pinned" }}>
+            {t("rooms.info.pinned")}
+          </InfoRow>
+          <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred" attrs={{ "data-room-info-row": "starred" }}>
+            {t("messages.contact.starred")}
+          </InfoRow>
+          <InfoRow icon={<Search size={20} />} onClick={onSearch} testId="search" attrs={{ "data-room-info-row": "search" }}>
+            {t("rooms.info.search")}
+          </InfoRow>
+          <InfoRow icon={<ArrowUpRight size={20} />} onClick={onOpenCommunityInfo} testId="community" attrs={{ "data-room-info-row": "community" }}>
+            {t("groups.chat.info")}
+          </InfoRow>
+        </InfoCard>
+
+        {readOnly && !canManage && <p className="mx-6 mt-3 text-caption text-text-muted">{t("rooms.info.readOnlyHint")}</p>}
+
+        {canManage && (
+          <div className="mx-4 mt-3 space-y-2" data-room-admin>
+            <p className="px-2 text-caption font-semibold text-text-muted">{t("rooms.info.adminHeading")}</p>
+            <div className="flex gap-2">
+              <button type="button" data-room-edit onClick={() => setEditing(true)} className={buttonClass}>
+                {t("rooms.info.edit")}
+              </button>
+              {!room.isDefault && (
+                <button type="button" data-room-archive onClick={() => setConfirm("archive")} className={buttonClass}>
+                  {t("rooms.manage.archive")}
+                </button>
+              )}
+              {!room.isDefault && isOwner && (
+                <button type="button" data-room-delete onClick={() => setConfirm("delete")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-danger/40 text-small font-semibold text-danger hover:bg-danger-soft">
+                  {t("tm.chan.delete")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {error && !confirm && <InlineAlert className="mx-4 mt-3">{error}</InlineAlert>}
+      </InfoPanelShell>
+
+      {confirm && (
         <ConfirmDialog
-          id="room-archive-title"
-          title={t("rooms.info.archiveTitle", { name: room.name })}
-          body={t("rooms.info.archiveBody")}
-          confirmLabel={t("rooms.manage.archive")}
+          id="room-confirm-title"
+          overLayers
+          title={confirm === "archive" ? t("rooms.info.archiveTitle", { name: room.name }) : t("rooms.manage.deleteTitle", { name: room.name })}
+          body={confirm === "archive" ? t("rooms.info.archiveBody") : t("rooms.manage.deleteBody")}
+          confirmLabel={confirm === "archive" ? t("rooms.manage.archive") : t("tm.chan.delete")}
+          danger={confirm === "delete"}
           busy={busy}
           error={error}
-          onCancel={() => setConfirmArchive(false)}
-          onConfirm={() => void archive()}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => void run(confirm)}
         />
       )}
       {editing && <RoomFormModal communityId={community.id} rooms={rooms} room={room} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}

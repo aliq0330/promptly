@@ -181,6 +181,7 @@ export function InfoRow({
   danger,
   disabled,
   testId,
+  attrs,
 }: {
   icon: ReactNode;
   children: ReactNode;
@@ -190,6 +191,8 @@ export function InfoRow({
   danger?: boolean;
   disabled?: boolean;
   testId?: string;
+  /** Ek `data-*` öznitelikleri (testler için). */
+  attrs?: Record<string, string>;
 }) {
   const inner = (
     <>
@@ -202,11 +205,11 @@ export function InfoRow({
     </>
   );
   return href ? (
-    <Link href={href} className={ROW} data-info-row={testId} data-contact-row={testId}>
+    <Link href={href} className={ROW} data-info-row={testId} data-contact-row={testId} {...attrs}>
       {inner}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} disabled={disabled} className={ROW} data-info-row={testId} data-contact-row={testId}>
+    <button type="button" onClick={onClick} disabled={disabled} className={ROW} data-info-row={testId} data-contact-row={testId} {...attrs}>
       {inner}
     </button>
   );

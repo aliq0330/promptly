@@ -39,6 +39,8 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn, formatUnread } from "@/lib/utils";
 import type { CommunityRoom, Conversation } from "@/types";
 import { RoomIconTile } from "@/features/messages/rooms/room-icon";
+import { refreshCommunityRooms } from "@/features/messages/rooms/use-community-rooms";
+import { archiveCommunityRoom } from "@/lib/supabase/community-rooms";
 import { CountBadge } from "@/components/ui/badge";
 
 /** Pencerenin hangi bölümü açık başlayacağı (bildirimden `?panel=` ile gelince). */
@@ -268,6 +270,28 @@ export function GroupInfoModal({
                 );
               })}
           </div>
+          {canManageRooms && rooms.some((room) => room.archivedAt) && (
+            <details className="border-t border-border-soft px-4 py-3 text-caption text-text-muted" data-info-archived-rooms>
+              <summary className="cursor-pointer font-semibold">{t("rooms.manage.archived")}</summary>
+              <ul className="mt-2 space-y-1">
+                {rooms
+                  .filter((room) => room.archivedAt)
+                  .map((room) => (
+                    <li key={room.id} className="flex items-center justify-between">
+                      <span className="truncate">#{room.name}</span>
+                      <button
+                        type="button"
+                        className="text-primary-text hover:underline"
+                        data-info-unarchive-room={room.name}
+                        onClick={() => void archiveCommunityRoom(room.id, false).then(() => refreshCommunityRooms(group.id), () => show(t("rooms.info.failed")))}
+                      >
+                        {t("rooms.manage.unarchive")}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
         </InfoCard>
       )}
 

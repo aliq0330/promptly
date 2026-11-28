@@ -3439,6 +3439,8 @@ export const translations = {
   "report.type.comment": { tr: "Yorum", en: "Comment" },
   "report.type.message": { tr: "Mesaj", en: "Message" },
   "report.type.community": { tr: "Topluluk", en: "Community" },
+  "report.type.team": { tr: "Ekip", en: "Team" },
+  "report.modal.helperTeam": { tr: "Moderatörlere yalnızca ekibin adı ve seçtiğin sebep ulaşır; ekibin içeriği ve üyeleri paylaşılmaz. Şikâyet ekibi otomatik olarak kapatmaz ya da cezalandırmaz.", en: "Moderators only receive the team name and the reason you pick; the team's content and members are not shared. A report doesn't automatically close or penalise the team." },
   "report.type.communityPost": { tr: "Topluluk gönderisi", en: "Community post" },
   "report.type.chatMessage": { tr: "Topluluk sohbeti mesajı", en: "Community chat message" },
   "moderation.reasonAll": { tr: "Tüm nedenler", en: "All reasons" },
