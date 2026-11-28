@@ -4,8 +4,22 @@ import { Bell } from "@/components/icons/bell";
 import { BellOff } from "@/components/icons/bell-off";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
-import { Switch } from "./team-ui";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Badge } from "@/components/ui/badge";
+
+/** Bildirim standardı (docs/history/487-*): anahtar yerine aynı sözlük — Tümü | Sessiz (ekip merkezindeki "Yalnız önemli" Bildirimler sayfasındadır). */
+function MuteChoice({ muted, label, onToggle }: { muted: boolean; label: string; onToggle: (muted: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <ChoiceGroup<"all" | "none">
+      variant="segmented"
+      ariaLabel={label}
+      value={muted ? "none" : "all"}
+      onChange={(next) => onToggle(next === "none")}
+      options={[{ key: "all", label: t("notify.hub.all") }, { key: "none", label: t("notify.level.none") }]}
+    />
+  );
+}
 
 /**
  * Ekip / proje sessize alma kartı (docs/history/369-*): ekip ve proje sayfalarında AYNI görünüm. Sessizlik ekip → proje → kanal birleşimidir; bu kart
@@ -41,8 +55,8 @@ export function MuteCard({
             {effective ? <BellOff size={16} /> : <Bell size={16} />}
           </span>
           <p className="min-w-0 flex-1 truncate text-small font-semibold text-text">{t(`${prefix}.title` as "th.mute.team.title")}</p>
-          <span className={cn(busy && "pointer-events-none opacity-60")}>
-            <Switch checked={muted} onChange={onToggle} label={t(`${prefix}.title` as "th.mute.team.title")} />
+          <span className={cn("shrink-0", busy && "pointer-events-none opacity-60")}>
+            <MuteChoice muted={muted} label={t(`${prefix}.title` as "th.mute.team.title")} onToggle={onToggle} />
           </span>
         </div>
         {scope === "project" && teamMuted && <p className="pb-1 pt-0.5 text-caption font-medium text-warning">{t("th.mute.project.teamMuted")}</p>}
@@ -64,8 +78,8 @@ export function MuteCard({
           <p className="text-body font-semibold text-text">{t(`${prefix}.title` as "th.mute.team.title")}</p>
           <p className="text-caption text-text-secondary">{t(`${prefix}.${muted ? "on" : "off"}` as "th.mute.team.on")}</p>
         </div>
-        <span className={cn(busy && "pointer-events-none opacity-60")}>
-          <Switch checked={muted} onChange={onToggle} label={t(`${prefix}.title` as "th.mute.team.title")} />
+        <span className={cn("shrink-0", busy && "pointer-events-none opacity-60")}>
+          <MuteChoice muted={muted} label={t(`${prefix}.title` as "th.mute.team.title")} onToggle={onToggle} />
         </span>
       </div>
       {scope === "project" && teamMuted && <p className="mt-2 text-caption font-medium text-warning">{t("th.mute.project.teamMuted")}</p>}

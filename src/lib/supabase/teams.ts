@@ -525,6 +525,32 @@ export const muteChannelUntil = (channel: string, until: string | null) => rpc<v
 /** "Tüm ekip sohbetleri" düzeyim (null = kanalın kendi varsayılanı). */
 export const setTeamChatLevel = (team: string, level: "all" | "mentions" | "none" | null) => rpc<void>("team_set_chat_level", { p_team: team, p_level: level });
 
+/** Ekip merkezi düzeyi (docs/history/487-*): "all" | "important" | "none" ("none" = ekibi süresiz sessize al; sessizliği de kaldırır). */
+export const setTeamHubLevel = (team: string, level: "all" | "important" | "none") => rpc<void>("team_set_hub_level", { p_team: team, p_level: level });
+
+/** Kişisel ekip tercihlerim: "Tüm ekip sohbetleri" düzeyi + ekip merkezi düzeyi. Eski sunucuda yalnız sohbet düzeyi bilinir. */
+export const fetchTeamPrefs = async (team: string): Promise<{ chatLevel: "all" | "mentions" | "none" | null; hubLevel: "all" | "important" | null }> => {
+  try {
+    const list = await rows<{ chatLevel: "all" | "mentions" | "none" | null; hubLevel: "all" | "important" | null }>("team_my_prefs_v2", { p_team: team });
+    return { chatLevel: list[0]?.chatLevel ?? null, hubLevel: list[0]?.hubLevel ?? null };
+  } catch {
+    return { chatLevel: await fetchTeamChatLevel(team), hubLevel: null };
+  }
+};
+
+/** Proje düzeyi: "all" | "mentions" (projedeki kanalların varsayılanı) | "none" (projeyi sessize al) | null (Varsayılan: ekip sohbet düzeyini izle). */
+export const setTeamProjectLevel = (team: string, project: string, level: "all" | "mentions" | "none" | null) => rpc<void>("team_set_project_level", { p_team: team, p_project: project, p_level: level });
+
+/** Seçilmiş proje sohbet düzeylerim (proje kimliği → düzey); eski sunucuda boş. */
+export const listMyProjectLevels = async (team: string): Promise<Record<string, "all" | "mentions">> => {
+  try {
+    const list = await rows<{ projectId: string; chatLevel: "all" | "mentions" }>("team_my_project_levels", { p_team: team });
+    return Object.fromEntries(list.map((row) => [row.projectId, row.chatLevel]));
+  } catch {
+    return {};
+  }
+};
+
 export const fetchTeamChatLevel = async (team: string): Promise<"all" | "mentions" | "none" | null> => {
   try {
     const list = await rows<{ chatLevel: "all" | "mentions" | "none" | null }>("team_my_prefs", { p_team: team });

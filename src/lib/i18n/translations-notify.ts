@@ -36,4 +36,10 @@ export const notifyTranslations = {
   "notify.picker.project": { tr: "Bu projedeki bildirimler", en: "Notifications in this project" },
   "notify.picker.projectNone": { tr: "Projenin hiçbir kanalından bildirim gelmez.", en: "No notifications from any channel of the project." },
   "notify.picker.projectAll": { tr: "Proje sohbeti ve onay bildirimleri gelir.", en: "Project chat and approval notifications arrive." },
+  "notify.hub.important": { tr: "Yalnız önemli", en: "Important only" },
+  "notify.hub.hint.all": { tr: "Ekibin her bildirimi gelir.", en: "You get every team notification." },
+  "notify.hub.hint.important": { tr: "Sana yönelik olanlar gelir (onay, davet, anma, yanıt, projeye ekleme); biri katıldı ya da öğene yorum yapıldı gibi haberler gelmez.", en: "Only what is aimed at you (approvals, invites, mentions, replies, project adds); “someone joined” or “comment on your item” news is skipped." },
+  "notify.default.project": { tr: "Ekip sohbetlerinin düzeyini izler.", en: "Follows the team chats level." },
+  "notify.project.mentions": { tr: "Projedeki kanallarda yalnız seni andıklarında bildirim gelir.", en: "In this project's channels you are notified only when mentioned." },
+  "notify.project.all": { tr: "Projedeki kanallarda her yeni mesajda, okuyana kadar bir kez bildirim gelir.", en: "In this project's channels, one notification per unread period on every new message." },
 } as const;
