@@ -231,7 +231,7 @@ await scenario("15. İngilizce: bilgi penceresi çevrilmiş (topluluk bağlantı
   await openThread(page, G); await openInfo(page);
   await dlg(page).getByText("Community page", { exact: true }).waitFor();
   await dlg(page).getByRole("button", { name: "Search", exact: true }).waitFor();
-  await dlg(page).locator("[data-notify-card='community']").getByText("Community notifications").waitFor();
+  await dlg(page).locator("[data-notify-card='community']").getByText("Community notifications", { exact: true }).waitFor();
   await dlg(page).getByRole("button", { name: "Chat settings" }).click();
   await dlg(page).locator("#chat-posting-title").waitFor();
   await dlg(page).getByRole("button", { name: "Leave community" }).waitFor();
