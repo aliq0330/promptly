@@ -34,6 +34,8 @@ export const REPORT_TARGET_TYPES = [
   "community",
   "community_post",
   "chat_message",
+  /** Ekibin kendisi (docs/history/489-*): site moderatörlerine yalnız ad + sebep gider. */
+  "team",
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 
@@ -59,6 +61,7 @@ export const REPORT_REASONS_BY_TARGET: Record<ReportTargetType, readonly ReportR
   chat_message: MESSAGE,
   community_post: ["spam", "harassment", "hate", "sexual", "violence", "wrongcat", "copyright", "privacy", "fraud", "platform", "other"],
   community: ["wrongcat", "spam", "hate", "harassment", "violence", "fraud", "impersonation", "sexual", "other"],
+  team: ["spam", "hate", "harassment", "violence", "fraud", "impersonation", "sexual", "other"],
 };
 
 export function reportReasonsFor(type: ReportTargetType): readonly ReportReasonCode[] {

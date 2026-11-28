@@ -113,6 +113,7 @@ export const teamChatTranslations = {
   "th.filter.rooms": { tr: "Odalar", en: "Rooms" },
   "th.filter.unread": { tr: "Okunmamış", en: "Unread" },
   "th.filter.muted": { tr: "Sessize alınanlar", en: "Muted" },
+  "th.filter.archived": { tr: "Arşivlediklerim", en: "Archived by me" },
   "th.filter.empty": { tr: "Bu süzgece uyan bir şey yok.", en: "Nothing matches this filter." },
   "th.search.channels": { tr: "Kanallarda ara", en: "Search channels" },
   "th.search.chats": { tr: "Sohbetlerde ara", en: "Search chats" },

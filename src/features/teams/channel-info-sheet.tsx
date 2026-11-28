@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Hash } from "@/components/icons/hash";
 import { Lock } from "@/components/icons/lock";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
 import { Star } from "@/components/icons/star";
-import { X } from "@/components/icons/x";
-import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
+import { InfoCard, InfoFacts, InfoIdentity, InfoPanelShell, InfoRow } from "@/features/messages/info-panel-kit";
 import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyInheritBanner, NotifyMuteFor, NotifySection } from "@/features/notify/notify-section";
 import { channelDefaultLevel, channelPickOf, muteUntilFromHours, pickToServer, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -18,11 +16,10 @@ import { archiveTeamChannel, deleteTeamChannel, muteChannelUntil, setChannelNoti
 import { teamRoleCan } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { DialogShell } from "@/components/ui/dialog-shell";
 
 /**
- * Kanal bilgisi (Yön A, mockup "Ekip 4", docs/history/353-*): ekip sohbetinin ⋮ menüsünden ya da bilgi sayfasındaki kanal satırından açılan alttan sayfa.
- * Kim görür · Kim yazar · Üyeler · Çevrimiçi, bu kanaldaki bildirim düzeyi, sabit mesajlar · ara · ekip sayfası ve (kanal yönetimi yetkisine) Düzenle · Arşivle · Sil.
+ * Kanal bilgisi (docs/history/353-*; tam ekran panel: docs/history/489-*): Topluluk/Ekip bilgisiyle AYNI iskelet (`InfoPanelShell` — telefonda tam ekran, geniş ekranda sağdan panel).
+ * A kimlik · B kim görür/yazar/üyeler/çevrimiçi · C bildirimler (dört seçenek + süreli sessiz + miras bandı) · D sabit · yıldızlı · ara · E Ekip bilgisi · F yönetim (Düzenle · Arşivle · Sil).
  * Yetkiyi yalnızca gizlemek yetmez: her işlem sunucuda yeniden yetkilendirilir.
  */
 export function ChannelInfoSheet({
@@ -85,50 +82,34 @@ export function ChannelInfoSheet({
     }
   }
 
-  const facts: [string, string][] = [
-    [t("tm.chan.whoSees"), t(seesKey)],
-    [t("tm.chan.whoPosts"), channel.postingPolicy === "admins" ? t(channel.projectId ? "th.newChannel.postingLeads" : "tm.chan.postsAdmins") : t("tm.chan.postsAll")],
-    [t("tm.chan.members"), t("tm.chat.memberCount", { count: channel.memberCount })],
-    [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
-  ];
-  const rows: { key: string; label: string; hint?: string; icon: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; tone?: string }[] = [
-    { key: "pinned", label: t("tm.chan.pinned"), hint: String(pinnedCount), icon: <Pin size={20} />, onClick: pinnedCount > 0 ? onShowPinned : undefined, disabled: pinnedCount === 0 },
-    { key: "starred", label: t("messages.contact.starred"), hint: String(starredCount), icon: <Star size={20} />, href: "/messages/starred" },
-    { key: "search", label: t("tm.chan.search"), icon: <Search size={20} />, onClick: onSearch },
-    { key: "team", label: t("tm.info.title"), icon: <ArrowUpRight size={20} />, onClick: onOpenTeamInfo, tone: "text-primary-text" },
-  ];
+  const buttonClass = "flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft disabled:opacity-50";
 
   return (
     <>
-      <Modal onClose={busy ? () => undefined : onClose} labelledBy="channel-info-title">
-        <DialogShell data-channel-info className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-xl border border-border-soft bg-surface shadow-pop sm:rounded-lg">
-          <div className="flex shrink-0 items-center gap-3 px-5 pb-2 pt-5">
-            <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-lg", channel.mode === "private" ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary-text")} aria-hidden>
-              {channel.mode === "private" ? <Lock size={20} /> : <Hash size={20} />}
+      <InfoPanelShell title={channel.name} titleId="channel-info-title" onClose={busy ? () => undefined : onClose} attrs={{ "data-channel-info": "" }}>
+        <InfoIdentity
+          media={
+            <span className={cn("grid h-[104px] w-[104px] place-items-center rounded-xl", channel.mode === "private" ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary-text")} aria-hidden>
+              {channel.mode === "private" ? <Lock size={40} /> : <Hash size={40} />}
             </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <h2 id="channel-info-title" className="truncate font-display text-h3 font-bold text-text">
-                {channel.name}
-              </h2>
-              <p className="truncate text-small text-text-muted">{t("tm.chan.title", { team: team.name })}</p>
-            </div>
-            <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-surface-soft text-text-secondary hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-              <X size={20} aria-hidden />
-            </button>
-          </div>
+          }
+          name={channel.name}
+          sub={t("tm.chan.title", { team: team.name })}
+          description={channel.description || t("tm.chan.noDescription")}
+        />
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-4">
-            <p className="text-small leading-relaxed text-text-secondary">{channel.description || t("tm.chan.noDescription")}</p>
+        <InfoFacts
+          data-info-facts=""
+          facts={[
+            [t("tm.chan.whoSees"), t(seesKey)],
+            [t("tm.chan.whoPosts"), channel.postingPolicy === "admins" ? t(channel.projectId ? "th.newChannel.postingLeads" : "tm.chan.postsAdmins") : t("tm.chan.postsAll")],
+            [t("tm.chan.members"), t("tm.chat.memberCount", { count: channel.memberCount })],
+            [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
+          ]}
+        />
 
-            <dl className="overflow-hidden rounded-lg border border-border-soft">
-              {facts.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-3 border-b border-border-soft px-4 py-2.5 text-small last:border-b-0">
-                  <dt className="text-text-muted">{label}</dt>
-                  <dd className="text-right font-semibold text-text">{value}</dd>
-                </div>
-              ))}
-            </dl>
-
+        <InfoCard>
+          <div className="px-4 py-4">
             <NotifySection<NotifyPick>
               testId="channel"
               heading={t("th.notify.heading")}
@@ -144,63 +125,51 @@ export function ChannelInfoSheet({
                 { key: "none", description: t(NOTIFY_CHANNEL_HINT.none) },
               ]}
             />
-
-            <div className="overflow-hidden rounded-lg border border-border-soft">
-              {rows.map((row) => {
-                const inner = (
-                  <>
-                    <span className={cn("shrink-0", row.tone ?? "text-text")} aria-hidden>
-                      {row.icon}
-                    </span>
-                    <span className={cn("min-w-0 flex-1 text-small font-semibold", row.tone ?? "text-text")}>{row.label}</span>
-                    {row.hint && <span className="text-small text-text-muted">{row.hint}</span>}
-                  </>
-                );
-                const cls = "flex min-h-12 w-full items-center gap-3 border-b border-border-soft px-4 text-left last:border-b-0 hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50";
-                return row.href ? (
-                  <Link key={row.key} href={row.href} data-channel-info-row={row.key} className={cls}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <button key={row.key} type="button" data-channel-info-row={row.key} disabled={row.disabled} onClick={row.onClick} className={cls}>
-                    {inner}
-                  </button>
-                );
-              })}
-            </div>
-
-            {canManage && (
-              <div className="space-y-2" data-channel-admin>
-                <p className="text-caption font-semibold text-text-muted">{t("tm.chan.adminHeading")}</p>
-                <div className="flex gap-2">
-                  <button type="button" onClick={onEdit} data-channel-edit className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
-                    {t("tm.chan.edit")}
-                  </button>
-                  {!locked && (
-                    <button type="button" data-channel-archive onClick={() => setConfirm("archive")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
-                      {t("tm.chan.archive")}
-                    </button>
-                  )}
-                  {!locked && (
-                    <button type="button" data-channel-delete onClick={() => setConfirm("delete")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-danger/40 text-small font-semibold text-danger hover:bg-danger-soft">
-                      {t("tm.chan.delete")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-            {error && !confirm && (
-              <InlineAlert>
-                {error}
-              </InlineAlert>
-            )}
           </div>
-        </DialogShell>
-      </Modal>
+        </InfoCard>
+
+        <InfoCard>
+          <InfoRow icon={<Pin size={20} />} onClick={pinnedCount > 0 ? onShowPinned : undefined} value={pinnedCount > 0 ? pinnedCount : t("messages.contact.none")} testId="pinned" attrs={{ "data-channel-info-row": "pinned" }}>
+            {t("tm.chan.pinned")}
+          </InfoRow>
+          <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred" attrs={{ "data-channel-info-row": "starred" }}>
+            {t("messages.contact.starred")}
+          </InfoRow>
+          <InfoRow icon={<Search size={20} />} onClick={onSearch} testId="search" attrs={{ "data-channel-info-row": "search" }}>
+            {t("tm.chan.search")}
+          </InfoRow>
+          <InfoRow icon={<ArrowUpRight size={20} />} onClick={onOpenTeamInfo} testId="team" attrs={{ "data-channel-info-row": "team" }}>
+            {t("tm.info.title")}
+          </InfoRow>
+        </InfoCard>
+
+        {canManage && (
+          <div className="mx-4 mt-3 space-y-2" data-channel-admin>
+            <p className="px-2 text-caption font-semibold text-text-muted">{t("tm.chan.adminHeading")}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={onEdit} data-channel-edit className={buttonClass}>
+                {t("tm.chan.edit")}
+              </button>
+              {!locked && (
+                <button type="button" data-channel-archive onClick={() => setConfirm("archive")} className={buttonClass}>
+                  {t("tm.chan.archive")}
+                </button>
+              )}
+              {!locked && (
+                <button type="button" data-channel-delete onClick={() => setConfirm("delete")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-danger/40 text-small font-semibold text-danger hover:bg-danger-soft">
+                  {t("tm.chan.delete")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {error && !confirm && <InlineAlert className="mx-4 mt-3">{error}</InlineAlert>}
+      </InfoPanelShell>
 
       {confirm && (
         <ConfirmDialog
           id="channel-confirm-title"
+          overLayers
           title={t(confirm === "archive" ? "tm.chan.archiveTitle" : "tm.chan.deleteTitle", { name: channel.name })}
           body={t(confirm === "archive" ? "tm.chan.archiveBody" : "tm.chan.deleteBody")}
           confirmLabel={t(confirm === "archive" ? "tm.chan.archive" : "tm.chan.delete")}

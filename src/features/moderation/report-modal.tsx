@@ -93,6 +93,7 @@ export const REPORT_TYPE_LABEL: Record<ReportTargetType, TranslationKey> = {
   comment: "report.type.comment",
   message: "report.type.message",
   community: "report.type.community",
+  team: "report.type.team",
   community_post: "report.type.communityPost",
   chat_message: "report.type.chatMessage",
 };
@@ -284,7 +285,7 @@ export function ReportModal({ target, onClose, onReported }: { target: ReportTar
                   <span>{error.message}</span>
                 </div>
               )}
-              <p className="mb-3 text-caption text-text-muted">{t(toStaff ? "report.modal.helperCommunity" : "report.modal.helper")}</p>
+              <p className="mb-3 text-caption text-text-muted">{t(toStaff ? "report.modal.helperCommunity" : target.type === "team" ? "report.modal.helperTeam" : "report.modal.helper")}</p>
               <div className="flex gap-3">
                 <button
                   type="button"

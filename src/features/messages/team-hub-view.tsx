@@ -48,12 +48,13 @@ function previewOf(previews: Map<string, { text: string; at: string }>, channel:
 const mutedScopeOf = (channel: TeamChannel) => channel.muteScope ?? (channel.muted ? "channel" : null);
 
 /** Süzgeç menüsü satırları (Tümü · Okunmamış · Sessize alınanlar) — adı görünüme göre değişir. */
-function useFilterItems(allLabel: string): SectionMenuItem<HubFilter>[] {
+function useFilterItems(allLabel: string, withArchive = false): SectionMenuItem<HubFilter>[] {
   const { t } = useTranslation();
   return [
     { key: "all", label: allLabel },
     { key: "unread", label: t("th.filter.unread") },
     { key: "muted", label: t("th.filter.muted") },
+    ...(withArchive ? [{ key: "archived" as const, label: t("th.filter.archived") }] : []),
   ];
 }
 
@@ -80,7 +81,10 @@ function TeamHub({ teamId, embedded, openId }: { teamId: string; embedded: boole
   const router = useRouter();
   const { conversations, pinConversation, patchConversation } = useRealMessages();
   const summary = useTeamSummary(teamId);
-  const { channels, loaded, reload } = useTeamChannelList(teamId);
+  const { channels: listedChannels, myArchived, loaded, reload } = useTeamChannelList(teamId);
+  const [filter, setFilter] = useState<HubFilter>("all");
+  // "Arşiv" süzgeci kendi arşivimdeki kanalları gösterir; varsayılan görünümde arşivlediklerim ve listemden kaldırdıklarım yoktur.
+  const channels = filter === "archived" ? myArchived : listedChannels;
   // Sayfa her açıldığında okunmamış sayıları ve sessizlik kaynakları taze okunur (modül önbelleği yalnız ilk boyama içindir).
   useEffect(() => {
     reload();
@@ -89,10 +93,9 @@ function TeamHub({ teamId, embedded, openId }: { teamId: string; embedded: boole
   const groups = useMemo(() => groupTeamChannels(channels), [channels]);
   const previews = useChannelPreviews(channels.map((channel) => channel.id));
   const noMessages = t("messages.noMessagesYetShort");
-  const [filter, setFilter] = useState<HubFilter>("all");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const filterItems = useFilterItems(t("th.filter.channels"));
+  const filterItems = useFilterItems(t("th.filter.channels"), true);
 
   const pinnedIds = useMemo(() => new Set(conversations.filter((conversation) => conversation.pinnedAt).map((conversation) => conversation.id)), [conversations]);
   const channelById = useMemo(() => new Map(channels.map((channel) => [channel.id, channel])), [channels]);

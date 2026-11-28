@@ -113,6 +113,16 @@ export function communityHubHref(communityId: string): string {
   return `/messages/local?hub=community&id=${encodeURIComponent(communityId)}`;
 }
 
+/** Kanal benim listemde mi (docs/history/489-*)? "Listemden kaldır" ve "Arşivle" yalnız kendi listemi etkiler; yeni mesaj `deleted_at`'ı sunucuda temizler. */
+export function isMyListed(channel: { myArchivedAt?: string | null; myDeletedAt?: string | null }): boolean {
+  return !channel.myArchivedAt && !channel.myDeletedAt;
+}
+
+/** Benim arşivimdeki kanal (listemden kaldırılmış olanlar arşivde sayılmaz). */
+export function isMyArchived(channel: { myArchivedAt?: string | null; myDeletedAt?: string | null }): boolean {
+  return Boolean(channel.myArchivedAt) && !channel.myDeletedAt;
+}
+
 /** Bir kanalın "geri" hedefi: proje kanalı proje sayfasına, ekip kanalı ekip sayfasına döner. */
 export function channelBackHref(team: { id: string; projectId?: string | null }): string {
   return teamHubHref(team.id, team.projectId ?? null);

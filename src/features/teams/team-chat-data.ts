@@ -6,6 +6,7 @@ import { useOnlineIds } from "@/features/presence/use-presence";
 import { fetchChannelPreviews } from "@/lib/supabase/messages";
 import { fetchMyProjectRole } from "@/lib/supabase/team-projects";
 import type { ProjectRole } from "@/lib/team-projects";
+import { isMyArchived, isMyListed } from "@/lib/team-chat";
 import { fetchMyTeam, listChannelMembers, listMyTeamMuteUntil, listMyTeamMutes, listTeamChannels, muteTeam, setTeamMute, type ChannelMember, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
 
 /**
@@ -18,7 +19,7 @@ const channelCache = new Map<string, { at: number; rows: TeamChannel[] }>();
 const summaryCache = new Map<string, { at: number; team: TeamSummary | null }>();
 
 /** Ekibin kanalları (arşivlenmemiş, sıralı). `reload` önbelleği atlayıp yeniden okur (kanal ekleyip silince). */
-export function useTeamChannelList(teamId: string | null | undefined): { channels: TeamChannel[]; loaded: boolean; reload: () => void } {
+export function useTeamChannelList(teamId: string | null | undefined): { channels: TeamChannel[]; allChannels: TeamChannel[]; myArchived: TeamChannel[]; loaded: boolean; reload: () => void } {
   const [tick, setTick] = useState(0);
   // Satırlar hangi ekibe ait olduğuyla tutulur: ekip değişince eski ekibin kanalları gösterilmez (önbellek anında devralır).
   const [loaded, setLoaded] = useState<{ teamId: string; rows: TeamChannel[] } | null>(null);
@@ -39,9 +40,13 @@ export function useTeamChannelList(teamId: string | null | undefined): { channel
       cancelled = true;
     };
   }, [teamId, tick]);
-  const channels = useMemo(() => (rows ?? []).filter((channel) => !channel.archivedAt), [rows]);
+  // `allChannels` = ekibin arşivlenmemiş tüm kanalları (kişisel işaretler dahil: açık sohbetin kendi kanalı bulunsun diye);
+  // `channels` = benim listemdekiler; `myArchived` = kendi arşivimdekiler ("Listemden kaldır" olanlar hiçbirinde yok, docs/history/489-*).
+  const allChannels = useMemo(() => (rows ?? []).filter((channel) => !channel.archivedAt), [rows]);
+  const channels = useMemo(() => allChannels.filter(isMyListed), [allChannels]);
+  const myArchived = useMemo(() => allChannels.filter(isMyArchived), [allChannels]);
   const reload = useCallback(() => setTick((value) => value + 1), []);
-  return { channels, loaded: rows !== null, reload };
+  return { channels, allChannels, myArchived, loaded: rows !== null, reload };
 }
 
 /** Ekibin özeti (rol, açıklama, üye sayısı, konuk bitişi). Üye olmayan/bulunamayan ekip için null. */

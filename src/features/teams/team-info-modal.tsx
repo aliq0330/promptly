@@ -10,9 +10,14 @@ import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
 import { Star } from "@/components/icons/star";
 import { InfoCard, InfoFacts, InfoIdentity, InfoPanelShell, InfoRow, InfoTile, InfoTiles } from "@/features/messages/info-panel-kit";
+import { InfoPhotosCard } from "@/features/messages/info-photos-card";
+import { InfoSharedRows } from "@/features/messages/info-shared-rows";
+import { PresenceAvatar } from "@/features/presence/presence-ui";
+import { useOnlineIds } from "@/features/presence/use-presence";
+import { Users } from "@/components/icons/users";
 import { TeamNotifyCard } from "@/features/notify/hub-notify-cards";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { archiveTeamChannel, listTeamChannels, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
+import { archiveTeamChannel, listChannelMembers, listTeamChannels, listTeamMembers, type ChannelMember, type TeamChannel, type TeamMember, type TeamSummary } from "@/lib/supabase/teams";
 import { channelLabel } from "@/lib/team-chat";
 import { teamLink, teamRoleCan } from "@/lib/teams";
 import { MuteChip } from "./mute-card";
@@ -35,6 +40,7 @@ export function TeamInfoModal({
   pinnedCount,
   starredCount,
   onShowPinned,
+  onJumpToMessage,
   onClose,
   onSearch,
   onSelectChannel,
@@ -51,6 +57,8 @@ export function TeamInfoModal({
   pinnedCount: number;
   starredCount: number;
   onShowPinned: () => void;
+  /** Paylaşılan fotoğraf/bağlantıdan ilgili mesaja atla (pencere kapanır). */
+  onJumpToMessage: (messageId: string) => void;
   onClose: () => void;
   onSearch: () => void;
   onSelectChannel: (channelId: string) => void;
@@ -69,6 +77,32 @@ export function TeamInfoModal({
   const isGuest = myRole === "guest";
   const [archived, setArchived] = useState<TeamChannel[]>([]);
   const [archiveError, setArchiveError] = useState<string | null>(null);
+  // Üye avatar yığını (ilk sayfa) ve açık kanalın çevrimiçi üyeleri (Topluluk bilgisiyle aynı iki bölüm).
+  const [stack, setStack] = useState<TeamMember[]>([]);
+  const [channelMembers, setChannelMembers] = useState<ChannelMember[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void listTeamMembers(team.id, "", null, 0).then(
+      (page) => alive && setStack(page.items.slice(0, 5)),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [team.id, memberCount]);
+  useEffect(() => {
+    let alive = true;
+    void listChannelMembers(currentChannelId).then(
+      (rows) => alive && setChannelMembers(rows),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [currentChannelId]);
+  const onlineIds = useOnlineIds(channelMembers.map((member) => member.userId));
+  const onlineMembers = channelMembers.filter((member) => onlineIds.has(member.userId)).slice(0, 12);
+  const extraMembers = Math.max(0, memberCount - stack.length);
 
   // Arşivlenmiş kanallar yalnız kanal yönetimi yetkisine görünür; listeye tek okumayla gelir.
   useEffect(() => {
@@ -123,6 +157,52 @@ export function TeamInfoModal({
           [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
         ]}
       />
+
+      <InfoCard aria-labelledby="team-info-members">
+        <Link
+          href={teamLink(team.slug, "members")}
+          data-info-members-link
+          className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+        >
+          <span className="flex items-center pl-2" aria-hidden>
+            {stack.length === 0 ? (
+              <Users size={20} className="text-text-secondary" />
+            ) : (
+              stack.map((member) => (
+                <span key={member.userId} className="-ml-2 rounded-full ring-2 ring-surface">
+                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={40} />
+                </span>
+              ))
+            )}
+            {stack.length > 0 && extraMembers > 0 && (
+              <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft text-caption font-semibold text-text-secondary ring-2 ring-surface">+{extraMembers}</span>
+            )}
+          </span>
+          <span className="ml-auto flex items-center gap-1.5 text-body font-medium text-text">
+            <span id="team-info-members">{t("tm.chan.members")}</span>
+            <span className="text-small font-normal text-text-muted">{memberCount}</span>
+          </span>
+        </Link>
+      </InfoCard>
+
+      {onlineMembers.length > 0 && (
+        <InfoCard data-info-online="">
+          <div className="space-y-2 px-4 py-4">
+            <h3 className="font-display text-body font-bold text-text">{t("presence.onlineMembersTitle")}</h3>
+            <ul className="flex flex-wrap gap-2">
+              {onlineMembers.map((member) => (
+                <li key={member.userId} title={member.displayName || member.username}>
+                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={36} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </InfoCard>
+      )}
+
+      <InfoPhotosCard conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
+
+      <InfoSharedRows conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
 
       <InfoCard aria-labelledby="team-info-notify">
         <TeamNotifyCard teamId={team.id} onChanged={onChannelsChanged} />

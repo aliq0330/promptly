@@ -328,7 +328,7 @@ export const communityTranslations = {
   "communities.aside.since": { tr: "{{date}} tarihinde kuruldu", en: "Created {{date}}" },
   "communities.card.menu": { tr: "{{name}} menüsü", en: "{{name}} menu" },
   "communities.menu.label": { tr: "Topluluk menüsü", en: "Community menu" },
-  "communities.menu.preferences": { tr: "Bildirim tercihleri", en: "Notification settings" },
+  "communities.menu.preferences": { tr: "Bildirimler", en: "Notifications" },
   "communities.post.back": { tr: "Geri", en: "Back" },
   "communities.post.badge.application": { tr: "Alıntı", en: "Quote" },
   "communities.post.linked.appliedLabel": { tr: "Alıntılanan içerik", en: "Quoted content" },

@@ -221,6 +221,9 @@ export interface TeamChannel {
   myNotifyLevel?: "all" | "mentions" | "none" | null;
   mutedUntil?: string | null;
   teamChatLevel?: "all" | "mentions" | "none" | null;
+  /** Kişisel işaretler (docs/history/489-*): "Arşivle" ve "Listemden kaldır" yalnız KENDİ listelerimi etkiler; eski sunucuda yok. */
+  myArchivedAt?: string | null;
+  myDeletedAt?: string | null;
 }
 
 export interface TeamPolicy {
@@ -486,10 +489,15 @@ export const pruneExpiredGuests = (team: string) => rpc<number>("team_prune_expi
 /** Ekibin TÜM kanalları — ekip kanalları + proje/dosya/ek kanallar — etkin sessizlik kaynağıyla (`team_channels_overview`, docs/history/369-*). */
 export const listTeamChannels = async (team: string) => {
   // v2 düzey/süre sütunlarını da döner; migration henüz uygulanmadıysa eski işleve düşer.
+  // v3 kişisel arşiv/listeden kaldırma işaretlerini de döner (docs/history/489-*); eski sunucuda v2'ye, o da yoksa ilk işleve düşer.
   try {
-    return await rows<TeamChannel>("team_channels_overview_v2", { p_team: team });
+    return await rows<TeamChannel>("team_channels_overview_v3", { p_team: team });
   } catch {
-    return rows<TeamChannel>("team_channels_overview", { p_team: team });
+    try {
+      return await rows<TeamChannel>("team_channels_overview_v2", { p_team: team });
+    } catch {
+      return rows<TeamChannel>("team_channels_overview", { p_team: team });
+    }
   }
 };
 

@@ -52,7 +52,7 @@ function seed(db, { role = "owner", invitations = [] } = {}) {
       return { body: fn(body) };
     };
     // Kanal listesi artık `team_channels_overview` (docs/history/369-*): eski adın yanıtı yeni adda da geçerlidir.
-    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc.team_channels_overview_v2 = db.rpc[name];
+    if (name === "team_list_channels") db.rpc.team_channels_overview = db.rpc.team_channels_overview_v2 = db.rpc.team_channels_overview_v3 = db.rpc[name];
   };
   reply("my_teams", () => [teamRow(role)]);
   reply("my_teams_preview", () => [{ team_id: TEAM, members_preview: [{ user_id: "u1", username: "aylin", display_name: "Aylin Demir", avatar_url: null }, { user_id: "u2", username: "elifk", display_name: "Elif Kaya", avatar_url: null }], recent: { action: "member_joined", actor_name: "Elif Kaya", label: null, at: "2026-11-08T08:00:00Z" } }]);
@@ -470,6 +470,62 @@ await scenario("25. Ekip bildirim sayfası: Bant ⋮ → Bildirimler (?notify=1)
   await page.goto(`${BASE}/teams/local?id=atolye-mor&notify=1`);
   await page.getByTestId("team-notify-page").waitFor();
 }, { setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
+
+await scenario("26. Ekip şikâyeti (docs/history/489-*): Bant ⋮ → Ekibi şikâyet et merkezi pencereyi açar → submit_report('team'); ekibe özel yardım metni; sahipte düğme yok", async ({ page, db }) => {
+  db.rpc.submit_report = (body) => { db.teamCalls.push({ name: "submit_report", body }); return { body: "e1000000-0000-4000-8000-0000000000f1" }; };
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  const band = page.getByTestId("team-band");
+  await band.locator("[data-team-menu]").click();
+  await band.locator("[data-team-report]").click();
+  await page.locator("[data-report-modal]").getByText(/yalnızca ekibin adı/i).first().waitFor();
+  await page.locator("[data-report-reason='spam']").click();
+  await page.locator("[data-report-submit]").click();
+  await page.locator("[data-report-success]").waitFor();
+  const sent = called(db, "submit_report")[0].body;
+  assert.equal(sent.p_target_type, "team");
+  assert.equal(sent.p_reason_code, "spam");
+}, { role: "member", setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
+
+await scenario("26b. Ekip sahibinin bandında 'Ekibi şikâyet et' yok", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  const band = page.getByTestId("team-band");
+  await band.locator("[data-team-menu]").click();
+  await band.locator("[data-team-copy-link]").waitFor();
+  assert.equal(await band.locator("[data-team-report]").count(), 0);
+}, { setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
+
+await scenario("27. Ekip bilgisi Topluluk bilgisinin bölümlerini taşır: üye yığını (Üyeler'e bağlantı), erişim sayıları, paylaşılan fotoğraf/bağlantı kartı alanları, Ekipten ayrıl (sahip değilse)", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await openTeamInfo(page);
+  const info = page.locator("[data-team-info]");
+  await info.waitFor();
+  await info.locator("[data-info-members-link]").waitFor();
+  assert.match(await info.locator("[data-info-members-link]").getAttribute("href"), /tab=members/);
+  await info.locator("[data-info-facts]").getByText("Kim görür").waitFor();
+  await info.locator("[data-info-leave]").waitFor();
+}, { role: "member", setup: twoChannels("member") });
+
+await scenario("28. Oda/Kanal bilgisi TAM EKRAN paneldir (Topluluk/Ekip bilgisiyle aynı kabuk, modal değil)", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("[data-team-header]").click();
+  const sheet = page.locator("[data-channel-info]");
+  await sheet.waitFor();
+  const box = await sheet.boundingBox();
+  assert.ok(box && box.width >= 380 && box.height >= 700, `tam ekran panel (${box?.width}x${box?.height})`);
+  await sheet.locator("[data-info-facts]").waitFor();
+  await sheet.locator("[data-channel-info-row='starred']").waitFor();
+}, { viewport: { width: 390, height: 844 }, setup: twoChannels() });
+
+await scenario("29. Ekip kanalı ⋮ menüsünde Arşivle ve Listemden kaldır artık VAR (kişisel işaretler ekip listelerine yansır)", async ({ page, db }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("button[aria-label^='Topluluk seçenekleri'], button[aria-label^='Community options']").first().click();
+  await page.getByRole("menuitem", { name: "Mesajları temizle" }).waitFor();
+  await page.getByRole("menuitem", { name: /^Arşivle$/ }).waitFor();
+  await page.getByRole("menuitem", { name: "Listemden kaldır" }).waitFor();
+  await page.getByRole("menuitem", { name: /^Arşivle$/ }).click();
+  await page.waitForTimeout(400);
+  assert.ok(db.calls.some((c) => c.method === "PATCH" && /conversation_members/.test(c.table) && c.body && "archived_at" in c.body), "kişisel arşiv işareti yazıldı");
+}, { setup: twoChannels() });
 
 // --- Faz 1: mockup ile birebir sayfalar (docs/history/355-*) ---
 const member = (id, name, username, role, extra = {}) => ({ user_id: id, username, display_name: name, avatar_url: null, role, joined_at: "2026-10-01T00:00:00Z", guest_org: null, guest_until: null, group_ids: null, group_names: ["Tasarım"], ...extra });

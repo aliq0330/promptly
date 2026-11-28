@@ -246,7 +246,7 @@ function CommunityPageInner() {
                       label={t("communities.menu.preferences")}
                       onClick={() => {
                         close();
-                        goTab("about");
+                        goTab("about", "prefs");
                       }}
                     />
                   )}
@@ -256,7 +256,8 @@ function CommunityPageInner() {
                       label={t("groups.chat.info")}
                       onClick={() => {
                         close();
-                        goTab("about");
+                        // Ekip bandındaki "Ekip bilgisi" ile AYNI yüzey: sohbetteki Topluluk bilgisi paneli (docs/history/489-*).
+                        router.push(`/messages/local?id=${g.id}&panel=about`);
                       }}
                     />
                   )}
