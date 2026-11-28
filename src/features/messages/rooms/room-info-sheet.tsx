@@ -5,13 +5,13 @@ import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
+import { Star } from "@/components/icons/star";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { NOTIFY_PICK_LABEL, NotifyMuteFor, NotifySection } from "@/features/notify/notify-section";
 import { muteUntilFromHours, pickToServer, roomPickOf, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { communityHref } from "@/lib/communities";
 import { archiveCommunityRoom, setRoomMuteUntil, setRoomNotify } from "@/lib/supabase/community-rooms";
 import { cn } from "@/lib/utils";
 import type { CommunityRoom } from "@/types";
@@ -32,6 +32,10 @@ export function RoomInfoSheet({
   room,
   canManage,
   pinnedCount,
+  starredCount,
+  memberCount,
+  onlineCount,
+  onOpenCommunityInfo,
   onShowPinned,
   onSearch,
   onClose,
@@ -43,6 +47,12 @@ export function RoomInfoSheet({
   canManage: boolean;
   /** Yalnız açık odanın sabit mesajı bilinir; başka odanın bilgisi açıldıysa 0 verilir ve satır pasif kalır. */
   pinnedCount: number;
+  starredCount: number;
+  /** Erişim ve sayılar (B bölümü): topluluğun üye ve çevrimiçi sayısı (oda başına üyelik yoktur). */
+  memberCount: number;
+  onlineCount: number;
+  /** E bölümü: üst düzey bilgiye (Topluluk bilgisi) geçiş. */
+  onOpenCommunityInfo: () => void;
   onShowPinned: () => void;
   onSearch: () => void;
   onClose: () => void;
@@ -107,6 +117,8 @@ export function RoomInfoSheet({
   const facts: [string, string][] = [
     [t("rooms.info.whoSees"), room.readPolicy === "staff" ? t("rooms.info.seesStaff") : t("rooms.info.seesAll")],
     [t("rooms.info.whoPosts"), room.isDefault ? t("rooms.info.postsDefault") : room.postingPolicy === "admins" ? t("rooms.info.postsStaff") : t("rooms.info.postsAll")],
+    [t("tm.chan.members"), t("tm.chat.memberCount", { count: memberCount })],
+    [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
   ];
   const rowClass =
     "flex min-h-12 w-full items-center gap-3 border-b border-border-soft px-4 text-left last:border-b-0 hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50";
@@ -161,14 +173,19 @@ export function RoomInfoSheet({
                 <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("rooms.info.pinned")}</span>
                 <span className="text-small text-text-muted">{pinnedCount}</span>
               </button>
+              <Link href="/messages/starred" data-room-info-row="starred" className={rowClass}>
+                <Star size={20} className="shrink-0 text-text" aria-hidden />
+                <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("messages.contact.starred")}</span>
+                <span className="text-small text-text-muted">{starredCount}</span>
+              </Link>
               <button type="button" data-room-info-row="search" onClick={onSearch} className={rowClass}>
                 <Search size={20} className="shrink-0 text-text" aria-hidden />
                 <span className="min-w-0 flex-1 text-small font-semibold text-text">{t("rooms.info.search")}</span>
               </button>
-              <Link href={communityHref(community.id)} data-room-info-row="community" className={rowClass}>
+              <button type="button" data-room-info-row="community" onClick={onOpenCommunityInfo} className={rowClass}>
                 <ArrowUpRight size={20} className="shrink-0 text-primary-text" aria-hidden />
-                <span className="min-w-0 flex-1 text-small font-semibold text-primary-text">{t("rooms.info.communityPage")}</span>
-              </Link>
+                <span className="min-w-0 flex-1 text-small font-semibold text-primary-text">{t("groups.chat.info")}</span>
+              </button>
             </div>
 
             {readOnly && !canManage && <p className="text-caption text-text-muted">{t("rooms.info.readOnlyHint")}</p>}

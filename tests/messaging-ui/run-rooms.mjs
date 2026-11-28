@@ -52,6 +52,13 @@ function seed(db, { role = "owner", extra = true } = {}) {
 const dlg = (page) => page.getByRole("dialog").last();
 // Yön A (docs/history/353-*): oda listesi topluluk bilgi sayfasının "Odalar" bölümüdür; odalar sohbet başlığının altındaki çip satırında da durur.
 const chip = (page, name) => page.locator("[data-channel-chip]", { hasText: name }).first();
+// Başlığa dokunmak bulunulan ODANIN bilgisini açar (docs/history/488-*); Topluluk bilgisine E bölümündeki satırdan geçilir.
+const openCommunityInfoFromHeader = async (page) => {
+  await page.locator("[data-room-header]").click();
+  await page.locator("[data-room-info]").waitFor();
+  await page.locator("[data-room-info-row='community']").click();
+  await page.locator("[data-community-info]").waitFor();
+};
 const infoRoom = (page, name) => page.locator("[data-info-room]", { hasText: name }).first();
 const openInfo = async (page) => { await page.goto(`${BASE}/messages/local?id=${G}&panel=about`); await page.locator("[data-info-rooms]").waitFor(); await page.locator("[data-info-room]").first().waitFor(); };
 const openChat = async (page, room) => { await page.goto(`${BASE}/messages/local?id=${G}${room ? `&room=${room.id}` : ""}`); await page.locator("[data-chat-scroll]").waitFor(); await page.waitForTimeout(300); };
@@ -145,8 +152,7 @@ await scenario("4. Sohbet: oda çipi seçili + başlık alt satırı '# oda'; ya
   const text = await messageTexts(page);
   assert.ok(text.includes("prompt odası bir") && text.includes("prompt odası iki"), "odanın mesajları");
   assert.ok(!text.includes("genel sohbet mesajı") && !text.includes("resmî duyuru"), "başka odanın mesajı karışmaz");
-  await page.locator("[data-room-header]").click();
-  await page.locator("[data-community-info]").waitFor();
+  await openCommunityInfoFromHeader(page);
   await page.locator("[data-info-rooms]").waitFor();
 }, { setup: (db) => { seedResult = seed(db); } });
 
@@ -168,7 +174,7 @@ await scenario("5. Topluluk sayfası (docs/history/369-*): tüm etkin odalar lis
 
 await scenario("5b. Bilgi sayfasından oda seçilir; oda bilgisi (T4) açılır; Oda ekle yalnız yetkiliye", async ({ page }) => {
   await openChat(page, seedResult.prompt);
-  await page.locator("[data-room-header]").click();
+  await openCommunityInfoFromHeader(page);
   await page.locator("[data-info-rooms]").waitFor();
   await page.locator("[data-info-room][aria-current='true']").filter({ hasText: "Prompt Paylaşımı" }).waitFor();
   await page.locator("[data-info-add-room]").waitFor();
@@ -178,14 +184,14 @@ await scenario("5b. Bilgi sayfasından oda seçilir; oda bilgisi (T4) açılır;
   await sheet.getByText("Yalnız yönetim").first().waitFor();
   await sheet.locator("[data-room-edit]").waitFor();
   await sheet.getByRole("button", { name: "Kapat" }).click();
-  await page.locator("[data-room-header]").click();
+  await openCommunityInfoFromHeader(page);
   await page.locator("[data-info-room]", { hasText: "Duyurular" }).first().click();
   await page.waitForFunction((id) => location.search.includes(`room=${id}`), seedResult.ann.id);
 }, { setup: (db) => { seedResult = seed(db); } });
 
 await scenario("5c. Üye bilgi sayfasında 'Oda ekle' ve oda yönetimi düğmelerini görmez", async ({ page }) => {
   await openChat(page, seedResult.prompt);
-  await page.locator("[data-room-header]").click();
+  await openCommunityInfoFromHeader(page);
   await page.locator("[data-info-room]").first().waitFor();
   assert.equal(await page.locator("[data-info-add-room]").count(), 0);
   await page.locator("[data-info-room-info='Duyurular']").click();
@@ -238,13 +244,14 @@ await scenario("8. Okundu: odayı açınca mark_room_read_up_to çağrılır ve 
 // 9
 await scenario("9. Oda sessize alma: ⋮ menüsü → sunucuya yazılır; oda bilgisinde bildirim 'Sessiz' seçili", async ({ page, db }) => {
   await openChat(page, seedResult.ann);
+  // Bildirim standardı (docs/history/488-*): ⋮ menüsünde sessize alma maddesi yok; oda bilgisindeki "Sessiz" seçeneği sunucuya yazar.
   await page.locator("button[aria-label^='Topluluk seçenekleri'], button[aria-label^='Community options']").first().click();
-  await page.locator("[data-room-mute]").click();
-  await page.waitForTimeout(300);
-  assert.ok(db.roomCalls.some((c) => c.fn === "mute" && c.body.p_muted === true && c.body.p_room_id === seedResult.ann.id));
-  await page.locator("button[aria-label^='Topluluk seçenekleri'], button[aria-label^='Community options']").first().click();
+  assert.equal(await page.locator("[data-room-mute]").count(), 0, "menüde odayı sessize al maddesi yok");
   await page.locator("[data-menu-room-info]").click();
   await page.locator("[data-room-info]").waitFor();
+  await page.locator("[data-notify-section='room'] [data-option='none']").click();
+  await page.waitForTimeout(300);
+  assert.ok(db.roomCalls.some((c) => c.fn === "notify" && c.body.p_level === "none" && c.body.p_room_id === seedResult.ann.id), "Sessiz seçimi sunucuya yazılır");
   assert.equal(await page.locator("[data-notify-section='room'] [data-option='none']").getAttribute("aria-checked"), "true");
   await page.locator("[data-notify-section='room'] [data-option='all']").click();
   await page.waitForTimeout(300);

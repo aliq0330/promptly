@@ -21,6 +21,7 @@ import { fetchProjectTodos, listProjects, projectTodoAsTeamTodo, type ProjectSum
 import { listMyTodos, type TeamSummary, type TeamTodo } from "@/lib/supabase/teams";
 import { projectLink } from "@/lib/team-projects";
 import { teamLink, type TeamTab } from "@/lib/teams";
+import { teamHubHref } from "@/lib/team-chat";
 import { cn, formatUnread } from "@/lib/utils";
 import { TeamMark } from "./team-ui";
 
@@ -127,7 +128,7 @@ export function TeamPhoneHome({ team, tabs, canInvite, onInvite }: { team: TeamS
           </span>
         }
         primary={
-          <Link href={teamLink(team.id, "chat")} className={buttonClassName({ variant: "primary", className: "h-11 min-w-0 flex-1 gap-2" })} data-team-open-chat>
+          <Link href={teamHubHref(team.id)} className={buttonClassName({ variant: "primary", className: "h-11 min-w-0 flex-1 gap-2" })} data-team-open-chat>
             <MessageCircle size={20} aria-hidden />
             <span className="truncate">{t("tm.header.openChat")}</span>
             {team.unreadCount > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-caption font-semibold text-primary-text">{formatUnread(team.unreadCount)}</span>}

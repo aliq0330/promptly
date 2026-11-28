@@ -1,78 +1,96 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Hash } from "@/components/icons/hash";
 import { Info } from "@/components/icons/info";
 import { Lock } from "@/components/icons/lock";
+import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
-import { InfoCard, InfoIdentity, InfoPanelShell, InfoTile, InfoTiles } from "@/features/messages/info-panel-kit";
-import { ChoiceGroup } from "@/components/ui/choice-group";
+import { Star } from "@/components/icons/star";
+import { InfoCard, InfoFacts, InfoIdentity, InfoPanelShell, InfoRow, InfoTile, InfoTiles } from "@/features/messages/info-panel-kit";
+import { TeamNotifyCard } from "@/features/notify/hub-notify-cards";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { setChannelNotify, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
+import { archiveTeamChannel, listTeamChannels, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
 import { channelLabel } from "@/lib/team-chat";
 import { teamLink, teamRoleCan } from "@/lib/teams";
-import { MuteCard, MuteChip } from "./mute-card";
+import { MuteChip } from "./mute-card";
 import { cn, formatUnread } from "@/lib/utils";
 import { RoleChip, TeamMark } from "./team-ui";
 import { CountBadge } from "@/components/ui/badge";
-
-type NotifyLevel = "all" | "mentions" | "none";
+import { LeaveTeamDialog } from "./team-members-section";
 
 /**
- * Ekip bilgisi (Yön A, mockup "Ekip 3", docs/history/353-*): ekip sohbetinin başlığına dokununca açılan TEK sayfa — eski iki ayrı ekranın (bilgi + kanal listesi) birleşimi.
- * Kimlik, hızlı eylemler (Ekip sayfası · Kanalda ara · Sessize al), kanallar (açık olan işaretli, okunmamış sayılı), bildirim düzeyi ve ekip sayfasına kısa yol.
- * Yönetim işleri (üye, politika, erişim) BURADA DEĞİL ekip sayfasındadır; her işlem sunucuda yeniden yetkilendirilir.
+ * Ekip bilgisi (docs/history/353-*, eşitlendi: docs/history/488-*): ekip sohbetinin ⋮ menüsünden ya da kanal bilgisindeki "Ekip bilgisi" satırından açılan tam sayfa.
+ * Topluluk bilgisiyle AYNI bölüm sırası: A kimlik · B erişim ve sayılar · C bildirimler (ortak kart) · D sabit/yıldızlı/ara · E kanallar (+ kanal ekle, arşivlenenler) ·
+ * F yönetim kısayolları · G ekipten ayrıl. Yönetimin kendisi (üye, politika, erişim) ekip sayfasındadır; her işlem sunucuda yeniden yetkilendirilir.
  */
 export function TeamInfoModal({
   team,
   summary,
   channels,
   currentChannelId,
-  muted,
-  muteBusy,
-  onToggleMute,
+  onlineCount,
+  pinnedCount,
+  starredCount,
+  onShowPinned,
   onClose,
   onSearch,
   onSelectChannel,
   onOpenChannelInfo,
   onChannelsChanged,
+  onAddChannel,
 }: {
   team: { id: string; slug: string; name: string; tone: string; channelName: string };
   summary: TeamSummary | null;
   channels: TeamChannel[];
   currentChannelId: string;
-  muted: boolean;
-  muteBusy: boolean;
-  onToggleMute: () => void;
+  /** Açık kanalın çevrimiçi üye sayısı (ekip geneli için ayrı sayaç yok). */
+  onlineCount: number;
+  pinnedCount: number;
+  starredCount: number;
+  onShowPinned: () => void;
   onClose: () => void;
   onSearch: () => void;
   onSelectChannel: (channelId: string) => void;
   onOpenChannelInfo: (channelId: string) => void;
   onChannelsChanged: () => void;
+  /** "Kanal ekle": kanal oluşturma penceresini açar (Sohbet sekmesi kalktığı için pencere sohbet ekranındadır). */
+  onAddChannel: () => void;
 }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const memberCount = summary?.memberCount ?? 0;
-  const canManageChannels = teamRoleCan(summary?.myRole, "manage_channels");
-  const levels = useMemo(() => [...new Set(channels.map((channel) => channel.notifyLevel))], [channels]);
-  const level: NotifyLevel | null = levels.length === 1 ? levels[0] : null;
+  const myRole = summary?.myRole;
+  const canManageChannels = teamRoleCan(myRole, "manage_channels");
+  const canManageMembers = teamRoleCan(myRole, "manage_members");
+  const canManageTeam = teamRoleCan(myRole, "manage_team");
+  const isGuest = myRole === "guest";
+  const [archived, setArchived] = useState<TeamChannel[]>([]);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
 
-  async function applyLevel(next: NotifyLevel) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
+  // Arşivlenmiş kanallar yalnız kanal yönetimi yetkisine görünür; listeye tek okumayla gelir.
+  useEffect(() => {
+    if (!canManageChannels) return;
+    let alive = true;
+    void listTeamChannels(team.id).then(
+      (rows) => alive && setArchived(rows.filter((row) => row.archivedAt)),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [team.id, canManageChannels, channels.length]);
+
+  async function unarchive(channelId: string) {
+    setArchiveError(null);
     try {
-      // Bildirim düzeyi kanal başınadır (sunucuda `team_set_channel_notify`); bu anahtar ekibin tüm kanallarına uygular.
-      for (const channel of channels) await setChannelNotify(channel.id, next);
+      await archiveTeamChannel(channelId, false);
+      setArchived((rows) => rows.filter((row) => row.id !== channelId));
       onChannelsChanged();
-    } catch (err) {
-      console.error("setChannelNotify", err);
-      setError(t("tm.error.generic"));
-    } finally {
-      setBusy(false);
+    } catch {
+      setArchiveError(t("tm.error.generic"));
     }
   }
 
@@ -92,13 +110,32 @@ export function TeamInfoModal({
       />
 
       <InfoTiles>
-        <InfoTile icon={<ArrowUpRight size={24} />} label={t("tm.info.teamPage")} href={teamLink(team.slug, "chat", { channel: team.channelName })} testId="team-page" attrs={{ "data-info-team-link": "" }} />
+        <InfoTile icon={<ArrowUpRight size={24} />} label={t("tm.info.teamPage")} href={teamLink(team.slug, "projects")} testId="team-page" attrs={{ "data-info-team-link": "" }} />
         <InfoTile icon={<Search size={24} />} label={t("tm.chan.search")} onClick={onSearch} testId="search" />
       </InfoTiles>
 
-      <div className="px-4">
-        <MuteCard scope="team" muted={muted} busy={muteBusy} error={null} onToggle={() => onToggleMute()} />
-      </div>
+      <InfoFacts
+        data-info-facts=""
+        facts={[
+          [t("tm.chan.whoSees"), t("tm.info.seesMembers")],
+          [t("tm.chan.whoPosts"), t("tm.info.postsPerChannel")],
+          [t("tm.chan.members"), t("tm.chat.memberCount", { count: memberCount })],
+          [t("tm.chan.online"), t("tm.chat.memberCount", { count: onlineCount })],
+        ]}
+      />
+
+      <InfoCard aria-labelledby="team-info-notify">
+        <TeamNotifyCard teamId={team.id} onChanged={onChannelsChanged} />
+      </InfoCard>
+
+      <InfoCard>
+        <InfoRow icon={<Pin size={20} />} onClick={pinnedCount > 0 ? onShowPinned : undefined} value={pinnedCount > 0 ? pinnedCount : t("messages.contact.none")} testId="pinned">
+          {t("messages.contact.pinned")}
+        </InfoRow>
+        <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred">
+          {t("messages.contact.starred")}
+        </InfoRow>
+      </InfoCard>
 
       <InfoCard aria-labelledby="team-info-channels">
         <div className="flex items-center px-4 pb-1 pt-4">
@@ -106,9 +143,9 @@ export function TeamInfoModal({
             {t("tm.info.channels")}
           </h3>
           {canManageChannels && (
-            <Link href={teamLink(team.slug, "chat", { new: "1" })} data-info-add-channel className="text-small font-semibold text-primary-text hover:underline">
+            <button type="button" onClick={onAddChannel} data-info-add-channel className="text-small font-semibold text-primary-text hover:underline">
               {t("tm.info.addChannel")}
-            </Link>
+            </button>
           )}
         </div>
         <div role="list" className="pb-2">
@@ -137,7 +174,7 @@ export function TeamInfoModal({
                     {channel.mode === "private" ? <Lock size={16} /> : <Hash size={16} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("flex items-center gap-1.5 text-body", current || unread ? "font-semibold text-text" : "font-semibold text-text")}>
+                    <span className="flex items-center gap-1.5 text-body font-semibold text-text">
                       <span className="truncate">{channelLabel(channel)}</span>
                       <MuteChip scope={channel.muteScope ?? (channel.muted ? "channel" : null)} />
                     </span>
@@ -158,36 +195,45 @@ export function TeamInfoModal({
             );
           })}
         </div>
+        {archived.length > 0 && (
+          <details className="border-t border-border-soft px-4 py-3 text-caption text-text-muted" data-info-archived>
+            <summary className="cursor-pointer font-semibold">{t("tm.chat.archived", { count: archived.length })}</summary>
+            <ul className="mt-2 space-y-1">
+              {archived.map((channel) => (
+                <li key={channel.id} className="flex items-center justify-between">
+                  <span className="truncate">#{channel.name}</span>
+                  <button type="button" className="text-primary-text hover:underline" onClick={() => void unarchive(channel.id)} data-info-unarchive={channel.name}>
+                    {t("tm.chat.unarchive")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {archiveError && (
+              <p role="alert" className="mt-1 text-danger">
+                {archiveError}
+              </p>
+            )}
+          </details>
+        )}
       </InfoCard>
 
-      <InfoCard aria-labelledby="team-info-notify">
-        <div className="space-y-2 px-4 py-4">
-          <h3 id="team-info-notify" className="font-display text-body font-bold text-text">
-            {t("tm.info.notifications")}
-          </h3>
-          <ChoiceGroup<NotifyLevel> variant="segmented"
-            value={level}
-            onChange={(next) => void applyLevel(next)}
-            disabled={busy || channels.length === 0}
-            ariaLabel={t("tm.info.notifications")}
-            testId="team-notify"
-            options={[
-              { key: "all", label: t("tm.chat.notify.all") },
-              { key: "mentions", label: t("tm.chat.notify.mentionsShort") },
-              { key: "none", label: t("tm.chat.notify.none") },
-            ]}
-          />
-          <p className="text-caption text-text-muted">{level === null && channels.length > 0 ? t("tm.info.notifyMixed") : t("tm.info.notificationsHint")}</p>
-          {error && (
-            <p role="alert" className="text-caption text-danger">
-              {error}
-            </p>
+      {!isGuest && (canManageMembers || canManageTeam) && (
+        <div className="mx-4 mt-3 flex shrink-0 gap-2" data-info-manage>
+          {canManageMembers && (
+            <Link href={teamLink(team.slug, "members")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft" data-info-manage-members>
+              {t("tm.info.manageMembers")}
+            </Link>
+          )}
+          {(canManageTeam || canManageMembers) && (
+            <Link href={teamLink(team.slug, "admin", { section: "overview" })} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft" data-info-team-settings>
+              {t("tm.info.teamSettings")}
+            </Link>
           )}
         </div>
-      </InfoCard>
+      )}
 
       <Link
-        href={teamLink(team.slug, "spaces")}
+        href={teamLink(team.slug, "projects")}
         data-info-open-team
         className="mx-4 mt-3 flex shrink-0 items-center gap-3 rounded-xl bg-primary-soft px-4 py-3 transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
@@ -197,6 +243,20 @@ export function TeamInfoModal({
         </span>
         <ArrowUpRight size={20} className="shrink-0 text-primary-text" aria-hidden />
       </Link>
+
+      {myRole && myRole !== "owner" && (
+        <InfoCard>
+          <button
+            type="button"
+            onClick={() => setLeaveOpen(true)}
+            data-info-leave
+            className="flex h-14 w-full items-center gap-4 px-4 text-left text-body font-semibold text-danger transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+          >
+            {t("tm.members.leave")}
+          </button>
+        </InfoCard>
+      )}
+      {leaveOpen && <LeaveTeamDialog teamId={team.id} name={team.name} overLayers onClose={() => setLeaveOpen(false)} />}
     </InfoPanelShell>
   );
 }

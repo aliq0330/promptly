@@ -159,7 +159,7 @@ await scenario("1. Genel bakış: bant + sekmeler, proje kartı (rol rozeti, say
   await page.getByTestId("team-waiting").getByText("Senden bekleyenler").first().waitFor();
   await page.locator("[data-waiting-item]").getByText("Dolap notu").waitFor();
   const tabs = (await page.locator("[data-team-tab-link]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim().replace(/ \d+$/, ""));
-  assert.deepEqual(tabs, ["Genel bakış", "Onaylar", "Sohbet", "Üyeler", "Panel", "Yönetim"]);
+  assert.deepEqual(tabs, ["Genel bakış", "Onaylar", "Üyeler", "Panel", "Yönetim"]);
   await page.getByTestId("team-band").getByRole("heading", { name: "Atölye Mor" }).waitFor();
   await page.getByTestId("team-activity").waitFor();
   assert.equal((await page.locator("[data-team-tab-link=spaces], [data-team-tab-link=library]").count()), 0);
@@ -382,12 +382,12 @@ await scenario("10. Düzenleyici onay kuyruğunu göremez; kuyruk yalnız lidere
   assert.equal(called(db, "team_review_pending").length, 0);
 }, { projectRole: "edit" });
 
-await scenario("11. Sohbet: proje sohbeti kanal çipinde proje başlığıyla, genel kanal yanında", async ({ page }) => {
+await scenario("11. Sohbet (docs/history/488-*): ekip sayfasında Sohbet sekmesi yok; eski tab=chat Mesajlar'daki ekip sohbetine yönlenir; proje sayfasındaki sohbet bağlantısı proje kanal listesine gider", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor`);
+  await page.getByTestId("team-tabs").waitFor();
+  assert.equal(await page.locator('[data-team-tab-link="chat"]').count(), 0, "Sohbet sekmesi yok");
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=chat`);
-  const chips = page.getByTestId("team-channel-chips");
-  await chips.waitFor();
-  await chips.locator('[data-channel-chip="villa-projesi"]').getByText("Villa Projesi").waitFor();
-  await chips.locator('[data-channel-chip="genel"]').waitFor();
+  await page.waitForURL(/\/messages\/local\/?\?.*hub=team/);
 });
 
 await scenario("12. Eski adresler: tab=spaces ve tab=library → Projeler", async ({ page }) => {

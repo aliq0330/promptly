@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { UserPlus } from "@/components/icons/user-plus";
+import { Link2 } from "@/components/icons/link-2";
 import { LogOut } from "@/components/icons/log-out";
 import { MoreVertical } from "@/components/icons/more-vertical";
 import { Avatar } from "@/components/ui/avatar";
+import { CountBadge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
 import { HUB_BAND_MENU_BUTTON_CLASS, HUB_PHONE_TABS_CLASS, HubDetailBand } from "@/features/hub/hub-kit";
 import { buttonClassName } from "@/components/ui/button";
@@ -16,8 +18,9 @@ import { focusMenuItem, menuKeyDown } from "@/components/ui/menu-keys";
 import { useOnlineIds } from "@/features/presence/use-presence";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { listTeamMembers, type TeamMember, type TeamSummary } from "@/lib/supabase/teams";
+import { teamHubHref } from "@/lib/team-chat";
 import { teamLink, type TeamTab } from "@/lib/teams";
-import { cn } from "@/lib/utils";
+import { absoluteUrl, cn, formatUnread } from "@/lib/utils";
 import { TeamMark, roleLabelKey } from "./team-ui";
 
 /**
@@ -58,6 +61,7 @@ export function TeamBand({
   const { t } = useTranslation();
   const [faces, setFaces] = useState<TeamMember[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -142,8 +146,13 @@ export function TeamBand({
         ) : undefined
       }
       actions={
-        <Link href={teamLink(team.id, "chat")} data-team-open-chat className={buttonClassName({ className: "max-md:flex-1 max-md:justify-center xl:h-12 xl:px-6" })}>
+        <Link href={teamHubHref(team.id)} data-team-open-chat className={buttonClassName({ className: "max-md:flex-1 max-md:justify-center xl:h-12 xl:px-6" })}>
           {t("tm.header.openChat")}
+          {team.unreadCount > 0 && (
+            <span data-team-chat-unread className="ml-2">
+              <CountBadge>{formatUnread(team.unreadCount)}</CountBadge>
+            </span>
+          )}
         </Link>
       }
       menu={
@@ -162,6 +171,26 @@ export function TeamBand({
           </button>
           {menuOpen && (
             <ul ref={listRef} role="menu" onKeyDown={(event) => menuKeyDown(event, listRef.current)} className={cn(MENU_PANEL_CLASS, "absolute right-0 top-full z-30 mt-1.5 w-56")} data-team-menu-list>
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(absoluteUrl(teamLink(team.id, "projects"))).then(
+                      () => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1600);
+                      },
+                      () => undefined,
+                    );
+                  }}
+                  data-team-copy-link
+                  className={MENU_ITEM_CLASS}
+                >
+                  <Link2 size={16} aria-hidden />
+                  {copied ? t("common.copied") : t("common.copyLink")}
+                </button>
+              </li>
               {canInvite && (
                 <li role="none">
                   <button
@@ -211,7 +240,7 @@ export function TeamBand({
   );
 }
 
-/** Alt çizgili sekmeler (ortak `Tabs`, link sekmeleri): Genel bakış · Onaylar · Sohbet · Üyeler · Panel · Yönetim; dar ekranda kaydırılır. */
+/** Alt çizgili sekmeler (ortak `Tabs`, link sekmeleri): Genel bakış · Onaylar · Üyeler · Panel · Yönetim; dar ekranda kaydırılır. */
 export function TeamTabs({ teamId, items, active, ariaLabel }: { teamId: string; items: TeamTabItem[]; active: TeamTab; ariaLabel: string }) {
   return (
     <div data-testid="team-tabs">

@@ -153,6 +153,22 @@ export function InfoCard({ children, className, ...rest }: { children: ReactNode
   );
 }
 
+/** Erişim ve sayılar (B bölümü, docs/history/488-*): dört bilgi yüzeyi (topluluk, ekip, oda, kanal) aynı "Kim görür · Kim yazar · Üyeler · Çevrimiçi" satırlarını gösterir. */
+export function InfoFacts({ facts, ...rest }: { facts: readonly (readonly [string, ReactNode])[] } & Record<string, unknown>) {
+  return (
+    <InfoCard {...rest}>
+      <dl className="px-4 py-3 text-small">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 py-1">
+            <dt className="text-text-muted">{label}</dt>
+            <dd className="text-right font-medium text-text">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </InfoCard>
+  );
+}
+
 const ROW =
   "flex h-14 w-full items-center gap-4 px-4 text-left text-body text-text transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50";
 

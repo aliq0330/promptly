@@ -7,6 +7,7 @@ import { Hash } from "@/components/icons/hash";
 import { Lock } from "@/components/icons/lock";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
+import { Star } from "@/components/icons/star";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
@@ -14,8 +15,7 @@ import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyInheritBanner, NotifyMute
 import { channelDefaultLevel, channelPickOf, muteUntilFromHours, pickToServer, type NotifyPick } from "@/lib/notify-standard";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { archiveTeamChannel, deleteTeamChannel, muteChannelUntil, setChannelNotify, setTeamMute, type TeamActionError, type TeamChannel, type TeamSummary } from "@/lib/supabase/teams";
-import { channelParam } from "@/lib/team-chat";
-import { teamLink, teamRoleCan } from "@/lib/teams";
+import { teamRoleCan } from "@/lib/teams";
 import { cn } from "@/lib/utils";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { DialogShell } from "@/components/ui/dialog-shell";
@@ -32,8 +32,11 @@ export function ChannelInfoSheet({
   projectRole,
   onlineCount,
   pinnedCount,
+  starredCount,
   onShowPinned,
   onSearch,
+  onOpenTeamInfo,
+  onEdit,
   onClose,
   onChanged,
   onGone,
@@ -45,8 +48,13 @@ export function ChannelInfoSheet({
   projectRole?: string | null;
   onlineCount: number;
   pinnedCount: number;
+  starredCount: number;
   onShowPinned: () => void;
   onSearch: () => void;
+  /** E bölümü: üst düzey bilgiye (Ekip bilgisi) geçiş. */
+  onOpenTeamInfo: () => void;
+  /** F bölümü "Düzenle": kanal ayarı penceresi sohbet ekranında açılır (Sohbet sekmesi kalktı, docs/history/488-*). */
+  onEdit: () => void;
   onClose: () => void;
   /** Bildirim düzeyi/ayar değişti: üst bileşen kanal listesini yeniden okur. */
   onChanged: () => void;
@@ -85,8 +93,9 @@ export function ChannelInfoSheet({
   ];
   const rows: { key: string; label: string; hint?: string; icon: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; tone?: string }[] = [
     { key: "pinned", label: t("tm.chan.pinned"), hint: String(pinnedCount), icon: <Pin size={20} />, onClick: pinnedCount > 0 ? onShowPinned : undefined, disabled: pinnedCount === 0 },
+    { key: "starred", label: t("messages.contact.starred"), hint: String(starredCount), icon: <Star size={20} />, href: "/messages/starred" },
     { key: "search", label: t("tm.chan.search"), icon: <Search size={20} />, onClick: onSearch },
-    { key: "team", label: t("tm.chan.openTeam"), icon: <ArrowUpRight size={20} />, href: teamLink(team.slug, "chat", { channel: channelParam(channel) }), tone: "text-primary-text" },
+    { key: "team", label: t("tm.info.title"), icon: <ArrowUpRight size={20} />, onClick: onOpenTeamInfo, tone: "text-primary-text" },
   ];
 
   return (
@@ -164,9 +173,9 @@ export function ChannelInfoSheet({
               <div className="space-y-2" data-channel-admin>
                 <p className="text-caption font-semibold text-text-muted">{t("tm.chan.adminHeading")}</p>
                 <div className="flex gap-2">
-                  <Link href={teamLink(team.slug, "chat", { channel: channel.name, settings: "1" })} data-channel-edit className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
+                  <button type="button" onClick={onEdit} data-channel-edit className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
                     {t("tm.chan.edit")}
-                  </Link>
+                  </button>
                   {!locked && (
                     <button type="button" data-channel-archive onClick={() => setConfirm("archive")} className="flex h-11 flex-1 items-center justify-center rounded-sm border border-border text-small font-semibold text-text hover:bg-surface-soft">
                       {t("tm.chan.archive")}

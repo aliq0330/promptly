@@ -7,7 +7,7 @@ export const teamCenterTranslations = {
   "tc.band.kicker": { tr: "Ekip", en: "Team" },
   "tc.band.menu": { tr: "Ekip menüsü", en: "Team menu" },
   "tc.band.menu.info": { tr: "Ekip bilgisi", en: "Team info" },
-  "tc.band.menu.notifications": { tr: "Sohbet bildirimleri", en: "Chat notifications" },
+  "tc.band.menu.notifications": { tr: "Bildirimler", en: "Notifications" },
   "tc.tab.overview": { tr: "Genel bakış", en: "Overview" },
   "tc.tab.approvals": { tr: "Onaylar", en: "Approvals" },
 

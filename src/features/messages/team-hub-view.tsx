@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { FileText } from "@/components/icons/file-text";
@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ListControlRow } from "@/features/content/list-control-row";
 import type { SectionMenuItem } from "@/features/content/section-menu";
 import { MuteCard } from "@/features/teams/mute-card";
+import { NewChannelDialog } from "@/features/teams/new-channel-dialog";
 import { NewProjectChannelDialog } from "@/features/teams/project-channel-dialog";
 import { useChannelPreviews, useMyProjectRole, useTeamChannelList, useTeamMutes, useTeamSummary } from "@/features/teams/team-chat-data";
 import { TeamMark } from "@/features/teams/team-ui";
@@ -98,6 +99,14 @@ function TeamHub({ teamId, embedded, openId }: { teamId: string; embedded: boole
   const projectById = useMemo(() => new Map(groups.projects.map((project) => [project.projectId, project])), [groups.projects]);
 
   const manage = teamRoleCan(summary?.myRole, "manage_channels");
+  // Kanal ekleme penceresi burada açılır (Ekip sayfasındaki Sohbet sekmesi kalktı, docs/history/488-*); `?new=1` dock'tan gelen istektir.
+  const params = useSearchParams();
+  const [newChannelRequested, setNewChannelOpen] = useState(false);
+  const newChannelOpen = manage && (newChannelRequested || params.get("new") === "1");
+  const closeNewChannel = () => {
+    setNewChannelOpen(false);
+    if (params.get("new") === "1") router.replace(teamHubHref(teamId, null, openId));
+  };
   const projectSubtitle = (project: HubProject<TeamChannel>) => {
     if (project.channels.length === 1) return previewOf(previews, project.channels[0], noMessages);
     return project.channels.map((channel) => (channelKind(channel) === "main" ? t("th.mainChat") : (channel.fileTitle ?? channel.name))).join(", ");
@@ -188,7 +197,7 @@ function TeamHub({ teamId, embedded, openId }: { teamId: string; embedded: boole
               trailing={
                 <>
                   {selection.moreMenu}
-                  {manage && summary && <HubAddButton href={teamLink(summary.slug, "chat", { new: "1" })} label={t("th.addChannel")} dataAttr="data-hub-add-channel" />}
+                  {manage && summary && <HubAddButton onClick={() => setNewChannelOpen(true)} label={t("th.addChannel")} dataAttr="data-hub-add-channel" />}
                 </>
               }
             />
@@ -252,6 +261,17 @@ function TeamHub({ teamId, embedded, openId }: { teamId: string; embedded: boole
       </HubBody>
       {selection.selecting && !embedded && selection.bar(false)}
       {selection.dialogs}
+    {newChannelOpen && (
+        <NewChannelDialog
+          teamId={teamId}
+          onClose={closeNewChannel}
+          onCreated={() => {
+            setNewChannelOpen(false);
+            reload();
+            router.replace(teamHubHref(teamId, null, openId));
+          }}
+        />
+      )}
     </HubFrame>
   );
 }

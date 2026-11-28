@@ -37,6 +37,7 @@ import {
 } from "@/lib/supabase/teams";
 import { fetchProjectTodos, listProjects, projectTodoAsTeamTodo, type ProjectSummary, type ProjectTodo } from "@/lib/supabase/team-projects";
 import { teamLink } from "@/lib/teams";
+import { teamHubHref } from "@/lib/team-chat";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { TeamMark, TeamToneSwatches, roleLabelKey } from "./team-ui";
 import { ProjectMini } from "./team-phone-home";
@@ -382,7 +383,7 @@ function TeamCard({ team, approvals }: { team: TeamSummary; approvals: number })
             </Link>
           )}
           {team.unreadCount > 0 && (
-            <Link href={teamLink(team.id, "chat")} className={cn(HUB_CARD_BADGE_CLASS, "tap-area")} data-team-chip="unread">
+            <Link href={teamHubHref(team.id)} className={cn(HUB_CARD_BADGE_CLASS, "tap-area")} data-team-chip="unread">
               {t("hub.badge.newCount", { count: team.unreadCount })}
             </Link>
           )}
@@ -392,7 +393,7 @@ function TeamCard({ team, approvals }: { team: TeamSummary; approvals: number })
       footerEnd={
         <>
           <Link
-            href={teamLink(team.id, "chat")}
+            href={teamHubHref(team.id)}
             data-team-open-chat
             aria-label={t("tm.card.openChat")}
             className="tap-area inline-flex items-center gap-1.5 rounded-sm p-1.5 text-text-secondary hover:bg-surface-soft"

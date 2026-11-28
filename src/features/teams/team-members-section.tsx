@@ -519,6 +519,11 @@ function RemoveMemberDialog({ ctx, member, onClose, onDone }: { ctx: TeamCtx; me
 }
 
 export function LeaveDialog({ ctx, onClose }: { ctx: TeamCtx; onClose: () => void }) {
+  return <LeaveTeamDialog teamId={ctx.team.id} name={ctx.team.name} onClose={onClose} />;
+}
+
+/** Ekipten ayrılma onayı: ekip sayfası (`LeaveDialog`) ve Ekip bilgisi (G bölümü) aynı pencereyi kullanır. */
+export function LeaveTeamDialog({ teamId, name, onClose, overLayers = false }: { teamId: string; name: string; onClose: () => void; overLayers?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -526,7 +531,8 @@ export function LeaveDialog({ ctx, onClose }: { ctx: TeamCtx; onClose: () => voi
   return (
     <ConfirmDialog
       id="team-leave"
-      title={t("tm.members.leaveTitle", { name: ctx.team.name })}
+      overLayers={overLayers}
+      title={t("tm.members.leaveTitle", { name })}
       body={t("tm.members.leaveBody")}
       confirmLabel={t("tm.members.leave")}
       danger
@@ -536,7 +542,7 @@ export function LeaveDialog({ ctx, onClose }: { ctx: TeamCtx; onClose: () => voi
       onConfirm={async () => {
         setBusy(true);
         try {
-          await leaveTeam(ctx.team.id);
+          await leaveTeam(teamId);
           router.push("/teams");
         } catch (e) {
           setError((e as TeamActionError).message);
