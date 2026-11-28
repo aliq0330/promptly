@@ -64,10 +64,15 @@ const SERVER_ERROR_KEYS: Record<string, TranslationKey> = {
   skill_secret_found: "error.skillSecretFound",
   // Profilde sabitle (docs/history/480-*)
   pin_limit: "error.profilePinLimit",
+  // Prompt Compare (docs/history/490-*)
+  compare_forbidden: "error.compareForbidden",
+  compare_version_not_found: "error.compareVersionNotFound",
+  compare_merge_not_owned: "error.compareMergeNotOwned",
+  comparison_limit: "error.comparisonLimit",
 };
 
 /** Hata zaten kendi ekranında (ör. şikâyet penceresi) gösterildiğinden ayrıca toast çıkmayan kodlar. */
-const INLINE_ONLY = new Set(["report_duplicate", "self_vote_not_allowed", "copy_required", "use_required", "attachment_not_public", "token_limit", "link_limit", "invalid_name", "invalid_scope", "invalid_expiry", "pin_not_allowed", "pin_top_level_only", ...Object.keys(SERVER_ERROR_KEYS).filter((code) => code.startsWith("collection_") || code.startsWith("skill_"))]);
+const INLINE_ONLY = new Set(["report_duplicate", "self_vote_not_allowed", "copy_required", "use_required", "attachment_not_public", "token_limit", "link_limit", "invalid_name", "invalid_scope", "invalid_expiry", "pin_not_allowed", "pin_top_level_only", ...Object.keys(SERVER_ERROR_KEYS).filter((code) => code.startsWith("collection_") || code.startsWith("skill_") || code.startsWith("compar"))]);
 
 export function friendlyServerMessage(code: unknown): string | null {
   if (typeof code !== "string") return null;

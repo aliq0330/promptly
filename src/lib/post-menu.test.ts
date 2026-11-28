@@ -18,19 +18,19 @@ const flags = (patch: Partial<PostMenuFlags>): PostMenuFlags => ({ ...base, ...p
 
 // Kullanıcının mockup'ta işaretlediği listeler (docs/history/480-*): kart ⋮ ve detay ⋮, başkasının ve kendi gönderisi.
 test("kart ⋮ — başkasının promptu", () => {
-  assert.deepEqual(postMenuItems(flags({})), ["share", "space", "collection", "export", "stats", "suggest", "follow", "interested", "notInterested", "mute", "block", "report"]);
+  assert.deepEqual(postMenuItems(flags({})), ["share", "space", "collection", "export", "stats", "compare", "suggest", "follow", "interested", "notInterested", "mute", "block", "report"]);
 });
 
 test("kart ⋮ — kendi promptum", () => {
-  assert.deepEqual(postMenuItems(flags({ isOwn: true })), ["share", "space", "collection", "export", "stats", "edit", "duplicate", "pin", "notify", "delete"]);
+  assert.deepEqual(postMenuItems(flags({ isOwn: true })), ["share", "space", "collection", "export", "stats", "compare", "edit", "duplicate", "pin", "notify", "delete"]);
 });
 
 test("detay ⋮ — başkasının promptu: Paylaş…, Takip et ve İlgimi çekiyor/çekmiyor yok", () => {
-  assert.deepEqual(postMenuItems(flags({ surface: "detail" })), ["space", "collection", "export", "stats", "suggest", "mute", "block", "report"]);
+  assert.deepEqual(postMenuItems(flags({ surface: "detail" })), ["space", "collection", "export", "stats", "compare", "suggest", "mute", "block", "report"]);
 });
 
 test("detay ⋮ — kendi promptum", () => {
-  assert.deepEqual(postMenuItems(flags({ surface: "detail", isOwn: true })), ["space", "collection", "export", "stats", "edit", "duplicate", "pin", "notify", "delete"]);
+  assert.deepEqual(postMenuItems(flags({ surface: "detail", isOwn: true })), ["space", "collection", "export", "stats", "compare", "edit", "duplicate", "pin", "notify", "delete"]);
 });
 
 test("Bağlantıyı kopyala hiçbir ⋮ menüsünde yok (Paylaş penceresindedir)", () => {
@@ -43,7 +43,7 @@ test("İstatistik her iki yüzeyde de var", () => {
 });
 
 test("misafirde yalnız Paylaş / İstatistik / Dışa aktar kalır", () => {
-  assert.deepEqual(postMenuItems(flags({ signedIn: false })), ["share", "export", "stats"]);
+  assert.deepEqual(postMenuItems(flags({ signedIn: false })), ["share", "export", "stats", "compare"]);
 });
 
 test("İstek: Koleksiyon, Dışa aktar, Düzenleme öner yok; İlgimi çekiyor var", () => {
@@ -104,7 +104,7 @@ test("koleksiyon sayfasında 'Koleksiyondan kaldır' güvenlik grubunda, Sil'den
 test("gruplar: gönder · kaydet · içerik · kişi · güvenlik sırasıyla ve ayırıcıyla bölünür", () => {
   const rows = postMenuItems(flags({})).map((id) => ({ id, ...POST_MENU_LAYOUT[id] }));
   const groups = groupMenuRows(rows).map((group) => group.map((row) => row.id));
-  assert.deepEqual(groups, [["share"], ["space", "collection", "export"], ["stats", "suggest"], ["follow", "interested", "notInterested"], ["mute", "block", "report"]]);
+  assert.deepEqual(groups, [["share"], ["space", "collection", "export"], ["stats", "compare", "suggest"], ["follow", "interested", "notInterested"], ["mute", "block", "report"]]);
 });
 
 test("ekstra satırlar sıraya girer: İlişki haritası İstatistik'ten sonra, Düzenle'den önce", () => {
@@ -113,5 +113,15 @@ test("ekstra satırlar sıraya girer: İlişki haritası İstatistik'ten sonra, 
     { id: "relation", group: "content" as const, order: 15 },
   ];
   const content = groupMenuRows(rows).find((group) => group[0].id === "stats")!;
-  assert.deepEqual(content.map((row) => row.id), ["stats", "relation", "edit", "duplicate", "pin"]);
+  assert.deepEqual(content.map((row) => row.id), ["stats", "relation", "compare", "edit", "duplicate", "pin"]);
+});
+
+test("Karşılaştırmaya ekle: yalnız prompt; herkese açık ya da kendi promptu; topluluğa özgü ve özel/taslak başkası yok (docs/history/490-*)", () => {
+  assert.ok(postMenuItems(flags({})).includes("compare"));
+  assert.ok(!postMenuItems(flags({ kind: "workflow" })).includes("compare"));
+  assert.ok(!postMenuItems(flags({ kind: "request" })).includes("compare"));
+  assert.ok(!postMenuItems(flags({ communityContent: true })).includes("compare"));
+  assert.ok(!postMenuItems(flags({ publicPublished: false })).includes("compare"));
+  assert.ok(postMenuItems(flags({ publicPublished: false, isOwn: true })).includes("compare"));
+  assert.ok(!postMenuItems(flags({ scoped: true })).includes("compare"));
 });
