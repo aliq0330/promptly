@@ -38,16 +38,16 @@ export const teamChatTranslations = {
   "th.chip.team": { tr: "Sessiz · ekip", en: "Muted · team" },
 
   // --- Sessize alma kartı (ekip / proje) ---
-  "th.mute.team.title": { tr: "Ekibi sessize al", en: "Mute this team" },
-  "th.mute.team.off": { tr: "Ekibin tüm kanallarından ve projelerinden bildirim gelmez.", en: "No notifications from any of this team's channels or projects." },
+  "th.mute.team.title": { tr: "Ekip bildirimleri", en: "Team notifications" },
+  "th.mute.team.off": { tr: "«Sessiz» seçilirse ekibin tüm kanallarından ve projelerinden bildirim gelmez.", en: "“Muted” silences every channel and project of this team." },
   "th.mute.team.on": {
     tr: "Sessizde: bu ekipten bildirim gelmiyor. Sahiplik devri, rol değişikliği ve erişim süresi bildirimleri yine gelir.",
     en: "Muted: no notifications from this team. Ownership transfers, role changes and access-period notices still arrive.",
   },
-  "th.mute.project.title": { tr: "Projeyi sessize al", en: "Mute this project" },
+  "th.mute.project.title": { tr: "Proje bildirimleri", en: "Project notifications" },
   "th.mute.project.off": {
-    tr: "Bu projenin tüm kanallarından (proje sohbeti, dosya ve ek kanallar) bildirim gelmez. Ekibin diğer sohbetleri etkilenmez.",
-    en: "No notifications from any channel of this project (project chat, file and extra channels). The team's other chats are unaffected.",
+    tr: "«Sessiz» seçilirse bu projenin tüm kanallarından (proje sohbeti, dosya ve ek kanallar) bildirim gelmez. Ekibin diğer sohbetleri etkilenmez.",
+    en: "“Muted” silences every channel of this project (project chat, file and extra channels). The team's other chats are unaffected.",
   },
   "th.mute.project.on": { tr: "Sessizde: bu projenin hiçbir kanalından bildirim gelmiyor.", en: "Muted: no notifications from any channel of this project." },
   "th.mute.project.teamMuted": {
@@ -136,7 +136,7 @@ export const teamChatTranslations = {
   "th.sel.deletedToast": { tr: "{{count}} öğe silindi.", en: "{{count}} deleted." },
   "th.sel.partialFailed": { tr: "{{failed}} öğede işlem yapılamadı; seçili kaldılar, tekrar dene.", en: "The action failed for {{failed}}; they stay selected, try again." },
   "th.sel.deleteTitle": { tr: "{{count}} öğe silinsin mi?", en: "Delete {{count}} selected?" },
-  "th.mute.community.title": { tr: "Topluluğu sessize al", en: "Mute this community" },
-  "th.mute.community.off": { tr: "Topluluğun yeni mesajları listede nokta yakmaz; topluluk etkinliği bildirimleri gelmez.", en: "New messages don't light the list dot; community event notifications stop." },
+  "th.mute.community.title": { tr: "Topluluk sohbetleri", en: "Community chats" },
+  "th.mute.community.off": { tr: "«Sessiz» seçilirse topluluğun yeni mesajları listede nokta yakmaz ve sohbet bildirimi gelmez.", en: "“Muted” keeps new messages from lighting the list dot and silences chat notifications." },
   "th.mute.community.on": { tr: "Sessizde: bu topluluktan bildirim gelmiyor.", en: "Muted: no notifications from this community." },
 } as const;

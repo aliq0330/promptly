@@ -77,6 +77,21 @@ function seed(db, { role = "owner", projectRole = "lead", fileChat = false, mute
     return null;
   });
   reply("team_set_channel_notify", () => null);
+  // Bildirim standardı Faz 3 (docs/history/487-*): ekip merkezi düzeyi + proje düzeyi.
+  st.hubLevel = null;
+  st.projectLevel = null;
+  reply("team_my_prefs_v2", () => [{ chat_level: null, hub_level: st.hubLevel }]);
+  reply("team_my_project_levels", () => (st.projectLevel ? [{ project_id: PROJECT, chat_level: st.projectLevel }] : []));
+  reply("team_set_hub_level", (b) => {
+    st.teamMuted = b.p_level === "none";
+    st.hubLevel = b.p_level === "important" ? "important" : null;
+    return null;
+  });
+  reply("team_set_project_level", (b) => {
+    st.projectMuted = b.p_level === "none";
+    st.projectLevel = b.p_level === "all" || b.p_level === "mentions" ? b.p_level : null;
+    return null;
+  });
   reply("team_delete_channel", () => null);
   reply("team_my_project_role", () => projectRole);
   const detail = () => ({
@@ -178,7 +193,7 @@ await scenario("3. Ekibi sessize al: anahtar team_set_mute(proje yok) yazar; her
   await card.waitFor();
   assert.equal(await card.getAttribute("data-muted"), "false");
   assert.equal(await page.locator("[data-mute-chip]").count(), 0, "başta hiçbir satır sessiz değil");
-  await card.getByRole("switch").click();
+  await card.getByRole("radio", { name: "Sessiz" }).click();
   await page.locator('[data-hub-row="genel"] [data-mute-chip="team"]').waitFor();
   await page.locator('[data-hub-row="duyurular"] [data-mute-chip="team"]').waitFor();
   await page.locator('[data-hub-row="Villa Projesi"] [data-mute-chip="team"]').waitFor();
@@ -189,7 +204,7 @@ await scenario("3. Ekibi sessize al: anahtar team_set_mute(proje yok) yazar; her
   assert.equal(await card.getAttribute("data-muted"), "true");
   assert.equal(await card.getAttribute("data-mute-compact"), "", "sütunda tek satırlık kart (açıklama cümlesi yok)");
   assert.equal(await page.locator('[data-hub-row="genel"] [data-hub-unread]').count(), 0, "sessiz kanalda okunmamış rozeti yok");
-  await card.getByRole("switch").click();
+  await card.getByRole("radio", { name: "Tümü" }).click();
   await page.waitForFunction(() => document.querySelectorAll("[data-mute-chip]").length === 0);
   assert.equal(called(db, "team_set_mute")[1].body.p_muted, false);
   assert.ok(await overflowFree(page));
@@ -219,7 +234,7 @@ await scenario("5. Projeyi sessize al: team_set_mute(proje); projenin kanalları
   await page.goto(projectUrl);
   const card = page.locator('[data-mute-card="project"]');
   await card.waitFor();
-  await card.getByRole("switch").click();
+  await card.getByRole("radio", { name: "Sessiz" }).click();
   await page.locator('[data-hub-row="villa-projesi"] [data-mute-chip="project"]').waitFor();
   const set = called(db, "team_set_mute")[0].body;
   assert.equal(set.p_project, PROJECT);
@@ -331,10 +346,38 @@ await scenario("12. İngilizce: ekip sayfası, sessize alma kartı ve etiketler"
   await page.getByRole("heading", { name: "Your channels" }).waitFor();
   await page.getByRole("heading", { name: "Projects" }).waitFor();
   const card = page.locator('[data-mute-card="team"]');
-  await card.getByText("Mute this team").waitFor();
-  await card.getByRole("switch").click();
+  await card.getByText("Team notifications").waitFor();
+  await card.getByRole("radio", { name: "Muted" }).click();
   await page.locator('[data-hub-row="genel"] [data-mute-chip="team"]').getByText("Muted · team").waitFor();
 }, { lang: "en", setup: conversations });
+
+await scenario("12b. Bildirimler sayfası (docs/history/487-*): ekip merkezi Tümü · Yalnız önemli · Sessiz; proje düzeyi Varsayılan · Tüm mesajlar · Bahsetmeler · Sessiz", async ({ page, db }) => {
+  await page.goto(`${BASE}/teams/local?id=${TEAM}&tab=chat&notify=1`);
+  const page1 = page.getByTestId("team-notify-page").last();
+  await page1.waitFor();
+  const hub = page1.getByRole("radiogroup", { name: "Ekip bildirimleri" });
+  for (const name of ["Tümü", "Yalnız önemli", "Sessiz"]) assert.equal(await hub.getByRole("radio", { name }).count(), 1, name);
+  assert.equal(await hub.getByRole("radio", { name: "Tümü" }).getAttribute("aria-checked"), "true");
+  await hub.getByRole("radio", { name: "Yalnız önemli" }).click();
+  await hub.getByRole("radio", { name: "Yalnız önemli", checked: true }).waitFor();
+  assert.equal(called(db, "team_set_hub_level").at(-1).body.p_level, "important");
+  await hub.getByRole("radio", { name: "Sessiz" }).click();
+  await hub.getByRole("radio", { name: "Sessiz", checked: true }).waitFor();
+  assert.equal(called(db, "team_set_hub_level").at(-1).body.p_level, "none");
+  await hub.getByRole("radio", { name: "Tümü" }).click();
+  await hub.getByRole("radio", { name: "Tümü", checked: true }).waitFor();
+  // Proje satırı: seçici dört seçenek, Bahsetmeler proje düzeyi olarak yazılır.
+  await page1.getByText("Villa Projesi").first().waitFor();
+  await page1.getByText("Villa Projesi").first().locator("xpath=ancestor::*[contains(@class,'row')][1]").getByRole("button").first().click();
+  const picker = page.getByTestId("team-notify-project-picker");
+  await picker.waitFor();
+  for (const name of ["Varsayılan", "Tüm mesajlar", "Bahsetmeler", "Sessiz"]) assert.equal(await picker.getByRole("radio", { name }).count(), 1, name);
+  await picker.getByRole("radio", { name: "Bahsetmeler" }).click();
+  await picker.getByRole("button", { name: "Seç" }).click();
+  const set = called(db, "team_set_project_level").at(-1).body;
+  assert.equal(set.p_project, PROJECT);
+  assert.equal(set.p_level, "mentions");
+}, { setup: conversations });
 
 await scenario("13. Masaüstü (iki bölme): ekip satırı sol sütunu ekibin kanal listesine çevirir, sağda varsayılan kanalın sohbeti açılır; kanal satırı sohbeti değiştirir; geri sohbet listesine döner", async ({ page }) => {
   await page.goto(`${BASE}/messages`);

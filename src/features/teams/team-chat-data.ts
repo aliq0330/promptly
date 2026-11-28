@@ -108,6 +108,8 @@ export function useTeamMutes(teamId: string | null | undefined, onChanged?: () =
   projectUntil: (projectId: string) => string | null;
   /** Ekibi/projeyi `until` (ISO) anına kadar sessize al; `until` boşsa süreli sessizliği kaldırır (sesi açar). */
   muteFor: (projectId: string | null, until: string | null) => Promise<void>;
+  /** Sessizlik durumunu (ve süreleri) sunucudan yeniden okur — düzey RPC'leri (`setTeamHubLevel`, `setTeamProjectLevel`) sessizliği de değiştirdiğinde çağrılır. */
+  refresh: () => Promise<void>;
 } {
   const [untils, setUntils] = useState<{ teamId: string; team: string | null; projects: Record<string, string> } | null>(null);
   const [state, setState] = useState<{ teamId: string; teamMuted: boolean; projects: string[] } | null>(null);
@@ -180,6 +182,13 @@ export function useTeamMutes(teamId: string | null | undefined, onChanged?: () =
     setProjectMuted: async (projectId, muted) => {
       await apply(projectId, muted);
       await loadUntils().catch(() => undefined);
+    },
+    refresh: async () => {
+      if (!teamId) return;
+      const rowsNow = await listMyTeamMutes();
+      const mine = rowsNow.filter((row) => row.teamId === teamId);
+      setState({ teamId, teamMuted: mine.some((row) => !row.projectId), projects: mine.filter((row) => row.projectId).map((row) => row.projectId as string) });
+      await loadUntils();
     },
     teamUntil: currentUntils?.team ?? null,
     projectUntil: (projectId) => currentUntils?.projects[projectId] ?? null,

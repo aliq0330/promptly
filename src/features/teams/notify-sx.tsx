@@ -8,7 +8,7 @@ import { SxAvatar, SxBarAction, SxBtn, SxCard, SxField, SxGap, SxHash, SxLabel, 
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { listProjects, type ProjectSummary } from "@/lib/supabase/team-projects";
-import { archiveTeamChannel, deleteTeamChannel, fetchTeamChatLevel, muteChannelUntil, setChannelNotify, setMemberRole, setTeamChatLevel, updateTeamChannel, type TeamChannel, type TeamMember } from "@/lib/supabase/teams";
+import { archiveTeamChannel, deleteTeamChannel, fetchTeamPrefs, listMyProjectLevels, muteChannelUntil, setChannelNotify, setMemberRole, setTeamChatLevel, setTeamHubLevel, setTeamProjectLevel, updateTeamChannel, type TeamChannel, type TeamMember } from "@/lib/supabase/teams";
 import { teamLink, teamRank, type TeamRole } from "@/lib/teams";
 import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyMuteFor } from "@/features/notify/notify-section";
 import { channelDefaultLevel, channelPickOf, muteUntilFromHours, NOTIFY_PICK_ORDER, pickToServer, type NotifyChatLevel, type NotifyPick } from "@/lib/notify-standard";
@@ -280,13 +280,21 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
   }, [team.id]);
   const pickOf = (c: TeamChannel): NotifyPick => channelPickOf(c.myNotifyLevel, c.notifyLevel, channelDefaultLevel(c.teamChatLevel, c.notifyDefault));
   const [chatLevel, setChatLevel] = useState<NotifyChatLevel | null>(null);
+  const [hubLevel, setHubLevel] = useState<"all" | "important" | null>(null);
+  const [projectLevels, setProjectLevels] = useState<Record<string, "all" | "mentions">>({});
   useEffect(() => {
     let alive = true;
-    void fetchTeamChatLevel(team.id).then((l) => alive && setChatLevel(l));
+    void fetchTeamPrefs(team.id).then((p) => {
+      if (!alive) return;
+      setChatLevel(p.chatLevel);
+      setHubLevel(p.hubLevel);
+    });
+    void listMyProjectLevels(team.id).then((levels) => alive && setProjectLevels(levels));
     return () => {
       alive = false;
     };
   }, [team.id]);
+  const projectPick = (id: string): NotifyPick => (mutes.isProjectMuted(id) ? "none" : (projectLevels[id] ?? "default"));
   const levelLabel = (c: TeamChannel) => (c.muted || c.notifyLevel === "none" ? t("notify.level.none") : t(NOTIFY_PICK_LABEL[c.notifyLevel]));
   const busy = mutes.busy || !mutes.loaded;
   return (
@@ -295,15 +303,23 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
         <p className="s" style={{ margin: "8px 20px 0" }}>{t("ay.notify.intro")}</p>
         <SxLabel>{t("notify.section.team")}</SxLabel>
         <SxCard style={{ padding: 12 }}>
-          <ChoiceGroup<"all" | "none">
+          <ChoiceGroup<"all" | "important" | "none">
             variant="sx-seg"
             ariaLabel={t("notify.section.team")}
-            value={mutes.teamMuted ? "none" : "all"}
-            disabled={busy}
-            onChange={(next) => void mutes.setTeamMuted(next === "none")}
-            options={[{ key: "all", label: t("notify.hub.all") }, { key: "none", label: t("notify.level.none") }]}
+            value={mutes.teamMuted ? "none" : (hubLevel ?? "all")}
+            disabled={busy || action.busy}
+            onChange={(next) =>
+              void action.run(async () => {
+                await setTeamHubLevel(team.id, next);
+                setHubLevel(next === "important" ? "important" : null);
+                await mutes.refresh();
+                reload();
+                return true;
+              })
+            }
+            options={[{ key: "all", label: t("notify.hub.all") }, { key: "important", label: t("notify.hub.important") }, { key: "none", label: t("notify.level.none") }]}
           />
-          <p className="hint" style={{ padding: "8px 4px 4px" }}>{t("ay.notify.muteTeamDesc")}</p>
+          <p className="hint" style={{ padding: "8px 4px 4px" }}>{mutes.teamMuted ? t("ay.notify.muteTeamDesc") : t(hubLevel === "important" ? "notify.hub.hint.important" : "notify.hub.hint.all")}</p>
         </SxCard>
         <div style={{ margin: "12px 16px 0" }}>
           <NotifyMuteFor testId="team" until={mutes.teamUntil} busy={busy} hint={t("notify.muteFor.team")} onPick={(h) => void mutes.muteFor(null, muteUntilFromHours(h))} onClear={() => void mutes.muteFor(null, null)} />
@@ -343,7 +359,7 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
               top
               title={p.title}
               desc={t("ay.notify.projectDesc")}
-              trailing={<SxBtn tone="sel" disabled={busy} onClick={() => setPickProject(p)}>{t(mutes.isProjectMuted(p.id) ? "notify.level.none" : "notify.hub.all")}</SxBtn>}
+              trailing={<SxBtn tone="sel" disabled={busy} onClick={() => setPickProject(p)}>{t(NOTIFY_PICK_LABEL[projectPick(p.id)])}</SxBtn>}
             />
           ))}
         </SxCard>
@@ -392,19 +408,32 @@ export function TeamNotifySx({ ctx, backHref }: { ctx: TeamCtx; backHref: string
         />
       )}
       {pickProject && (
-        <SxPicker<"all" | "none">
+        <SxPicker<NotifyPick>
           open
           onClose={() => setPickProject(null)}
           parent={t("ay.notify.title")}
           title={pickProject.title}
           label={t("notify.picker.project")}
           options={[
-            { key: "all", label: t("notify.hub.all"), desc: t("notify.picker.projectAll") },
+            { key: "default", label: t("notify.level.default"), desc: t("notify.default.project") },
+            { key: "all", label: t("notify.level.all"), desc: t("notify.project.all") },
+            { key: "mentions", label: t("notify.level.mentions"), desc: t("notify.project.mentions") },
             { key: "none", label: t("notify.level.none"), desc: t("notify.picker.projectNone") },
           ]}
-          value={mutes.isProjectMuted(pickProject.id) ? "none" : "all"}
+          value={projectPick(pickProject.id)}
           note={<NotifyMuteFor testId="project" until={mutes.projectUntil(pickProject.id)} busy={busy} onPick={(h) => void mutes.muteFor(pickProject.id, muteUntilFromHours(h))} onClear={() => void mutes.muteFor(pickProject.id, null)} />}
-          onPick={(next) => void mutes.setProjectMuted(pickProject.id, next === "none")}
+          onPick={(next) => void action.run(async () => {
+            await setTeamProjectLevel(team.id, pickProject.id, pickToServer(next));
+            setProjectLevels((prev) => {
+              const copy = { ...prev };
+              if (next === "all" || next === "mentions") copy[pickProject.id] = next;
+              else delete copy[pickProject.id];
+              return copy;
+            });
+            await mutes.refresh();
+            reload();
+            return true;
+          })}
           pickLabel={t("ay.pick")}
           testId="team-notify-project-picker"
         />
