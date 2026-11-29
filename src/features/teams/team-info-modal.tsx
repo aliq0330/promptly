@@ -6,6 +6,7 @@ import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Hash } from "@/components/icons/hash";
 import { Info } from "@/components/icons/info";
 import { Lock } from "@/components/icons/lock";
+import { LogOut } from "@/components/icons/log-out";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
 import { Star } from "@/components/icons/star";
@@ -161,63 +162,8 @@ export function TeamInfoModal({
         ]}
       />
 
-      <InfoCard aria-labelledby="team-info-members">
-        <Link
-          href={teamLink(team.slug, "members")}
-          data-info-members-link
-          className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
-        >
-          <span className="flex items-center pl-2" aria-hidden>
-            {stack.length === 0 ? (
-              <Users size={20} className="text-text-secondary" />
-            ) : (
-              stack.map((member) => (
-                <span key={member.userId} className="-ml-2 rounded-full ring-2 ring-surface">
-                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={40} />
-                </span>
-              ))
-            )}
-            {stack.length > 0 && extraMembers > 0 && (
-              <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft text-caption font-semibold text-text-secondary ring-2 ring-surface">+{extraMembers}</span>
-            )}
-          </span>
-          <span className="ml-auto flex items-center gap-1.5 text-body font-medium text-text">
-            <span id="team-info-members">{t("tm.chan.members")}</span>
-            <span className="text-small font-normal text-text-muted">{memberCount}</span>
-          </span>
-        </Link>
-      </InfoCard>
-
-      {onlineMembers.length > 0 && (
-        <InfoCard data-info-online="">
-          <div className="space-y-2 px-4 py-4">
-            <h3 className="font-display text-body font-bold text-text">{t("presence.onlineMembersTitle")}</h3>
-            <ul className="flex flex-wrap gap-2">
-              {onlineMembers.map((member) => (
-                <li key={member.userId} title={member.displayName || member.username}>
-                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={36} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </InfoCard>
-      )}
-
-      <InfoPhotosCard conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
-
-      <InfoSharedRows conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
-
       <InfoCard aria-labelledby="team-info-notify">
         <TeamNotifyCard teamId={team.id} onChanged={onChannelsChanged} />
-      </InfoCard>
-
-      <InfoCard>
-        <InfoRow icon={<Pin size={20} />} onClick={pinnedCount > 0 ? onShowPinned : undefined} value={pinnedCount > 0 ? pinnedCount : t("messages.contact.none")} testId="pinned">
-          {t("messages.contact.pinned")}
-        </InfoRow>
-        <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred">
-          {t("messages.contact.starred")}
-        </InfoRow>
       </InfoCard>
 
       <InfoCard aria-labelledby="team-info-channels">
@@ -300,6 +246,61 @@ export function TeamInfoModal({
         )}
       </InfoCard>
 
+      <InfoCard aria-labelledby="team-info-members">
+        <Link
+          href={teamLink(team.slug, "members")}
+          data-info-members-link
+          className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+        >
+          <span className="flex items-center pl-2" aria-hidden>
+            {stack.length === 0 ? (
+              <Users size={20} className="text-text-secondary" />
+            ) : (
+              stack.map((member) => (
+                <span key={member.userId} className="-ml-2 rounded-full ring-2 ring-surface">
+                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={40} />
+                </span>
+              ))
+            )}
+            {stack.length > 0 && extraMembers > 0 && (
+              <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft text-caption font-semibold text-text-secondary ring-2 ring-surface">+{extraMembers}</span>
+            )}
+          </span>
+          <span className="ml-auto flex items-center gap-1.5 text-body font-medium text-text">
+            <span id="team-info-members">{t("tm.chan.members")}</span>
+            <span className="text-small font-normal text-text-muted">{memberCount}</span>
+          </span>
+        </Link>
+      </InfoCard>
+
+      {onlineMembers.length > 0 && (
+        <InfoCard data-info-online="">
+          <div className="space-y-2 px-4 py-4">
+            <h3 className="font-display text-body font-bold text-text">{t("presence.onlineMembersTitle")}</h3>
+            <ul className="flex flex-wrap gap-2">
+              {onlineMembers.map((member) => (
+                <li key={member.userId} title={member.displayName || member.username}>
+                  <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName || member.username} size={36} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </InfoCard>
+      )}
+
+      <InfoPhotosCard conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
+
+      <InfoSharedRows conversationId={currentChannelId} onJumpToMessage={onJumpToMessage} />
+
+      <InfoCard>
+        <InfoRow icon={<Pin size={20} />} onClick={pinnedCount > 0 ? onShowPinned : undefined} value={pinnedCount > 0 ? pinnedCount : t("messages.contact.none")} testId="pinned">
+          {t("messages.contact.pinned")}
+        </InfoRow>
+        <InfoRow icon={<Star size={20} />} href="/messages/starred" value={starredCount > 0 ? starredCount : t("messages.contact.none")} testId="starred">
+          {t("messages.contact.starred")}
+        </InfoRow>
+      </InfoCard>
+
       {!isGuest && (canManageMembers || canManageTeam) && (
         <div className="mx-4 mt-3 flex shrink-0 gap-2" data-info-manage>
           {canManageMembers && (
@@ -315,28 +316,32 @@ export function TeamInfoModal({
         </div>
       )}
 
-      <Link
-        href={teamLink(team.slug, "projects")}
-        data-info-open-team
-        className="mx-4 mt-3 flex shrink-0 items-center gap-3 rounded-xl bg-primary-soft px-4 py-3 transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-body font-semibold text-primary-text">{t("tm.info.openTeam")}</span>
-          <span className="block text-caption text-text-secondary">{t("tm.info.openTeamHint")}</span>
-        </span>
-        <ArrowUpRight size={20} className="shrink-0 text-primary-text" aria-hidden />
-      </Link>
-
-      {myRole && myRole !== "owner" && (
+      {myRole && (
+        // G bölümü: Topluluk bilgisindeki `LeaveCommunitySection compact` ile aynı kalıp (docs/history/492-*): üye için tehlike satırı + açıklama, sahip için devretme uyarısı + düğme.
         <InfoCard>
-          <button
-            type="button"
-            onClick={() => setLeaveOpen(true)}
-            data-info-leave
-            className="flex h-14 w-full items-center gap-4 px-4 text-left text-body font-semibold text-danger transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
-          >
-            {t("tm.members.leave")}
-          </button>
+          {myRole === "owner" ? (
+            <div className="space-y-2 px-4 py-4" data-info-owner-note>
+              <p className="text-small text-text-secondary">{t("tm.info.ownerMustTransfer")}</p>
+              <Link href={teamLink(team.slug, "members")} className="inline-flex h-9 items-center rounded-sm border border-border px-3 text-small font-semibold text-text hover:bg-surface-soft">
+                {t("groups.about.goTransfer")}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setLeaveOpen(true)}
+                data-info-leave
+                className="flex h-14 w-full items-center gap-4 px-4 text-left text-body text-danger transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft" aria-hidden>
+                  <LogOut size={20} />
+                </span>
+                {t("tm.members.leave")}
+              </button>
+              <p className="px-4 pb-4 text-caption leading-relaxed text-text-muted">{t("tm.members.leaveBody")}</p>
+            </>
+          )}
         </InfoCard>
       )}
       {leaveOpen && <LeaveTeamDialog teamId={team.id} name={team.name} overLayers onClose={() => setLeaveOpen(false)} />}
