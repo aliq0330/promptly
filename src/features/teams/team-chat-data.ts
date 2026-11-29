@@ -73,7 +73,7 @@ export function useTeamSummary(teamId: string | null | undefined): TeamSummary |
 }
 
 /** Kanalın üyeleri (ilk 200) ve çevrimiçi olanların sayısı — başlıkta "N çevrimiçi". */
-export function useChannelPresence(channelId: string | null | undefined): { members: ChannelMember[]; onlineCount: number } {
+export function useChannelPresence(channelId: string | null | undefined): { members: ChannelMember[]; onlineCount: number; onlineMembers: ChannelMember[] } {
   const [loaded, setLoaded] = useState<{ channelId: string; members: ChannelMember[] } | null>(null);
   const members = useMemo(() => (channelId && loaded?.channelId === channelId ? loaded.members : []), [channelId, loaded]);
   useEffect(() => {
@@ -88,7 +88,8 @@ export function useChannelPresence(channelId: string | null | undefined): { memb
     };
   }, [channelId]);
   const online = useOnlineIds(members.map((member) => member.userId));
-  return { members, onlineCount: members.filter((member) => online.has(member.userId)).length };
+  const onlineMembers = members.filter((member) => online.has(member.userId));
+  return { members, onlineCount: onlineMembers.length, onlineMembers };
 }
 
 /**

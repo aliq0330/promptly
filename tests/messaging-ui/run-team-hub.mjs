@@ -527,7 +527,7 @@ await scenario("29. Ekip kanalı ⋮ menüsünde Arşivle ve Listemden kaldır a
   assert.ok(db.calls.some((c) => c.method === "PATCH" && /conversation_members/.test(c.table) && c.body && "archived_at" in c.body), "kişisel arşiv işareti yazıldı");
 }, { setup: twoChannels() });
 
-await scenario("30. Topluluk ile görünüm eşitliği (docs/history/490-*): bant menüsünde Bildirimler simgeli; sohbet başlığında üye sayısı düğmesi Ekip bilgisini açar; Ekip bilgisinde ⋮ ve 'Ara' karosu", async ({ page }) => {
+await scenario("30. Topluluk ile görünüm eşitliği (docs/history/490-*): bant menüsünde Bildirimler simgeli; sohbet başlığında üye sayısı düğmesi; Ekip bilgisi ⋮ menüsünden; Ekip bilgisinde ⋮ ve 'Ara' karosu", async ({ page }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor`);
   const band = page.getByTestId("team-band");
   await band.locator("[data-team-menu]").click();
@@ -538,7 +538,9 @@ await scenario("30. Topluluk ile görünüm eşitliği (docs/history/490-*): ban
   const toggle = page.locator("[data-team-members-toggle]");
   await toggle.waitFor();
   assert.match(await toggle.innerText(), /6/);
-  await toggle.click();
+  // Üye sayısı düğmesi artık yan paneli açar/kapar (docs/history/493-*); Ekip bilgisine ⋮ menüsünden gidilir.
+  await page.locator("button[aria-label^='Topluluk seçenekleri'], button[aria-label^='Community options']").first().click();
+  await page.getByRole("menuitem", { name: "Ekip bilgisi" }).click();
   const info = page.locator("[data-team-info]");
   await info.waitFor();
   await info.locator("button[aria-haspopup='menu']").waitFor();
@@ -568,6 +570,32 @@ await scenario("31b. Ekip bilgisi (üye): 'Ekipten ayrıl' satırı + açıklama
   await info.locator("[data-info-leave]").waitFor();
   await info.getByText("Ekibin projelerine ve kanallarına erişimin kapanır").waitFor();
   assert.equal(await info.locator("[data-info-owner-note]").count(), 0);
+}, { role: "member", setup: twoChannels("member") });
+
+await scenario("32. Ekip kanalı yan paneli 'Bu kanal' (docs/history/493-*): 2xl'de kendiliğinden açık; sabit mesaj + çevrimiçi + Ekip sayfası + (yetkiliye) Kanal ayarları; 👥 düğmesi kapatır/açar", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("[data-team-header]").waitFor();
+  const panel = page.locator("[data-team-channel-panel]");
+  await panel.waitFor();
+  await panel.getByText("Bu kanal", { exact: true }).waitFor();
+  await panel.getByText("Bu kanalda sabit mesaj yok.").waitFor();
+  await panel.locator("[data-team-panel-team-link]").waitFor();
+  assert.match(await panel.locator("[data-team-panel-team-link]").getAttribute("href"), /\/teams\/local\/?\?id=atolye-mor/);
+  await panel.locator("[data-team-panel-settings]").click();
+  await page.getByTestId("team-channel-settings-page").waitFor();
+  await page.keyboard.press("Escape");
+}, { viewport: { width: 1600, height: 900 }, setup: twoChannels() });
+
+await scenario("32b. Ekip kanalı yan paneli: 1280 px'te kapalı gelir, 👥 düğmesi açar ve kapatır; üye Kanal ayarları görmez", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}`);
+  await page.locator("[data-team-header]").waitFor();
+  assert.equal(await page.locator("[data-team-channel-panel]").isVisible(), false, "dar ekranda kendiliğinden açılmaz");
+  await page.locator("[data-room-panel-toggle]").click();
+  const panel = page.locator("[data-team-channel-panel]");
+  await panel.waitFor();
+  assert.equal(await panel.locator("[data-team-panel-settings]").count(), 0, "yetkisiz üye kanal ayarı görmez");
+  await page.locator("[data-room-panel-toggle]").click();
+  await panel.waitFor({ state: "hidden" });
 }, { role: "member", setup: twoChannels("member") });
 
 // --- Faz 1: mockup ile birebir sayfalar (docs/history/355-*) ---

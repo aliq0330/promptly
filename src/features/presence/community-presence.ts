@@ -56,7 +56,7 @@ function queueCounts(ids: string[]) {
   }, 40);
 }
 
-function usePresenceEnabled(): boolean {
+export function usePresenceEnabled(): boolean {
   const { user } = useAuth();
   const { me } = useMyPresence();
   // Boole anlık görüntü: yalnız "özellik sunucuda yok" kararı değişince yeniden çizer (her durum olayında değil).
