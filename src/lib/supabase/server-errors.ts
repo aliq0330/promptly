@@ -62,6 +62,11 @@ const SERVER_ERROR_KEYS: Record<string, TranslationKey> = {
   skill_version_immutable: "error.skillVersionImmutable",
   skill_publish_via_edge: "error.skillPublishViaEdge",
   skill_secret_found: "error.skillSecretFound",
+  // İstek yanıtlarında Üste çıkar + seçim notu (docs/history/497-*)
+  boost_limit: "error.boostLimit",
+  self_boost_not_allowed: "error.selfBoost",
+  request_owner_cannot_boost: "error.requestOwnerBoost",
+  note_too_long: "error.selectionNoteTooLong",
   // Profilde sabitle (docs/history/480-*)
   pin_limit: "error.profilePinLimit",
   // Prompt Compare (docs/history/491-*)
@@ -72,7 +77,7 @@ const SERVER_ERROR_KEYS: Record<string, TranslationKey> = {
 };
 
 /** Hata zaten kendi ekranında (ör. şikâyet penceresi) gösterildiğinden ayrıca toast çıkmayan kodlar. */
-const INLINE_ONLY = new Set(["report_duplicate", "self_vote_not_allowed", "copy_required", "use_required", "attachment_not_public", "token_limit", "link_limit", "invalid_name", "invalid_scope", "invalid_expiry", "pin_not_allowed", "pin_top_level_only", ...Object.keys(SERVER_ERROR_KEYS).filter((code) => code.startsWith("collection_") || code.startsWith("skill_") || code.startsWith("compar"))]);
+const INLINE_ONLY = new Set(["report_duplicate", "self_vote_not_allowed", "boost_limit", "self_boost_not_allowed", "request_owner_cannot_boost", "note_too_long", "copy_required", "use_required", "attachment_not_public", "token_limit", "link_limit", "invalid_name", "invalid_scope", "invalid_expiry", "pin_not_allowed", "pin_top_level_only", ...Object.keys(SERVER_ERROR_KEYS).filter((code) => code.startsWith("collection_") || code.startsWith("skill_") || code.startsWith("compar"))]);
 
 export function friendlyServerMessage(code: unknown): string | null {
   if (typeof code !== "string") return null;
@@ -121,6 +126,8 @@ const OPTIONAL_COLUMNS = [
   "domain",
   // Bildirim standardı Faz 2 (docs/history/486-*): sütun yoksa üyelik yine okunur, yalnız "Bahsetmeler/Tüm mesajlar" düzeyi varsayılan görünür.
   "chat_notify_level",
+  // İstek sahibinin seçim notu (docs/history/497-*): sütun yoksa istek yine açılır, yalnız not görünmez.
+  "selection_note",
 ] as const;
 const missingOptional = new Set<string>();
 

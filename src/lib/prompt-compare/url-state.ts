@@ -24,6 +24,11 @@ export interface CompareUrlState {
   slots: (SlotRef | null)[];
   /** Kayıtlı bir karşılaştırma açıksa kimliği. */
   comparisonId: string | null;
+  /**
+   * Karşılaştırma bir istek sayfasından açıldıysa o isteğin kimliği (docs/history/497-*): sayfa "İsteğe dön" bağlantısı gösterir, istek sahibi
+   * iki yanıttan birini doğrudan seçebilir. Yalnız adreste yaşar; yoksa alan hiç bulunmaz (eski durum nesneleri değişmez).
+   */
+  requestId?: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,7 +59,14 @@ export function parseCompareParams(get: (name: string) => string | null): Compar
   if (idA) slots[0] = { promptId: idA, version: versionOf(get("av")) };
   if (idB) slots[1] = { promptId: idB, version: versionOf(get("bv")) };
   const rawComparison = get("c");
-  return { tab, mode, slots, comparisonId: isPromptId(rawComparison) ? rawComparison : null };
+  const rawRequest = get("req");
+  return {
+    tab,
+    mode,
+    slots,
+    comparisonId: isPromptId(rawComparison) ? rawComparison : null,
+    ...(isPromptId(rawRequest) ? { requestId: rawRequest } : {}),
+  };
 }
 
 /** Durumu sorgu dizgisine çevirir (varsayılanlar yazılmaz; sıra sabit). */
@@ -74,6 +86,7 @@ export function serializeCompareState(state: CompareUrlState): string {
   }
   if (state.mode !== "side") params.set("mode", state.mode);
   if (state.comparisonId) params.set("c", state.comparisonId);
+  if (state.requestId) params.set("req", state.requestId);
   return params.toString();
 }
 

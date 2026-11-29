@@ -28,6 +28,7 @@ import { useComparisonData } from "./comparison-data";
 import { DiffView } from "./diff-view";
 import { OutputCompare } from "./output-compare";
 import { PromptSelectorDialog } from "./prompt-selector-dialog";
+import { RequestCompareContext } from "./request-context";
 import { PromptSideCard, type SlotName } from "./prompt-side-card";
 import { SavedComparisonsDialog } from "./saved-comparisons-dialog";
 import { SmartMergePanel } from "./smart-merge-panel";
@@ -277,6 +278,8 @@ export function PromptCompareView() {
       <div role="status" aria-live="polite" className="empty:hidden">
         {savedNotice && <InlineAlert tone="success">{t("cmp.saved")}</InlineAlert>}
       </div>
+
+      {state.requestId && <RequestCompareContext requestId={state.requestId} sides={[sideA, sideB]} />}
 
       <Tabs variant="underline" ariaLabel={t("cmp.tabsAria")} active={state.tab} onChange={switchTab} items={COMPARE_TABS.map((tab) => ({ key: tab, label: t(TAB_LABEL[tab]), attrs: { "data-compare-tab": tab } }))} />
 

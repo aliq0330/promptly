@@ -42,6 +42,7 @@ import { apiKeysTranslations } from "./translations-api-keys";
 import { telegramTranslations } from "./translations-telegram";
 import { ayarTranslations } from "./translations-ayar";
 import { notifyTranslations } from "./translations-notify";
+import { requestResponseTranslations } from "./translations-request-responses";
 import { firstRunTranslations } from "./translations-first-run";
 import { settingsTranslations } from "./translations-settings";
 import { connectGuideTranslations } from "./translations-connect-guide";
@@ -3363,6 +3364,7 @@ export const translations = {
   ...telegramTranslations,
   ...ayarTranslations,
   ...notifyTranslations,
+  ...requestResponseTranslations,
   ...firstRunTranslations,
   ...settingsTranslations,
   ...connectGuideTranslations,

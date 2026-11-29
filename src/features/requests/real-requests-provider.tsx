@@ -8,6 +8,7 @@ import {
   fetchRecentRequests,
   fetchRequestById,
   selectRealRequestResponse,
+  type SelectResponseResult,
   updateRealRequest,
   updateRealRequestStatus,
   type CreateRealRequestInput,
@@ -35,7 +36,7 @@ interface RealRequestsContextValue {
   deleteRequest: (id: string) => Promise<void>;
   /** Removes a request from the cache without calling the delete API again — for a caller (`PostMenu`'s `onDeleted`) that already did the real, successful delete itself. Mirrors `RealGeneratorsProvider.removeFromCache`. */
   removeFromCache: (id: string) => void;
-  selectResponse: (id: string, promptId: string | null) => Promise<void>;
+  selectResponse: (id: string, promptId: string | null, note?: string | null) => Promise<SelectResponseResult>;
 }
 
 const RealRequestsContext = createContext<RealRequestsContextValue | null>(null);
@@ -150,15 +151,17 @@ export function RealRequestsProvider({ children }: { children: React.ReactNode }
     setRealRequests((prev) => prev.filter((request) => request.id !== id));
   }, []);
 
-  const selectResponse = useCallback(async (id: string, promptId: string | null) => {
-    const result = await selectRealRequestResponse(id, promptId);
+  const selectResponse = useCallback(async (id: string, promptId: string | null, note?: string | null) => {
+    const result = await selectRealRequestResponse(id, promptId, note);
     setRealRequests((prev) =>
       prev.map((request) =>
         request.id === id
-          ? { ...request, selectedResponsePromptId: result.selectedResponsePromptId, status: result.status }
+          ? { ...request, selectedResponsePromptId: result.selectedResponsePromptId, selectionNote: result.selectionNote, status: result.status }
           : request,
       ),
     );
+    // Liste önbelleğinde olmayan istek (doğrudan bağlantıyla açılan sayfa) da sonucu görsün diye çağırana da verilir.
+    return result;
   }, []);
 
   const value = useMemo(

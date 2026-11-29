@@ -16,7 +16,7 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { ContentTypeLabel } from "@/features/content/content-type-label";
 import { contentActionClassName } from "@/features/content/action-styles";
 import { CONTENT_TYPE_META } from "@/features/prompts/content-type-meta";
-import { PromptCard } from "@/features/prompts/prompt-card";
+import { ResponseList } from "./response-list";
 import { RelationMapMenu, RelationMapRow } from "@/features/relations/relation-map-link";
 import { EditHistoryPanel } from "@/features/prompts/edit-history-panel";
 import { RequestHistoryPanel } from "@/features/versions/content-history-panels";
@@ -31,6 +31,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { RelatedRequests } from "./related-requests";
 import { useAuth } from "@/features/auth/auth-provider";
 import { fetchPromptsForRequest } from "@/lib/supabase/prompts";
+import type { SelectResponseResult } from "@/lib/supabase/requests";
 import { useRealRequests } from "./real-requests-provider";
 import { STATUS_LABELS, STATUS_VARIANTS } from "./request-card";
 import { parseHighlightValue } from "@/lib/notification-utils";
@@ -62,9 +63,6 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
   const [versions, setVersions] = useState<RequestVersion[]>([]);
   const [activeTab, setActiveTab] = useState<"request" | "history">("request");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [selectionTarget, setSelectionTarget] = useState<{ id: string; confirming: boolean } | null>(null);
-  const [selectionError, setSelectionError] = useState<string | null>(null);
-  const [isSelecting, setIsSelecting] = useState(false);
 
   const highlight = parseHighlightValue(searchParams.get("hl"));
   const highlightCommentId = highlight?.kind === "comment" ? highlight.id : null;
@@ -74,7 +72,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
       : null;
   const [flashedResponseId, setFlashedResponseId] = useState<string | null>(null);
   const [responseHighlightNotFound, setResponseHighlightNotFound] = useState(false);
-  const responseRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const responseRefs = useRef<Map<string, HTMLElement>>(new Map());
   const processedResponseHighlight = useRef<string | null>(null);
   // "İsteğini düzenledi" bildirimi (request_edited) isteğin kendisine işaret
   // ediyor (bir yanıta/yoruma değil, PromptDetailView'ın "post" flash'ıyla
@@ -90,7 +88,10 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
 
   // Re-read the live version of the request from the cache so status/
   // selection changes below reflect immediately without a page reload.
-  const live = getCachedRealRequest(request.id) ?? request;
+  // Seçim sonucu liste önbelleğinde olmayan bir istekte (doğrudan bağlantı) de görünsün diye yerelde de tutulur.
+  const [localSelection, setLocalSelection] = useState<SelectResponseResult | null>(null);
+  const baseRequest = getCachedRealRequest(request.id) ?? request;
+  const live: PromptRequest = localSelection ? { ...baseRequest, ...localSelection } : baseRequest;
 
   useEffect(() => {
     let cancelled = false;
@@ -164,19 +165,9 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
     router.push(DISCOVER_SECTION_HREF.requests);
   }
 
-  async function confirmSelection(promptId: string | null) {
-    setIsSelecting(true);
-    setSelectionError(null);
-    try {
-      await selectRealResponse(live.id, promptId);
-      setSelectionTarget(null);
-    } catch (err) {
-      setSelectionError(
-        err instanceof Error ? err.message : t("common.errorGeneric"),
-      );
-    } finally {
-      setIsSelecting(false);
-    }
+  /** Seçimi kaydeder / kaldırır (`promptId = null`) ve isteğe bağlı herkese açık notu yazar; hata çağırana fırlar (pencere açık kalıp gösterir). */
+  async function confirmSelection(promptId: string | null, note: string | null) {
+    setLocalSelection(await selectRealResponse(live.id, promptId, note));
   }
 
   // Older references may have no stored dimensions (0) — fall back to 4:3 instead of NaN.
@@ -363,93 +354,18 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            {answers.map((prompt) => {
-              const isSelected = live.selectedResponsePromptId === prompt.id;
-              const isPendingThis = selectionTarget?.id === prompt.id && selectionTarget.confirming;
-
-              return (
-                <div
-                  key={prompt.id}
-                  ref={(el) => {
-                    if (el) responseRefs.current.set(prompt.id, el);
-                    else responseRefs.current.delete(prompt.id);
-                  }}
-                  className={cn(
-                    "space-y-2 rounded-lg transition-colors duration-700",
-                    flashedResponseId === prompt.id && "-m-1.5 bg-primary/10 p-1.5 ring-1 ring-primary/40",
-                  )}
-                >
-                  <PromptCard prompt={prompt} />
-                  {isOwnRequest && (
-                    <div className="flex flex-wrap items-center gap-2 px-1">
-                      {isSelected ? (
-                        <>
-                          {isPendingThis ? (
-                            <>
-                              <span className="text-caption text-text-muted">{t("request.confirmUnselect")}</span>
-                              <button
-                                type="button"
-                                onClick={() => setSelectionTarget(null)}
-                                className="text-caption font-medium text-text-muted hover:text-text"
-                              >
-                                {t("common.cancel")}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isSelecting}
-                                onClick={() => confirmSelection(null)}
-                                className="text-caption font-medium text-danger hover:underline"
-                              >
-                                {t("request.unselectReply")}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setSelectionTarget({ id: prompt.id, confirming: true })}
-                              className="text-caption font-medium text-text-muted hover:text-text"
-                            >
-                              {t("request.unselectReply")}
-                            </button>
-                          )}
-                        </>
-                      ) : isPendingThis ? (
-                        <>
-                          <span className="text-caption text-text-muted">{t("request.confirmSelect")}</span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectionTarget(null)}
-                            className="text-caption font-medium text-text-muted hover:text-text"
-                          >
-                            {t("common.cancel")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSelecting}
-                            onClick={() => confirmSelection(prompt.id)}
-                            className="text-caption font-medium text-primary-text hover:underline"
-                          >
-                            {t("request.selectReply")}
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setSelectionTarget({ id: prompt.id, confirming: true })}
-                          className="text-caption font-medium text-primary-text hover:underline"
-                        >
-                          {t("request.selectReply")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <ResponseList
+            request={live}
+            answers={answers}
+            isOwner={isOwnRequest}
+            flashedResponseId={flashedResponseId}
+            registerRef={(promptId, element) => {
+              if (element) responseRefs.current.set(promptId, element);
+              else responseRefs.current.delete(promptId);
+            }}
+            onSelect={confirmSelection}
+          />
         )}
-        {selectionError && <p className="text-small text-danger">{selectionError}</p>}
       </DetailSection>
         </>)}
 

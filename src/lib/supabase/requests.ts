@@ -33,6 +33,7 @@ export interface RequestRow {
   reference_image_height: number | null;
   status: PromptRequestStatus;
   selected_response_prompt_id: string | null;
+  selection_note?: string | null;
   response_count: number;
   like_count: number;
   quote_count?: number | null;
@@ -51,7 +52,7 @@ export interface RequestRow {
 export const REQUEST_SELECT = `
   id, title, description, creative_direction, preferred_tool, tools, content_type, category, subcategory,
   reference_image_url, reference_image_width, reference_image_height,
-  status, selected_response_prompt_id, response_count, like_count, comment_count, quote_count, created_at, deleted_at, is_draft, visibility, community_id, team_file_id,
+  status, selected_response_prompt_id, selection_note, response_count, like_count, comment_count, quote_count, created_at, deleted_at, is_draft, visibility, community_id, team_file_id,
   profiles:author_id ( id, username, display_name, avatar_url, cover_url, bio, website, follower_count, following_count, created_at, interests, is_demo ),
   prompt_request_tags ( tags ( slug, label ) ),
   prompt_request_media ( id, url, width, height, alt, position )
@@ -110,6 +111,7 @@ export function mapRequestRow(row: RequestRow): PromptRequest {
     commentCount: row.comment_count,
     createdAt: row.created_at,
     selectedResponsePromptId: row.selected_response_prompt_id ?? undefined,
+    selectionNote: row.selection_note ?? undefined,
     deletedAt: row.deleted_at,
     isDraft: row.is_draft ?? false,
     visibility: row.visibility ?? "public",
@@ -576,15 +578,20 @@ export async function deleteRealRequest(requestId: string): Promise<void> {
  * that clearing a selection can never accidentally reopen a request the
  * owner deliberately closed.
  */
-export async function selectRealRequestResponse(
-  requestId: string,
-  promptId: string | null,
-): Promise<{ status: PromptRequestStatus; selectedResponsePromptId?: string }> {
-  const { data, error } = await supabase.rpc("select_prompt_request_response", {
+export interface SelectResponseResult {
+  status: PromptRequestStatus;
+  selectedResponsePromptId?: string;
+  selectionNote?: string;
+}
+
+export async function selectRealRequestResponse(requestId: string, promptId: string | null, note?: string | null): Promise<SelectResponseResult> {
+  // `select_request_response` = eski RPC + isteğe bağlı herkese açık not (docs/history/497-*). Durum kuralları aynıdır.
+  const { data, error } = await supabase.rpc("select_request_response", {
     p_request_id: requestId,
     p_response_prompt_id: promptId,
+    p_note: note ?? null,
   });
   if (error || !data) throw new Error(error?.message ?? translateForRuntime("request.responseSelectFailed"));
-  const row = data as { status: PromptRequestStatus; selected_response_prompt_id: string | null };
-  return { status: row.status, selectedResponsePromptId: row.selected_response_prompt_id ?? undefined };
+  const row = data as { status: PromptRequestStatus; selected_response_prompt_id: string | null; selection_note?: string | null };
+  return { status: row.status, selectedResponsePromptId: row.selected_response_prompt_id ?? undefined, selectionNote: row.selection_note ?? undefined };
 }

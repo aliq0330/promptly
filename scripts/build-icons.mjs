@@ -220,6 +220,7 @@ export const ICON_MAP = {
   RotateCcw: "arrow-counter-clockwise",
   Save: "floppy-disk",
   ScrollText: "scroll",
+  Scale: "scales",
   Search: "magnifying-glass",
   SearchX: "magnifying-glass-minus",
   Send: "paper-plane-tilt",
