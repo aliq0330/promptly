@@ -557,7 +557,7 @@ await scenario("22. Ana Sayfa 'benim akışım' eksenindedir: Filtre penceresind
   }
   await sheet.waitFor();
   await sheet.getByRole("button", { name: /Filtreleri Uygula/ }).waitFor();
-  assert.equal(await page.getByText("Skill'ler", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("Beceriler", { exact: true }).count(), 0);
   assert.equal(await page.locator("[data-skill-discover]").count(), 0);
 });
 

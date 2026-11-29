@@ -3,8 +3,8 @@
  * Karşılaştırma kuralları `lib/prompt-compare/*` içindedir; buradaki cümleler yalnız gösterimdir.
  */
 export const promptCompareTranslations = {
-  "cmp.title": { tr: "Prompt Compare", en: "Prompt Compare" },
-  "cmp.nav": { tr: "Prompt Compare", en: "Prompt Compare" },
+  "cmp.title": { tr: "Prompt karşılaştırma", en: "Prompt Compare" },
+  "cmp.nav": { tr: "Prompt karşılaştırma", en: "Prompt Compare" },
   "cmp.subtitle": {
     tr: "İki veya daha fazla promptu yan yana karşılaştır, farklarını gör, AI analizi al ve en iyisini oluştur.",
     en: "Compare two or more prompts side by side, see the differences, get an AI analysis and build the best one.",

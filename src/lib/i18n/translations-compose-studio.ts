@@ -108,7 +108,7 @@ export const composeStudioTranslations = {
   "cs.post.existingSection": { tr: "Ya da var olan içeriğini paylaş", en: "Or share something you already made" },
   "cs.post.search": { tr: "İçeriklerinde ara", en: "Search your content" },
   "cs.post.pick": { tr: "Seç", en: "Select" },
-  "cs.post.seeAll": { tr: "Tümünü gör (Space ve Skill dahil)", en: "See all (incl. Spaces and Skills)" },
+  "cs.post.seeAll": { tr: "Tümünü gör (Space ve beceri dahil)", en: "See all (incl. Spaces and Skills)" },
   "cs.post.empty": { tr: "Paylaşılabilir içerik bulunamadı.", en: "No shareable content found." },
   "cs.post.footnote": {
     tr: "Yalnız yayında ve herkese açık içerik paylaşılabilir; içerik kopyalanmaz, gönderi ona bağlanır.",
@@ -120,7 +120,7 @@ export const composeStudioTranslations = {
   "cs.drafts.title.request": { tr: "İstek taslakları", en: "Request drafts" },
   "cs.drafts.title.workflow": { tr: "Workflow taslakları", en: "Workflow drafts" },
   "cs.drafts.title.preset": { tr: "Ayar paketi taslakları", en: "Preset drafts" },
-  "cs.drafts.title.skill": { tr: "Skill taslakları", en: "Skill drafts" },
+  "cs.drafts.title.skill": { tr: "Beceri taslakları", en: "Skill drafts" },
   "cs.drafts.ready": { tr: "Paylaşmaya hazır", en: "Ready to share" },
   "cs.drafts.missing.title": { tr: "Başlık eksik", en: "Title missing" },
   "cs.drafts.missing.description": { tr: "Açıklama eksik", en: "Description missing" },

@@ -100,7 +100,7 @@ await scenario("0. telefon: görünür başlık + haftanın sayıları; editorya
   await page.goto(`${BASE}/discover`);
   // Telefonda sayfa adı üst çubuktadır, başlık tekrar edilmez (docs/history/463-*): h1 DOM'da durur ama gizlidir.
   const h1 = page.locator("main h1", { hasText: "Keşfet" });
-  await page.getByText("Bu hafta 124 yeni prompt, 18 workflow ve 6 Skill paylaşıldı.").waitFor();
+  await page.getByText("Bu hafta 124 yeni prompt, 18 workflow ve 6 beceri paylaşıldı.").waitFor();
   assert.equal(await page.locator("header[data-app-header] [data-header-title]").innerText(), "Keşfet", "üst çubuk sayfa adını yazar");
   await page.locator("[data-discover-editorial]").waitFor();
   assert.equal(await page.locator("[data-discover-editorial-loading]").count(), 0, "iskelet gitti");
