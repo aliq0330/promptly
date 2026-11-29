@@ -36,7 +36,7 @@ import { EmbeddedCommunitiesBrowse } from "@/features/communities/all-communitie
 import { TagsSection } from "@/features/tags/tags-section";
 import { ToolsSection } from "@/features/tools/tools-section";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { SkillDiscoverSection } from "@/features/skills/skill-discover-section";
+import { SkillDiscoverSection, SkillFilterSections, useSkillDiscoverFilters } from "@/features/skills/skill-discover-section";
 import { GraduationCap } from "@/components/icons/graduation-cap";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -105,8 +105,11 @@ const isEntity = (section: Section): section is EntitySection =>
 const hasPostFilters = (section: FeedSection) => section !== "quotes";
 
 /** The kind of result the typed search looks for in each section (the sections "Tümü", Spaces and Alıntılar search the whole site, as before). */
-function searchScope(section: Section, label: string): SearchScope | undefined {
+function searchScope(section: Section, label: string, onSkillQuery: (query: string) => void): SearchScope | undefined {
   switch (section) {
+    // Skill'ler: the box above is the ONLY search box; the Skill list below reads its text (docs/history/498-*).
+    case "skills":
+      return { kind: "inline", label, onQueryChange: onSkillQuery };
     case "prompts":
       return { kind: "content", content: "prompt", label };
     case "requests":
@@ -148,6 +151,10 @@ export function DiscoverFeed() {
   const [taxonomy, setTaxonomy] = useState<TaxonomyFilterValue>(EMPTY_TAXONOMY_FILTER);
   const [openOnly, setOpenOnly] = useState(false);
   const [tool, setTool] = useState<string | null>(null);
+  // Skill'ler (docs/history/498-*): its filters live here so the Filtre button sits in the section menu's row like every other section, and the page's
+  // search box (not a second one inside the list) feeds the query.
+  const skillFilters = useSkillDiscoverFilters();
+  const [skillQuery, setSkillQuery] = useState("");
   // Home is the viewer's own feed; Keşfet opens on what the community recommends, so the two never show the same thing.
   const [sort, setSort] = useState<ContentSortKey>("recommended");
 
@@ -221,12 +228,15 @@ export function DiscoverFeed() {
           onChange={setSection}
           ariaLabel={t("discover.sectionsAriaLabel")}
           // The entity sections (Spaces, tools, tags, creators, communities) are lists to browse / follow from, not filterable feeds: only the menu.
-          hideControls={entity}
+          hideControls={entity && section !== "skills"}
           // Alıntının türü/kategorisi yok: süzgeçler Alıntılar bölümünde çizilmez (sunucu da süzgeçli sorguda döndürmez).
-          sort={effectiveSort}
-          onSortChange={setSort}
+          sort={section === "skills" ? undefined : effectiveSort}
+          onSortChange={section === "skills" ? undefined : setSort}
           sortKeys={sortKeys}
           sheetSections={
+            section === "skills" ? (
+              <SkillFilterSections filters={skillFilters} />
+            ) : (
             <>
               {postFilters && <TaxonomySheetSections value={taxonomy} onChange={setTaxonomy} />}
               {postFilters && (
@@ -249,13 +259,14 @@ export function DiscoverFeed() {
                 </SheetSection>
               )}
             </>
+            )
           }
-          activeCount={activeCount}
-          onClear={clearFilters}
+          activeCount={section === "skills" ? skillFilters.activeCount : activeCount}
+          onClear={section === "skills" ? skillFilters.clear : clearFilters}
         />
 
         {section === "skills" ? (
-          <SkillDiscoverSection />
+          <SkillDiscoverSection query={skillQuery} filters={skillFilters} />
         ) : section === "tools" ? (
           <ToolsSection />
         ) : section === "tags" ? (
@@ -302,5 +313,5 @@ export function DiscoverFeed() {
   );
 
   const label = t(SECTIONS.find((s) => s.key === section)?.labelKey ?? "common.all");
-  return <SearchView idle={idleContent} scope={searchScope(section, label)} />;
+  return <SearchView idle={idleContent} scope={searchScope(section, label, setSkillQuery)} />;
 }

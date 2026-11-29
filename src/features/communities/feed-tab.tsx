@@ -21,6 +21,7 @@ import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { useAsyncAction } from "@/features/groups/use-async-action";
 import { DropdownMenu, MenuItem } from "@/components/ui/dropdown-menu";
+import { ExtrasMenu } from "@/features/prompts/extras-menu";
 import { ReportModal } from "@/features/moderation/report-modal";
 import { communityPostReportTarget } from "./post-report";
 import { ShareToCommunityModal } from "./share-to-community-modal";
@@ -428,20 +429,14 @@ function PostItem({
   }
 
   // Başvuru / eski (legacy) gönderi: normal kart ailesinde başvuru kartı; karta tıklamak başvurunun kendi sayfasını açar.
-  const hasMenu = mine || canPin || canModerate || Boolean(role);
-  const menu = hasMenu ? (
-    <DropdownMenu label={t("communities.feed.postMenu")}>
-      {(close) => (
-        <>
-          {mine && <MenuItem icon={<Pencil size={16} />} label={t("communities.feed.editNote")} onClick={() => { close(); onAction({ kind: "edit", post }); }} />}
-          {canPin && <MenuItem icon={post.pinnedAt ? <PinOff size={16} /> : <Pin size={16} />} label={post.pinnedAt ? t("communities.feed.unpin") : t("communities.feed.pin")} onClick={() => { close(); onPin(post); }} />}
-          {role && !mine && <MenuItem icon={<Flag size={16} />} label={t("communities.report.menu")} onClick={() => { close(); onAction({ kind: "report", post }); }} />}
-          {canModerate && !mine && <MenuItem icon={<ShieldAlert size={16} />} label={t("communities.feed.removeAsStaff")} danger onClick={() => { close(); onAction({ kind: "moderate", post }); }} />}
-          {mine && <MenuItem icon={<TrashIcon size={16} />} label={t("communities.feed.deleteMine")} danger onClick={() => { close(); onAction({ kind: "delete", post }); }} />}
-        </>
-      )}
-    </DropdownMenu>
-  ) : null;
+  // Normal gönderilerin menüsüyle AYNI kabuk (`ExtrasMenu` → `ActionMenu`, docs/history/498-*): yatay üç nokta, telefonda alttan açılan kart.
+  const appExtras: PostMenuExtra[] = [];
+  if (mine) appExtras.push({ key: "edit-note", label: t("communities.feed.editNote"), icon: <Pencil size={16} />, group: "content", order: 20, onSelect: () => onAction({ kind: "edit", post }) });
+  if (canPin) appExtras.push({ key: "pin", label: post.pinnedAt ? t("communities.feed.unpin") : t("communities.feed.pin"), icon: post.pinnedAt ? <PinOff size={16} /> : <Pin size={16} />, group: "content", order: 40, onSelect: () => onPin(post) });
+  if (role && !mine) appExtras.push({ key: "report", label: t("communities.report.menu"), icon: <Flag size={16} />, tone: "danger", group: "safety", order: 40, onSelect: () => onAction({ kind: "report", post }) });
+  if (canModerate && !mine) appExtras.push({ key: "moderate", label: t("communities.feed.removeAsStaff"), icon: <ShieldAlert size={16} />, danger: true, group: "safety", order: 55, onSelect: () => onAction({ kind: "moderate", post }) });
+  if (mine) appExtras.push({ key: "delete", label: t("communities.feed.deleteMine"), icon: <TrashIcon size={16} />, danger: true, group: "safety", order: 60, onSelect: () => onAction({ kind: "delete", post }) });
+  const menu = appExtras.length > 0 ? <ExtrasMenu items={appExtras} label={t("communities.feed.postMenu")} dataAttrs={{ "data-community-post-menu": post.id }} /> : null;
   return (
     <li data-community-post={post.id} data-post-kind={post.kind} className={CONTENT_GRID_ITEM_CLASS}>
       <ApplicationCard post={post} mode={mode} onToast={onToast} menu={menu} />
