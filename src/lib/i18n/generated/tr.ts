@@ -7784,6 +7784,7 @@ const dictionary: Record<string, string> = {
   "stories.tray.label": "Hikâyeler",
   "stories.tray.communityLabel": "Topluluk hikâyeleri",
   "stories.tray.yours": "Hikâyen",
+  "stories.tray.shareTitle": "Hikâyeni paylaş",
   "stories.tray.add": "Hikâye ekle",
   "stories.tray.addFirst": "İlk hikâyeni paylaş",
   "stories.tray.openOwn": "Hikâyeni aç",

@@ -581,6 +581,36 @@ await scenario("21. Spaces: bağlantılı içerik ⋮ → Space'e ekle; pencere 
   assert.equal(await shown(page), "Bağlantılı", "pencere açıkken hikâye ilerlemedi");
 });
 
+// 22 — Boş durum (docs/history/498-*): takip edilenlerin hikâyesi yokken şerit tek satır; halka + başlık + açıklama, ayrı cümle satırı yok; segment sekmeler
+await scenario("22. Boş şerit tek satır: halka + 'Hikâyeni paylaş' + açıklama; sekmeler tam genişlik segment + kare Filtre", async ({ page }) => {
+  await page.goto(`${BASE}/`);
+  const row = page.locator("[data-story-tray] [data-story-empty-row]");
+  await row.waitFor();
+  assert.equal((await row.getByText("Hikâyeni paylaş", { exact: true }).count()), 1, "başlık");
+  assert.equal((await row.getByText("Takip ettiklerinin ve topluluklarının hikâyeleri burada görünür.").count()), 1, "açıklama aynı satırda");
+  assert.equal(await row.getByRole("link", { name: "Hikâye ekle" }).getAttribute("href"), "/promptly/stories/create/");
+  const tabs = page.getByRole("tablist", { name: "Akış görünümü" });
+  const box = await tabs.boundingBox();
+  const filter = await page.getByRole("button", { name: /^Filtre/ }).last().boundingBox();
+  assert.ok(box.width > 200, `segment geniş (${box.width})`);
+  assert.ok(Math.abs(filter.width - 40) < 1 && Math.abs(filter.height - 40) < 1, "Filtre düğmesi 40x40");
+  assert.ok(Math.abs(box.y + box.height / 2 - (filter.y + filter.height / 2)) < 2, "segment ve Filtre aynı hizada");
+  await page.screenshot({ path: process.env.SHOT ?? "/tmp/home-top.png", clip: { x: 0, y: 0, width: 1280, height: 420 } });
+});
+
+// 22b — Telefon: aynı satır 390 px'te taşmaz; segment + Filtre tek satır
+await scenario("22b. Telefonda boş şerit + segment: yatay taşma yok, Filtre sağda", async ({ page }) => {
+  await page.goto(`${BASE}/`);
+  await page.locator("[data-story-tray] [data-story-empty-row]").waitFor();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, `yatay taşma yok (${overflow})`);
+  const tabs = await page.getByRole("tablist", { name: "Akış görünümü" }).boundingBox();
+  const filter = await page.getByRole("button", { name: /^Filtre/ }).last().boundingBox();
+  assert.ok(filter.x > tabs.x + tabs.width - 2, "Filtre segmentin sağında");
+  assert.ok(Math.abs(tabs.y - filter.y) < 3, "aynı satırda");
+  await page.screenshot({ path: process.env.SHOT_M ?? "/tmp/home-top-mobile.png", clip: { x: 0, y: 0, width: 390, height: 420 } });
+}, { viewport: { width: 390, height: 844 }, theme: "dark" });
+
 await browser.close();
 server.close();
 for (const [s, n] of results) console.log(`${s === "PASS" ? "✓" : "✗"} ${n}`);

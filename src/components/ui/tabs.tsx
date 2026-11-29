@@ -43,6 +43,7 @@ export function Tabs<K extends string>({
   ariaLabel,
   variant = "underline",
   className,
+  fill,
 }: {
   items: TabItem<K>[];
   active: K;
@@ -50,6 +51,8 @@ export function Tabs<K extends string>({
   ariaLabel: string;
   variant?: "underline" | "segmented" | "pill" | "hub";
   className?: string;
+  /** `segmented` only: the control takes the full width of its slot and the segments share it equally (Ana Sayfa, docs/history/498-*); the chosen segment is `primary-soft` + `text-primary-text` (the design system's selected state). */
+  fill?: boolean;
 }) {
   const listRef = useRef<HTMLElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
@@ -106,7 +109,7 @@ export function Tabs<K extends string>({
             ? "border-b border-border-soft"
             : variant === "pill"
             ? "gap-2 py-0.5"
-            : "w-fit max-w-full gap-0.5 rounded-sm card-soft p-0.5",
+            : cn("max-w-full gap-0.5 rounded-sm card-soft p-0.5", fill ? "w-full" : "w-fit"),
       )}
     >
       {indicator && variant !== "pill" && (
@@ -119,7 +122,9 @@ export function Tabs<K extends string>({
               ? "bottom-0 left-0 h-0.5 rounded-full bg-primary"
               : variant === "hub"
                 ? "bottom-0 left-0 h-0.5 rounded-full bg-text"
-              : "bottom-0.5 left-0 top-0.5 rounded-sm bg-surface shadow-sm ring-1 ring-border-soft",
+              : fill
+                ? "bottom-0.5 left-0 top-0.5 rounded-sm bg-primary-soft"
+                : "bottom-0.5 left-0 top-0.5 rounded-sm bg-surface shadow-sm ring-1 ring-border-soft",
           )}
           style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }}
         />
@@ -148,8 +153,11 @@ export function Tabs<K extends string>({
                     )
                   : cn(
                     "h-9 rounded-sm px-3",
+                    fill && "flex-1 justify-center",
                     selected
-                      ? cn("text-text", !indicator && "bg-surface shadow-sm ring-1 ring-border-soft")
+                      ? fill
+                        ? cn("text-primary-text", !indicator && "bg-primary-soft")
+                        : cn("text-text", !indicator && "bg-surface shadow-sm ring-1 ring-border-soft")
                       : "text-text-muted hover:text-text",
                   ),
         );

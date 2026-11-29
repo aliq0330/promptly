@@ -231,7 +231,7 @@ export function FeedTabs({ layout = "grid" }: { layout?: "grid" | "home" } = {})
           active={active}
           onChange={setActive}
           ariaLabel={t("feed.viewAriaLabel")}
-          variant="tabs"
+          variant="segment"
           sheetSections={sheetSections}
           activeCount={activeCount}
           onClear={clearFilters}

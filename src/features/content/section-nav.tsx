@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { ScrollRow } from "@/components/ui/scroll-row";
+import { Tabs } from "@/components/ui/tabs";
+import { iconButtonClassName } from "@/components/ui/icon-button";
 import { ListFilterSheet } from "@/features/content/list-toolbar";
 import { SortSelect, SORT_KEYS, type ContentSortKey } from "@/features/content/sort-select";
 import { CONTROL_ICON_BUTTON, SectionMenu } from "@/features/content/section-menu";
@@ -40,7 +42,8 @@ function CountBadge({ count }: { count: number }) {
  * Home's and Keşfet's section switcher (docs/history/207-*, the "Bölüm balonları" design): big rounded-square tiles
  * (icon + name, the chosen one dark) with the list controls — sort, Filtre — in one calm row under
  * them. `variant="tabs"` (docs/history/227-*, used by Home and Keşfet) swaps the tiles for ONE row of underlined text tabs
- * so the first post starts higher. Nothing is pinned while scrolling (docs/history/338-*: the folded 52px bar that used to hang under the header was removed) —
+ * so the first post starts higher. `variant="segment"` (docs/history/498-*, Ana Sayfa) is a full-width segmented control with a boxed Filtre button beside it
+ * (no top/bottom rules, no strip). Nothing is pinned while scrolling (docs/history/338-*: the folded 52px bar that used to hang under the header was removed) —
  * the switcher scrolls away with the page.
  */
 export function SectionNav<K extends string>({
@@ -71,7 +74,7 @@ export function SectionNav<K extends string>({
   /** Few tiles / tabs (Home): spread across a phone's width instead of scrolling. */
   spread?: boolean;
   /** "tiles" = the rounded-square balloons (Topluluklar, Spaces, topic pages); "tabs" = one row of underlined text tabs (Home, Keşfet). */
-  variant?: "tiles" | "tabs" | "menu";
+  variant?: "tiles" | "tabs" | "menu" | "segment";
   /** `variant="menu"` (Keşfet, docs/history/233-*): ONE "Tümü ▾" menu instead of the tabs; the sheet's title on phones. */
   menuTitle?: string;
   /** Only the tiles (Keşfet's Yaratıcılar section is not a filterable feed): no sort / Filtre / view controls. */
@@ -125,6 +128,25 @@ export function SectionNav<K extends string>({
     </button>
   );
 
+  // Segment düzeni (docs/history/498-*): sekmelerle aynı 40 px yükseklikte, kenarlıklı kare Filtre düğmesi.
+  const segmentFilterButton = (
+    <button
+      type="button"
+      onClick={() => setSheetOpen(true)}
+      aria-haspopup="dialog"
+      aria-label={filterLabel}
+      title={t("toolbar.filter")}
+      className={cn(iconButtonClassName(totalActive > 0, "relative shrink-0 border border-border-soft"), totalActive === 0 && "bg-surface-soft")}
+    >
+      <Filter size={20} aria-hidden />
+      {totalActive > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption font-semibold tabular-nums text-primary-foreground">
+          {totalActive}
+        </span>
+      )}
+    </button>
+  );
+
   return (
     <>
       <div className="space-y-3">
@@ -139,6 +161,19 @@ export function SectionNav<K extends string>({
             />
             <span className="flex-1" />
             {!hideControls && menuFilterButton}
+          </div>
+        ) : variant === "segment" ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <Tabs
+              items={items.map((item) => ({ key: item.key, label: item.label, count: item.count }))}
+              active={active}
+              onChange={onChange}
+              ariaLabel={ariaLabel}
+              variant="segmented"
+              fill
+              className="min-w-0 flex-1"
+            />
+            {!hideControls && segmentFilterButton}
           </div>
         ) : variant === "tabs" ? (
           // Sade düzen (docs/history/237-*): sekmeler solda, Filtre simgesi AYNI satırın sağında.
@@ -166,7 +201,7 @@ export function SectionNav<K extends string>({
           </div>
         )}
 
-        {!hideControls && variant !== "menu" && variant !== "tabs" && (
+        {!hideControls && variant !== "menu" && variant !== "tabs" && variant !== "segment" && (
           <div className="flex min-w-0 items-center gap-2">
             {sort && onSortChange && (
               <div className={cn("order-1 flex min-w-0 md:order-2 md:shrink-0", !chips && "flex-1 md:flex-none", chips && !chipsOnMobile && "max-md:flex-1")}>
