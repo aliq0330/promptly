@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ComponentType } from "react";
 import { CreateMenuSheet } from "@/features/prompts/create-choice";
-import { BellIcon, CompassIcon, FocusIcon, HomeIcon, PlusIcon, type MotionIconProps } from "@/components/ui/motion-icons";
+import { BellIcon, CompassIcon, FocusIcon, HomeIcon, MessagesIcon, PlusIcon, type MotionIconProps } from "@/components/ui/motion-icons";
 import { CountBadge } from "@/components/ui/badge";
 import { FullLoadLink } from "@/components/ui/full-load-link";
 import { cn } from "@/lib/utils";
@@ -18,10 +18,11 @@ import { hasUnreadInInbox } from "@/lib/conversation-lists";
 import { showsCreateHub } from "@/lib/phone-chrome";
 import { useTranslation } from "@/lib/i18n/language-provider";
 
-/** Her sekmenin kendi hareketli ikonu (docs/history/335-*): sekme AKTİF olunca bir kez oynar; sayfa açılışında oynamaz. Listede olmayan (Mesajlar) kalıp sitenin ikon setinden (`@/components/icons`) gelir. */
+/** Her sekmenin kendi hareketli ikonu (docs/history/335-*): sekme AKTİF olunca bir kez oynar; sayfa açılışında oynamaz. Listede olmayan bir hedef sitenin ikon setinden (`@/components/icons`) gelir. */
 const MOTION_ICONS: Record<string, ComponentType<MotionIconProps>> = {
   "/": HomeIcon,
   [FOCUS_HREF]: FocusIcon,
+  [MESSAGES_HREF]: MessagesIcon,
   [NOTIFICATIONS_HREF]: BellIcon,
   "/discover": CompassIcon,
 };

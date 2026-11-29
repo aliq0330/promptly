@@ -72,6 +72,18 @@ await scenario("2. alt menü: Keşfet'e geçince çizgi kayar ve yalnız pusula 
   assert.equal(await nav(page).locator(".mi-compass.mi-play").count(), 1);
 });
 
+await scenario("2b. alt menü: Mesajlar hareketli ikondur, yalnız sekme aktif olunca oynar", async ({ page }) => {
+  await page.goto(`${BASE}/`);
+  await nav(page).waitFor();
+  assert.equal(await nav(page).locator("svg.mi-messages").count(), 1, "messages slot uses the motion icon");
+  assert.equal(await nav(page).locator(".mi-messages.mi-play").count(), 0, "does not play on first paint");
+  await nav(page).getByRole("link", { name: "Mesajlar" }).click();
+  await page.waitForURL(/\/messages/);
+  await page.waitForFunction(() => document.querySelector("nav[data-app-nav] .mi-messages.mi-play"));
+  const names = await nav(page).locator(".mi-messages .mi-ma, .mi-messages .mi-mb").evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  assert.deepEqual(names, ["mi-mb", "mi-ma"], "both bubbles animate");
+});
+
 await scenario("3. mavi '+' hub'ı: menüyü açınca ✕ olur, kapatınca geri döner", async ({ page }) => {
   await page.goto(`${BASE}/`);
   await nav(page).waitFor();

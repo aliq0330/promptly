@@ -251,6 +251,24 @@ export function CommunityIcon(props: MotionIconProps) {
   );
 }
 
+/** Mesajlar: iki konuşma balonu (Phosphor `chats` ile aynı yerleşim) karşılıklı yerine sıçrar — ön balon önce, arkadaki gecikmeyle. */
+export function MessagesIcon(props: MotionIconProps) {
+  return (
+    <Svg {...props} kind="messages" line>
+      <g className="mi-mb">
+        <Ph line>
+          <path d="M88 140V184a8,8,0,0,0,8,8H192L224,218V96a8,8,0,0,0-8-8H188" />
+        </Ph>
+      </g>
+      <g className="mi-ma">
+        <Ph line>
+          <path d="M32,168V48a8,8,0,0,1,8-8H168a8,8,0,0,1,8,8V128a8,8,0,0,1-8,8H72Z" />
+        </Ph>
+      </g>
+    </Svg>
+  );
+}
+
 /** Odak: kart yukarı kayar, üst ve alt çizgiler yerine oturur. */
 export function FocusIcon(props: MotionIconProps) {
   // Odak = yatay kaydırmalı akış: ortada uzun kart, yanlarda komşu kartlar (Phosphor çizgi diliyle çizildi).
