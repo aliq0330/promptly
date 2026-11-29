@@ -97,10 +97,11 @@ import { ChannelSettingsSx } from "@/features/teams/notify-sx";
 import { GuestBanner } from "@/features/teams/guest-banner";
 import { Users } from "@/components/icons/users";
 import { RoomSidePanel } from "./rooms/room-side-panel";
+import { TeamChannelSidePanel } from "@/features/teams/team-channel-side-panel";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { memberCountText } from "@/lib/group-labels";
 import { communityHref } from "@/lib/communities";
-import { teamLink } from "@/lib/teams";
+import { teamLink, teamRoleCan } from "@/lib/teams";
 import { channelBackHref, communityHubHref, teamHubHref } from "@/lib/team-chat";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { translateForRuntime } from "@/lib/i18n/runtime";
@@ -1481,30 +1482,19 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
             </span>
           </button>
         )}
-        {group && activeRoom && (
+        {group && (activeRoom || teamChannel) && (
+          // Topluluk odası ve ekip kanalı AYNI sağ paneli açıp kapatır (docs/history/493-*); sayı topluluğun/ekibin üye sayısıdır.
           <button
             type="button"
             onClick={() => setRoomPanel((current) => (current === "closed" || (current === "auto" && !window.matchMedia("(min-width: 1536px)").matches) ? "open" : "closed"))}
-            aria-label={t("rooms.panel.toggle")}
-            title={t("rooms.panel.toggle")}
+            aria-label={t(teamChannel ? "tm.sidePanel.toggle" : "rooms.panel.toggle")}
+            title={t(teamChannel ? "tm.sidePanel.toggle" : "rooms.panel.toggle")}
             aria-pressed={roomPanel === "open" || roomPanel === "auto"}
             data-room-panel-toggle
+            data-team-members-toggle={teamChannel ? "" : undefined}
             className="hidden h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-soft px-3 text-small font-semibold text-text-secondary transition-colors hover:bg-border-soft hover:text-text lg:flex"
           >
-            <Users size={16} aria-hidden /> {group.memberCount.toLocaleString()}
-          </button>
-        )}
-        {teamChannel && (
-          // Topluluktaki üye sayısı düğmesinin ekip karşılığı: ekibin üye sayısını gösterir, Ekip bilgisini (üyeler satırı orada) açar (docs/history/490-*).
-          <button
-            type="button"
-            onClick={() => setTeamInfoOpen(true)}
-            aria-label={t("tm.info.title")}
-            title={t("tm.info.title")}
-            data-team-members-toggle
-            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-soft px-3 text-small font-semibold text-text-secondary transition-colors hover:bg-border-soft hover:text-text lg:flex"
-          >
-            <Users size={16} aria-hidden /> {(teamSummary?.memberCount ?? group?.memberCount ?? 0).toLocaleString()}
+            <Users size={16} aria-hidden /> {(teamChannel ? (teamSummary?.memberCount ?? group.memberCount) : group.memberCount).toLocaleString()}
           </button>
         )}
         {renderCallButtons("flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-transparent text-text-muted transition-colors hover:bg-surface-soft hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}
@@ -2092,6 +2082,18 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
         <RoomFormModal communityId={id} rooms={roomsState.rooms} onClose={() => setRoomFormOpen(false)} onSaved={(roomId) => roomId && setRoomId(roomId)} />
       )}
     </div>
+    {!isDock && group && teamChannel && (
+      <TeamChannelSidePanel
+        team={teamChannel}
+        pinned={pinned.items}
+        onlineMembers={channelPresence.onlineMembers}
+        canManage={currentTeamChannel?.projectId ? currentProjectRole === "lead" : teamRoleCan(teamSummary?.myRole, "manage_channels")}
+        senderLabel={senderLabel}
+        onJump={(message) => void jumpWithFeedback(message.id)}
+        onOpenSettings={() => setChannelSettingsOpen(true)}
+        className={panelClass}
+      />
+    )}
     {!isDock && group && activeRoom && (
       <RoomSidePanel
         group={group}
