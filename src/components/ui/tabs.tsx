@@ -51,7 +51,7 @@ export function Tabs<K extends string>({
   ariaLabel: string;
   variant?: "underline" | "segmented" | "pill" | "hub";
   className?: string;
-  /** `segmented` only: the control takes the full width of its slot and the segments share it equally (Ana Sayfa, docs/history/498-*); the chosen segment is `primary-soft` + `text-primary-text` (the design system's selected state). */
+  /** `segmented` only: the control takes the full width of its slot and the segments share it equally (Ana Sayfa, docs/history/499-*); the chosen segment is `primary-soft` + `text-primary-text` (the design system's selected state). */
   fill?: boolean;
 }) {
   const listRef = useRef<HTMLElement>(null);

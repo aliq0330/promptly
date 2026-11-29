@@ -1,4 +1,4 @@
-# 498 — Ana Sayfa üst alanı: tek satır hikâye + segment sekmeler
+# 499 — Ana Sayfa üst alanı: tek satır hikâye + segment sekmeler
 
 Kullanıcı Ana Sayfa'nın hikâye boş durumunu ve sekme satırını beğenmedi (cümle halkanın altında tek başına bir satır, iki yatay çizgi,
 boşluk). Tuvalde beş seçenek çizildi (mevcut, A–D, E); **E** seçildi: hikâye kısmı A, sekme kısmı D.

@@ -42,7 +42,7 @@ function CountBadge({ count }: { count: number }) {
  * Home's and Keşfet's section switcher (docs/history/207-*, the "Bölüm balonları" design): big rounded-square tiles
  * (icon + name, the chosen one dark) with the list controls — sort, Filtre — in one calm row under
  * them. `variant="tabs"` (docs/history/227-*, used by Home and Keşfet) swaps the tiles for ONE row of underlined text tabs
- * so the first post starts higher. `variant="segment"` (docs/history/498-*, Ana Sayfa) is a full-width segmented control with a boxed Filtre button beside it
+ * so the first post starts higher. `variant="segment"` (docs/history/499-*, Ana Sayfa) is a full-width segmented control with a boxed Filtre button beside it
  * (no top/bottom rules, no strip). Nothing is pinned while scrolling (docs/history/338-*: the folded 52px bar that used to hang under the header was removed) —
  * the switcher scrolls away with the page.
  */
@@ -128,7 +128,7 @@ export function SectionNav<K extends string>({
     </button>
   );
 
-  // Segment düzeni (docs/history/498-*): sekmelerle aynı 40 px yükseklikte, kenarlıklı kare Filtre düğmesi.
+  // Segment düzeni (docs/history/499-*): sekmelerle aynı 40 px yükseklikte, kenarlıklı kare Filtre düğmesi.
   const segmentFilterButton = (
     <button
       type="button"

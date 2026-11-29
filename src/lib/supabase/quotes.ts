@@ -61,6 +61,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   blocked: "quotes.error.blocked",
   already_quoted: "quotes.error.alreadyQuoted",
   quote_rate_limit: "quotes.error.rateLimit",
+  quote_not_found: "quotes.error.notYours",
 };
 
 export function toQuoteError(error: { message?: string } | null): Error {
@@ -139,6 +140,14 @@ export async function createQuote(type: QuoteContentType, contentId: string, not
   const { data, error } = await supabase.rpc("create_quote", { p_content_type: type, p_content_id: contentId, p_note: note.trim() || null });
   if (error) throw toQuoteError(error);
   return String(data);
+}
+
+/** Kendi alıntının notunu değiştirir (tek yazma yolu `update_quote_note`); boş not = notu kaldır. Yeni notu döner (kırpılmış, boşsa `null`). */
+export async function updateQuoteNote(id: string, note: string): Promise<string | null> {
+  const next = note.trim() || null;
+  const { error } = await supabase.rpc("update_quote_note", { p_id: id, p_note: next });
+  if (error) throw toQuoteError(error);
+  return next;
 }
 
 /** Kendi alıntını siler; "0 satır etkilendi" sessiz başarı sayılmaz. */

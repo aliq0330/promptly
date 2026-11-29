@@ -581,7 +581,7 @@ await scenario("21. Spaces: bağlantılı içerik ⋮ → Space'e ekle; pencere 
   assert.equal(await shown(page), "Bağlantılı", "pencere açıkken hikâye ilerlemedi");
 });
 
-// 22 — Boş durum (docs/history/498-*): takip edilenlerin hikâyesi yokken şerit tek satır; halka + başlık + açıklama, ayrı cümle satırı yok; segment sekmeler
+// 22 — Boş durum (docs/history/499-*): takip edilenlerin hikâyesi yokken şerit tek satır; halka + başlık + açıklama, ayrı cümle satırı yok; segment sekmeler
 await scenario("22. Boş şerit tek satır: halka + 'Hikâyeni paylaş' + açıklama; sekmeler tam genişlik segment + kare Filtre", async ({ page }) => {
   await page.goto(`${BASE}/`);
   const row = page.locator("[data-story-tray] [data-story-empty-row]");

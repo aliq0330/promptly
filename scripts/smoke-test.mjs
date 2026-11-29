@@ -48,6 +48,7 @@ const CHECKS = [
   { name: "rpc comment_history ziyaretçiye açık (yorum düzenleme geçmişi, docs/history/452-*)", rpc: "comment_history", body: { p_comment_id: "00000000-0000-4000-8000-000000000000" } },
   { name: "rpc set_comment_subscription ziyaretçiye KAPALI olmalı (yorum takibi, docs/history/452-*)", rpc: "set_comment_subscription", body: { p_kind: "prompt", p_target: "00000000-0000-4000-8000-000000000000", p_comment: null, p_on: true }, mustBeDenied: true },
   { name: "rpc my_comment_subscriptions ziyaretçiye KAPALI olmalı (yorum takibi listesi, docs/history/452-*)", rpc: "my_comment_subscriptions", body: {}, mustBeDenied: true },
+  { name: "rpc update_quote_note ziyaretçiye KAPALI olmalı (alıntı notunu düzenleme, docs/history/498-*)", rpc: "update_quote_note", body: { p_id: "00000000-0000-4000-8000-000000000000", p_note: null }, mustBeDenied: true },
   { name: "rpc get_my_call_settings ziyaretçiye KAPALI olmalı (arama ayarları, docs/history/450-*)", rpc: "get_my_call_settings", body: {}, mustBeDenied: true },
   { name: "rpc set_my_call_settings ziyaretçiye KAPALI olmalı (arama ayarları, docs/history/450-*)", rpc: "set_my_call_settings", body: { p_privacy: "everyone", p_notify_missed: true }, mustBeDenied: true },
   { name: "call_settings ziyaretçiye KAPALI olmalı (docs/history/450-*)", get: () => `call_settings?select=${encodeURIComponent("user_id,privacy")}&limit=1`, mustBeDenied: true },

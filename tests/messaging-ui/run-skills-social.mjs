@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { serve } from "./server.mjs";
 import { createDb, installMock, U } from "./mock.mjs";
+import { searchFor } from "./search-helpers.mjs";
 
 const BASE = "http://localhost:4190/promptly";
 const server = await serve(4190);
@@ -391,7 +392,10 @@ await scenario("13. Keşfet → Skill'ler: kartlar sunucudan gelir; uzmanlık al
   const root = page.locator("[data-skill-discover]");
   await root.waitFor();
   await root.getByText("Skill 1").first().waitFor();
-  const filterOpen = async () => root.locator("[data-skill-filter]").click();
+  // docs/history/498-*: Filtre düğmesi bölüm menüsünün satırındadır (öteki bölümlerle aynı); Skill listesinin kendi arama kutusu/Filtre düğmesi yoktur.
+  const filterOpen = async () => page.locator("[data-discover-all]").getByRole("button", { name: /^Filtre/ }).click();
+  assert.equal(await page.locator("[data-skill-search], [data-skill-filter]").count(), 0, "Skill listesinde ikinci arama/Filtre yok");
+  assert.equal(await page.getByRole("search").count(), 1, "sayfada TEK arama kutusu");
   const filterApply = async () => page.getByRole("button", { name: /Uygula/ }).click();
   await filterOpen();
   await page.locator("[data-skill-category='design']").click();
@@ -404,7 +408,7 @@ await scenario("13. Keşfet → Skill'ler: kartlar sunucudan gelir; uzmanlık al
   await filterOpen();
   await page.locator("[data-skill-category='all']").click();
   await filterApply();
-  await root.locator("[data-skill-search]").fill("logo");
+  await searchFor(page, "logo");
   await root.locator("[data-skill-match='title']").first().waitFor();
   assert.equal(state.feedCalls.at(-1).p_query, "logo");
   await filterOpen();

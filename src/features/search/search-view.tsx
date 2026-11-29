@@ -77,8 +77,13 @@ const isSearchTab = (value: string | null): value is SearchTab => SEARCH_TABS.so
  * tags or AI tools. Unscoped (`undefined`) is the whole-site search (Tümü), exactly as before. A scoped search shows no tab row.
  * `label` is the section's name, for the box's placeholder ("Promptlar içinde ara").
  */
-export type SearchScope = { kind: "content"; content: ContentKind; label: string } | { kind: "people" | "communities" | "tags" | "tools"; label: string };
-const scopeTab = (scope: SearchScope): SearchTab => (scope.kind === "content" ? "posts" : scope.kind);
+export type SearchScope =
+  | { kind: "content"; content: ContentKind; label: string }
+  | { kind: "people" | "communities" | "tags" | "tools"; label: string }
+  // docs/history/498-*: the section draws its OWN results (Keşfet → Skill'ler: server list with filters + match labels). The box only reports the typed
+  // text through `onQueryChange` (pass a stable function) and never swaps `idle` for results — so the section has no second search box of its own.
+  | { kind: "inline"; label: string; onQueryChange: (query: string) => void };
+const scopeTab = (scope: SearchScope): SearchTab => (scope.kind === "content" ? "posts" : scope.kind === "inline" ? "all" : scope.kind);
 /** How many people / communities "Tümü" previews before its "Tümünü gör". */
 const ALL_TAB_PREVIEW = 4;
 
@@ -118,7 +123,13 @@ export function SearchView({ idle, scope }: { idle?: ReactNode; scope?: SearchSc
   const searchedWith = useRef<{ query: string; filters: ContentSearchFilters } | null>(null);
   const normalized = text.trim();
   const hasTokens = tokens.length > 0;
-  const active = hasTokens || Boolean(normalized);
+  const inline = scope?.kind === "inline";
+  const inlineQuery = scope?.kind === "inline" ? scope.onQueryChange : null;
+  // An inline scope never searches here: the section below the box reads the text and draws its own list.
+  const active = !inline && (hasTokens || Boolean(normalized));
+  useEffect(() => {
+    inlineQuery?.(normalized);
+  }, [inlineQuery, normalized]);
 
   const { filters: tokenFilters, kinds: tokenKinds } = useMemo(() => tokensToQuery(tokens), [tokens]);
   // A scope decides the kinds itself (a people / communities / tags / tools scope searches no posts at all).
@@ -296,7 +307,7 @@ export function SearchView({ idle, scope }: { idle?: ReactNode; scope?: SearchSc
   const noPosts = prompts.length === 0 && workflows.length === 0 && presets.length === 0 && requests.length === 0 && quoteTotal === 0;
   const nothingFound = noPosts && (!textOnly || (users.length === 0 && tags.length === 0 && communities.items.length === 0));
   const taxonomy: TaxonomyFilterValue = { contentType: singleMedia, category, subcategory };
-  const showPosts = tab === "all" || tab === "posts";
+  const showPosts = !inline && (tab === "all" || tab === "posts");
   // The control row: result-type menu (unscoped, once there is a query) + Filtre (post results). Embedded in Keşfet it waits for a query.
   const showTabMenu = active && !scope;
   const showControls = (active || !idle) && (showTabMenu || showPosts);

@@ -35,6 +35,11 @@ export const quoteTranslations = {
   "quotes.delete.confirm": { tr: "Sil", en: "Delete" },
   "quotes.report.title": { tr: "Alıntıyı şikâyet et", en: "Report this quote" },
   "quotes.delete.done": { tr: "Alıntı silindi.", en: "Quote deleted." },
+  "quotes.menu.editNote": { tr: "Notu düzenle", en: "Edit note" },
+  "quotes.edit.title": { tr: "Alıntı notunu düzenle", en: "Edit quote note" },
+  "quotes.edit.hint": { tr: "Notu boş bırakırsan alıntı notsuz kalır.", en: "Leave it empty and the quote stays without a note." },
+  "quotes.edit.saved": { tr: "Not güncellendi.", en: "Note updated." },
+  "quotes.error.notYours": { tr: "Bu alıntı bulunamadı ya da sana ait değil.", en: "This quote wasn't found or isn't yours." },
 
   // ---- Alıntıla bölümü (Paylaş penceresi) ----
   "quotes.section.title": { tr: "Alıntıla", en: "Quote" },

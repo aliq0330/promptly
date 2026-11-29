@@ -137,7 +137,7 @@ export function StoryTray({ communityId, canAdd = true, className }: { community
     </div>
   );
   const canShowOwn = Boolean(own) || canAdd;
-  // docs/history/498-*: Ana Sayfa'da takip edilenlerin hikâyesi yokken şerit tek satırdır — solda kendi halkan, yanında başlık + açıklama
+  // docs/history/499-*: Ana Sayfa'da takip edilenlerin hikâyesi yokken şerit tek satırdır — solda kendi halkan, yanında başlık + açıklama
   // (eskiden halkanın altında ayrı bir cümle satırıydı). Topluluk sayfasında şerit eskisi gibi kalır.
   const emptyRow = items !== null && others.length === 0 && !communityId && canShowOwn;
   const statusShown = offline || (failed && !fromCache);
