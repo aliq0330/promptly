@@ -405,18 +405,23 @@ export function createPromptlyServer({ client, version, log = () => {}, onPrompt
           "Adds ONE prompt to the user's Promptly account as a PRIVATE DRAFT (nothing is published; the user publishes it on the site). " +
           "Needs a key with the write scope. Use {name} tokens for variables and DESCRIBE each one in `variables` (what it does, the default = the example value you used, 2–4 examples). " +
           "Every {token} in prompt_text that you do not describe is still saved as an empty text variable, so the prompt page always shows a fill-in field for it — " +
-          "the result lists them under variables.autoDefined. Duplicates (same title + text) are refused.",
+          "the result lists them under variables.autoDefined. Duplicates (same title + text) are refused. " +
+          "Optional `category` / `subcategory` are Promptly taxonomy SLUGS that must belong to `content_type` (e.g. content_type \"image\", category \"art_illustration\", subcategory \"3d_art\"); " +
+          "an unknown slug is not an error: the draft is still saved without it and the result item carries a `category_dropped` / `subcategory_dropped` warning. " +
+          "Check with get_my_prompt, which returns the saved category and subcategory.",
         inputSchema: {
           title: z.string().min(1).max(120),
           prompt_text: z.string().min(1).max(20000).describe("The prompt, with {variables} if any."),
           description: z.string().max(2000).optional(),
           content_type: z.enum(CONTENT_TYPES as [string, ...string[]]).optional().describe("What the prompt generates. Default: text."),
+          category: z.string().max(80).nullable().optional().describe("Category slug for content_type, e.g. 'art_illustration' (image). Omit or null for none."),
+          subcategory: z.string().max(80).nullable().optional().describe("Subcategory slug inside `category`, e.g. '3d_art'. Ignored without a category."),
           tags: z.array(z.string().max(40)).max(10).optional(),
           variables: z.array(DRAFT_VARIABLE).max(30).optional().describe("Definitions for the {tokens} in prompt_text (3–5 meaningful ones)."),
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
-      (args: { title: string; prompt_text: string; description?: string; content_type?: string; tags?: string[]; variables?: unknown[] }) =>
+      (args: { title: string; prompt_text: string; description?: string; content_type?: string; category?: string | null; subcategory?: string | null; tags?: string[]; variables?: unknown[] }) =>
         run(() => {
           const variables = variablesFromInput(args.variables);
           return me.backend.withUser(me.bearer, "write", (tx) =>
@@ -428,8 +433,8 @@ export function createPromptlyServer({ client, version, log = () => {}, onPrompt
                   description: args.description ?? "",
                   promptText: args.prompt_text,
                   contentType: (args.content_type ?? "text") as "text",
-                  category: null,
-                  subcategory: null,
+                  category: args.category?.trim() || null,
+                  subcategory: args.subcategory?.trim() || null,
                   tools: [],
                   tags: args.tags ?? [],
                   variables,

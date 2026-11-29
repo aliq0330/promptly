@@ -253,6 +253,7 @@ const MY_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 /** `import_prompts`'e giden son dosya (JSON metni) — değişken tanımlarının sunucuya ulaştığını denetlemek için. */
 let lastImportBody = "";
+let storedTaxonomy: { category: string | null; subcategory: string | null } = { category: null, subcategory: null };
 
 function fakeMeDb(scopes: string[], sqls: string[] = []): MeDb {
   return {
@@ -262,6 +263,7 @@ function fakeMeDb(scopes: string[], sqls: string[] = []): MeDb {
         if (sql.includes("_api_token_authenticate")) return params[0] === KEY ? [{ token_id: "t", user_id: USER, scopes }] : [];
         if (sql.includes("api_me_prompts")) return [{ id: MY_ID, title: "Gizli taslak", description: "d", content_type: "text", status: "draft", visibility: "private", created_at: new Date("2026-10-01"), updated_at: new Date("2026-10-01"), created_cursor: "2026-10-01T00:00:00.000000Z" }];
         if (sql.includes("api_me_prompt($1")) return [{ id: MY_ID, title: "Gizli taslak", description: "d", prompt_text: "Logo for {brand}", content_type: "text", status: "draft", visibility: "private", tags: [], created_at: new Date(), updated_at: new Date() }];
+        if (sql.includes("select category, subcategory from public.prompts")) return [storedTaxonomy];
         if (sql.includes("import_prompts")) lastImportBody = String(params[0]);
         if (sql.includes("import_prompts")) return [{ report: { dryRun: false, ok: true, created: 1, items: [{ index: 1, status: "ok", id: MY_ID }] } }];
         if (sql.includes("api_me_whoami")) return [{ user_id: USER, username: "ayse", display_name: "Ayşe K.", avatar_url: null }];
@@ -396,6 +398,38 @@ test("save_prompt_draft: a select default that is not one of its options is a cl
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /not one of its options/);
   assert.ok(!sqls.some((sql) => sql.includes("import_prompts")));
+});
+
+test("save_prompt_draft sends category and subcategory to import_prompts; without them both stay null (unchanged behaviour)", async () => {
+  const client = await connectMe(meHandler(["read", "write"]));
+  await client.callTool({ name: "save_prompt_draft", arguments: { title: "Neon city", prompt_text: "A neon city", content_type: "image", category: "art_illustration", subcategory: "3d_art" } });
+  const withCategory = JSON.parse(lastImportBody)[0];
+  assert.equal(withCategory.category, "art_illustration");
+  assert.equal(withCategory.subcategory, "3d_art");
+  assert.equal(withCategory.contentType, "image");
+
+  await client.callTool({ name: "save_prompt_draft", arguments: { title: "Plain", prompt_text: "Plain text" } });
+  const plain = JSON.parse(lastImportBody)[0];
+  assert.equal(plain.category, null);
+  assert.equal(plain.subcategory, null);
+
+  await client.callTool({ name: "save_prompt_draft", arguments: { title: "Nulls", prompt_text: "Nulls", category: null, subcategory: "  " } });
+  const nulls = JSON.parse(lastImportBody)[0];
+  assert.equal(nulls.category, null);
+  assert.equal(nulls.subcategory, null);
+});
+
+test("get_my_prompt returns the saved category and subcategory (null when the draft has none)", async () => {
+  const client = await connectMe(meHandler(["read"]));
+  const read = async () => JSON.parse(textOf(await client.callTool({ name: "get_my_prompt", arguments: { id: MY_ID } })).replace(/^[^{]*(?=\{)/s, ""));
+  storedTaxonomy = { category: "art_illustration", subcategory: "3d_art" };
+  const withCategory = await read();
+  assert.equal(withCategory.category, "art_illustration");
+  assert.equal(withCategory.subcategory, "3d_art");
+  storedTaxonomy = { category: null, subcategory: null };
+  const without = await read();
+  assert.equal(without.category, null);
+  assert.equal(without.subcategory, null);
 });
 
 test("get_my_prompt reports the tokens that have no definition, so the caller can check its own save", async () => {

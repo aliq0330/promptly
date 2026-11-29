@@ -180,6 +180,9 @@ export interface MeVariable {
 }
 
 export interface MePrompt extends MePromptSummary {
+  /** Taksonomi slug'ı (`taxonomy_categories.slug`, içerik türüne göre); yoksa null. */
+  category: string | null;
+  subcategory: string | null;
   promptText: string;
   tags: string[];
   /** Metinde geçen `{ad}` jetonları (tanımlı olsun olmasın). */
@@ -287,9 +290,13 @@ export async function getMyPrompt(tx: MeTx, siteUrl: string, id: string): Promis
   const promptText = String(row.prompt_text ?? "");
   // Çağıranın kendi promptu: `prompt_variables` okuması RLS'ten (yazar) geçer.
   const defined = (await tx("select name, default_value, description, type, options, config from public.prompt_variables where prompt_id = $1::uuid order by sort_order, id", [id])).map(toMeVariable);
+  // `api_me_prompt` kategori döndürmez (imza değişikliği yıkıcı olurdu); yazarın kendi satırı RLS'ten okunur.
+  const [taxonomy] = await tx("select category, subcategory from public.prompts where id = $1::uuid", [id]);
   return {
     ...summaryOf(row, siteUrl),
     description: String(row.description ?? ""),
+    category: typeof taxonomy?.category === "string" && taxonomy.category !== "" ? taxonomy.category : null,
+    subcategory: typeof taxonomy?.subcategory === "string" && taxonomy.subcategory !== "" ? taxonomy.subcategory : null,
     promptText,
     tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
     variables: extractVariableTokenNames(promptText),
