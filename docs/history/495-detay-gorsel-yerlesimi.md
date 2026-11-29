@@ -1,4 +1,4 @@
-# 494 — Detay sayfasında görsel yerleşimi ("hero" bant)
+# 495 — Detay sayfasında görsel yerleşimi ("hero" bant)
 
 **Sorun:** Prompt/İstek/Workflow/Hazır ayar/Sonuç detayında çıktı görseli bandın içinde küçük bir kutuydu (`DetailArt`: telefonda en çok 240 px, tablet/masaüstünde 300 px yükseklik) ve başlık/yazar da bandın içinde onun altındaydı. Görsel sayfanın asıl öğesi olmasına rağmen ekranın dörtte biri kadar görünüyordu.
 

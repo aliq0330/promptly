@@ -9,6 +9,7 @@ import { useChatMute } from "@/features/groups/personal-prefs";
 import { useRealMessages } from "@/features/messages/real-messages-provider";
 import { useReport } from "@/features/moderation/report-provider";
 import { useRoomsCount } from "./manage-sx-helpers";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import { SxAvatar, SxBtn, SxCard, SxConfirmPage, SxGap, SxHash, SxLabel, SxNote, SxPage, SxPicker, SxRow, SxRowCol, SxSep, SxSub, SxTag } from "@/features/settings/sx";
 import { patchCachedRoom, refreshCommunityRooms, useCommunityRooms } from "@/features/messages/rooms/use-community-rooms";
 import { setCommunityChatLevel, setRoomNotify } from "@/lib/supabase/community-rooms";
@@ -19,12 +20,15 @@ import { communityHref, isTemporarilyMuted, MUTE_DURATIONS_HOURS, muteUntilIso, 
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchProfileByUsername } from "@/lib/supabase/profiles";
 import { SHARE_BASE_PATH } from "@/lib/share-link";
-import { cancelInvitation, createChatGroupLink, deleteChatGroup, fetchGroupBans, fetchGroupInvitations, fetchGroupLinkList, inviteToChatGroup, leaveChatGroup, revokeChatGroupLink, unbanChatGroupMember, type GroupBan, type GroupInvitation, type GroupLinkRow } from "@/lib/supabase/chat-groups";
+import { GroupActionError, cancelInvitation, createChatGroupLink, deleteChatGroup, fetchGroupBans, fetchGroupInvitations, fetchGroupLinkList, inviteToChatGroup, leaveChatGroup, revokeChatGroupLink, unbanChatGroupMember, type GroupBan, type GroupInvitation, type GroupLinkRow } from "@/lib/supabase/chat-groups";
 import { closeCommunity, reopenCommunity, setCommunityNotifyPrefs, type MyCommunityMembership } from "@/lib/supabase/communities";
 import { formatRelativeTime } from "@/lib/utils";
 import type { ChatGroup, CommunityNotifyLevel, CommunityRoom } from "@/types";
 
 /** B3 · Davetler ve bağlantılar · B4 · Senin tercihlerin · B5 · Kapat veya sil · B6 · Silme onayı. */
+
+/** Çevrilmiş mesajlı hata: `useAsyncAction` yalnız bu sınıfların mesajını gösterir, diğerlerini genel mesaja çevirir. */
+const invitationProblem = (message: string) => new GroupActionError(null, message);
 
 export function InvitesPage({ root, group, onChanged, onToast, sub, setSub }: { root?: boolean; group: ChatGroup; onChanged: () => void | Promise<void>; onToast: (message: string) => void; sub: string | null; setSub: (sub: string | null) => void }) {
   const { t, language } = useTranslation();
@@ -60,8 +64,13 @@ export function InvitesPage({ root, group, onChanged, onToast, sub, setSub }: { 
     if (!name) return;
     const done = await invite.run(async () => {
       const profile = await fetchProfileByUsername(name);
-      if (!profile) throw new Error(t("ay.invites.notFound"));
+      if (!profile) throw invitationProblem(t("ay.invites.notFound"));
       const result = await inviteToChatGroup(group.id, [profile.id]);
+      // Sunucu kişiyi atladıysa (zaten üye, engel, yasak, zaten davetli…) "davet edildi" DENMEZ: neden yazılır.
+      if (result.invitedCount === 0) {
+        const reason = result.skipped[0]?.reason;
+        throw invitationProblem(reason ? t(`groups.invite.skip.${reason}` as TranslationKey) : t("ay.invites.notFound"));
+      }
       return result;
     });
     if (!done) return;

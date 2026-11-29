@@ -10,7 +10,7 @@ import { serve } from "./server.mjs";
 import { createDb, installMock, ME, U } from "./mock.mjs";
 import { setupSpaces, SID } from "./mock-spaces.mjs";
 
-const PORT = 4231;
+const PORT = 4341;
 const BASE = `http://localhost:${PORT}/promptly`;
 const server = await serve(PORT);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
@@ -802,6 +802,8 @@ await scenario("32b. Ekle → Oluştur: gerçek oluşturma ekranı ekip bağlam�
   await page.locator("[data-area-add-option=prompt]").click();
   await page.locator("[data-add-choice=create]").click();
   await page.waitForURL(new RegExp(`/create/?\\?mode=prompt&teamProject=${PROJECT}&teamFile=${FILE}`));
+  // Adımlı düzen (docs/history/446-*): hedef kartı "Yayın" adımındadır; adım açılınca görünür.
+  await page.locator("[data-compose-nav-item=publish]").click();
   const card = page.locator("[data-team-destination]");
   await card.waitFor();
   await card.getByText("Villa Projesi → Mutfak").waitFor();

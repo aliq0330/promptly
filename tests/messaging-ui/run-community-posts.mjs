@@ -189,7 +189,8 @@ await scenario("5. Yorum başvuru sayfasında yazılır, gönderi kimliğine ba�
   await page.getByText("Eski yorum").waitFor();
   const box = page.getByRole("textbox").first();
   await box.fill("Harika bir fikir");
-  await box.press("Enter");
+  // Yorum kutusu tek çerçeveli bileşendir (docs/history/454-*): Enter satır ekler, gönderme "Gönder" düğmesiyledir.
+  await page.getByRole("button", { name: "Gönder", exact: true }).click();
   await page.getByText("Harika bir fikir").waitFor();
   const posts = calls(db, "prompt_comments", "POST");
   assert.equal(posts.length, 1);

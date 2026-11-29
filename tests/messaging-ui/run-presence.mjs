@@ -349,10 +349,13 @@ await scenario("17. Davet sayfası: herkese açık toplulukta 'N üye şu an akt
   assert.equal(presenceCalls(db, "community_link_presence_count").filter((c) => c.body.p_token === TOKEN2).length, 0, "no request for a closed community");
 }, { setup: (db) => { communitySetup(db); db.members = db.members.filter((m) => !(m.conversation_id === C1 && m.user_id === ME)); } });
 
-await scenario("18. Topluluk kartları: 'N aktif' sayıları TEK toplu çağrıyla gelir", async ({ page, db }) => {
+await scenario("18. Topluluk: çevrimiçi sayısı sayfa başlığında (kartta YOK, docs/history/474-*) ve TEK toplu çağrıyla gelir", async ({ page, db }) => {
   await page.goto(`${BASE}/communities/all`);
   await page.getByText("Açık Atölye").first().waitFor();
-  await page.getByText(/\d+ aktif/).first().waitFor();
+  assert.equal(await page.getByText(/\d+ aktif/).count(), 0, "kartlarda aktif sayısı yoktur");
+  await page.goto(`${BASE}/communities/local?id=${C1}`);
+  await page.locator("[data-online-count]").first().waitFor();
+  assert.match(await page.locator("[data-online-count]").first().innerText(), /\d+ çevrimiçi/);
   const countCalls = presenceCalls(db, "community_presence_counts");
   assert.ok(countCalls.length >= 1 && countCalls.length <= 2, `batched (${countCalls.length})`);
 }, { setup: communitySetup });

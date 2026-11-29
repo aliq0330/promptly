@@ -357,12 +357,15 @@ await scenario("8e. Sabit (topluluk): 'üyeler de sabitleyebilsin' sohbet bilgi 
   await page.getByText("Sahip ayarları kaydedildi.").waitFor();
   assert.equal(db.groups[0].members_can_pin, true);
   assert.deepEqual(db.calls.filter((c) => c.table === "rpc/update_chat_group_owner_settings")[0].body.p_patch, { members_can_pin: true });
-  await page.goto(`${BASE}/communities/local?id=${G}&tab=manage&section=settings`);
-  const perm = page.getByRole("switch", { name: "Moderatör: Mesaj sabitleme" });
+  // Rol yetkileri Yönet → Yetkiler sayfasındadır (docs/history/482-*): rol seçilir, yetki anahtarı bu rol için gösterilir.
+  await page.goto(`${BASE}/communities/local?id=${G}&tab=manage&section=permissions`);
+  const perms = page.getByTestId("community-permissions-page");
+  await perms.getByRole("radio", { name: "Moderatör" }).click();
+  const perm = perms.getByRole("switch", { name: "Mesaj sabitleme" });
   await perm.waitFor();
   assert.equal(await perm.getAttribute("aria-checked"), "true", "default: moderator can pin");
   await perm.click();
-  await page.getByRole("button", { name: "Sahip ayarlarını kaydet" }).click();
+  await perms.getByRole("button", { name: "Kaydet", exact: true }).last().click();
   await page.getByText("Sahip ayarları kaydedildi.").waitFor();
   assert.equal(db.groups[0].role_permissions.moderator.pin_messages, false);
   assert.equal(db.groups[0].role_permissions.admin.pin_messages, true, "untouched flag preserved");
@@ -530,11 +533,9 @@ const seedCommunity = (db, opts = {}) => {
 };
 
 // Topluluk sayfası bölümleri TEK menüde (docs/history/232-*): satırın metni (sayaç dahil) menü açılıp okunur; bekleyen sayı için yoklanır.
+// Topluluk sayfası sekmeleri artık altı çizgili `Tabs` (docs/history/379-*): sayaç sekmenin metnindedir.
 const sectionRowText = async (page, name) => {
-  await page.locator("[data-section-menu]").click();
-  const found = await page.locator("[data-section-option]").filter({ hasText: name }).allInnerTexts();
-  await page.keyboard.press("Escape");
-  await page.mouse.click(5, 5);
+  const found = await page.getByRole("tablist").first().getByRole("tab").filter({ hasText: name }).allInnerTexts();
   return found.map((x) => x.replace(/\s+/g, " ").trim());
 };
 const waitSectionRow = async (page, name, check) => {
