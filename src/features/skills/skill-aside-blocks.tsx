@@ -10,7 +10,8 @@ import { fetchRelatedSkills, fetchSkillsForContent } from "@/lib/supabase/skill-
 import { skillHref } from "@/lib/utils";
 import type { Skill } from "@/types";
 
-function SkillCards({ items, limit }: { items: Skill[] | null; limit: number }) {
+/** Yan sütunun kompakt Skill satırları (Benzer · Bu içerik şu Skill'lerde · Birlikte kullanılan): yan listede tam kart değil `RelatedCards` satırı çizilir. */
+export function SkillCards({ items, limit }: { items: Skill[] | null; limit: number }) {
   if (!items) return <RelatedCardsSkeleton count={limit} />;
   return (
     <RelatedCards

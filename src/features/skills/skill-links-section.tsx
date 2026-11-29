@@ -14,6 +14,7 @@ import { fetchSkillFeedPage } from "@/lib/supabase/skill-discovery";
 import { addSkillLink, fetchLinkedSkills, fetchSkillLinks, removeSkillLink, SKILL_LINK_MAX, type SkillLink } from "@/lib/supabase/skill-links";
 import { skillErrorMessage } from "@/lib/supabase/skill-package";
 import type { Skill } from "@/types";
+import { SkillCards } from "./skill-aside-blocks";
 import { SkillCard } from "./skill-card";
 
 /** Okuma tarafı: bu Skill ile birlikte kullanılan Skill'ler. Liste boşsa ya da hiçbiri okunamıyorsa bölüm hiç çizilmez. */
@@ -34,8 +35,9 @@ export function SkillLinkedSkills({ skillId, aside = false }: { skillId: string;
     };
   }, [skillId]);
   if (skills.length === 0) return null;
+  // Yan sütunda tam kart değil, "Benzer Skill'ler" ile AYNI kompakt satır listesi (docs/history/498-*): 300 px'lik sütuna tam gönderi kartı sığmıyordu.
   const list = (
-    <ul className={aside ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"} data-skill-linked="">
+    <ul className="grid gap-3 sm:grid-cols-2" data-skill-linked="">
       {skills.map((skill) => (
         <li key={skill.id}>
           <SkillCard skill={skill} />
@@ -45,7 +47,9 @@ export function SkillLinkedSkills({ skillId, aside = false }: { skillId: string;
   );
   return aside ? (
     <AsideSection id="skill-links" title={t("skill.links.title")}>
-      {list}
+      <div data-skill-linked="">
+        <SkillCards items={skills} limit={skills.length} />
+      </div>
     </AsideSection>
   ) : (
     <DetailSection title={t("skill.links.title")} id="skill-links">

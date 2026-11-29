@@ -42,7 +42,7 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, lan
   const db = createDb();
   setupSpaces(db);
   const quotes = [quoteCard(Q_BOB, U.bob, "Bu ışık gerçekten çok iyi, ekibimize örnek olsun.", 2, 1), quoteCard(Q_ME, U.alice, "Kendi notum", 0, 0)];
-  const state = { feedCalls: [], likes: [], comments: [], deleted: [], created: [], quotes, profileCalls: [], searchCalls: [], promptQuoteCount: 0 };
+  const state = { noteEdits: [], feedCalls: [], likes: [], comments: [], deleted: [], created: [], quotes, profileCalls: [], searchCalls: [], promptQuoteCount: 0 };
   db.rpc.feed_page = (body) => {
     state.feedCalls.push(body);
     const kinds = body.p_kinds;
@@ -60,6 +60,13 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, lan
   db.rpc.search_quotes = (body) => {
     state.searchCalls.push(body);
     return { body: state.quotes.filter((q) => (q.note ?? "").toLowerCase().includes(String(body.p_query).toLowerCase())).map((q) => ({ id: q.id, created_at: q.created_at })) };
+  };
+  db.rpc.update_quote_note = (body) => {
+    db.calls.push({ method: "RPC", table: "update_quote_note", body });
+    state.noteEdits.push(body);
+    const q = state.quotes.find((row) => row.id === body.p_id);
+    if (q) q.note = body.p_note;
+    return { body: null };
   };
   db.rpc.create_quote = (body) => {
     db.calls.push({ method: "RPC", table: "create_quote", body });
@@ -285,6 +292,60 @@ await scenario("9. Kendi alıntını silme: ⋮ → 'Alıntıyı sil' → onay �
   await other.locator(`[data-quote-menu="${Q_BOB}"] button[aria-haspopup=menu]`).click();
   assert.equal(await page.getByRole("menuitem", { name: "Alıntıyı sil" }).count(), 0);
 });
+
+await scenario("9b. Notu düzenle (docs/history/498-*): kendi alıntıda ⋮ → 'Notu düzenle' → update_quote_note; kart yeni notu hemen gösterir; başkasının alıntısında satır yok; menü normal gönderilerle aynı kabuk (yatay üç nokta)", async ({ page, state }) => {
+  await openNewest(page);
+  const mine = page.locator("main article").filter({ hasText: "Kendi notum" }).first();
+  await mine.waitFor();
+  const trigger = mine.locator(`[data-quote-menu="${Q_ME}"] button[aria-haspopup=menu]`);
+  assert.equal(await trigger.getAttribute("data-post-menu-trigger"), "card", "normal gönderi menüsünün düğmesiyle aynı kabuk");
+  await trigger.click();
+  assert.ok(await page.getByRole("menuitem", { name: "Paylaş" }).count() > 0, "kartta Paylaş");
+  assert.ok(await page.getByRole("menuitem", { name: /İstatistik/ }).count() > 0, "İstatistik");
+  await page.getByRole("menuitem", { name: "Notu düzenle" }).click();
+  const input = page.locator("[data-quote-edit-input]");
+  await input.waitFor();
+  assert.equal(await input.inputValue(), "Kendi notum");
+  await input.fill("  Düzeltilmiş not  ");
+  await page.locator("[data-quote-edit-save]").click();
+  await waitFor(() => state.noteEdits.length > 0);
+  assert.deepEqual(state.noteEdits[0], { p_id: Q_ME, p_note: "Düzeltilmiş not" });
+  await page.locator("[data-quote-edit]").waitFor({ state: "detached" });
+  // Not değişti: kart artık "Kendi notum" içermez, yeni notla bulunur (liste yeniden yüklenmeden).
+  await page.locator("main article").filter({ hasText: "Düzeltilmiş not" }).first().waitFor();
+  assert.equal(await page.locator("main article").filter({ hasText: "Kendi notum" }).count(), 0);
+  const other = bobQuote(page);
+  await other.locator(`[data-quote-menu="${Q_BOB}"] button[aria-haspopup=menu]`).click();
+  assert.equal(await page.getByRole("menuitem", { name: "Notu düzenle" }).count(), 0);
+  await shot(page, "qt-edit-note");
+});
+
+await scenario("9c. Alıntı sayfasında Notu düzenle: not güncellenir; boş not notu kaldırır; telefonda menü alttan açılan karttır", async ({ page, state }) => {
+  await page.goto(`${BASE}/quotes/local?id=${Q_ME}`);
+  await page.locator(`[data-quote-page="${Q_ME}"]`).waitFor();
+  await page.locator(`[data-quote-menu="${Q_ME}"] button[aria-haspopup=menu]`).click();
+  assert.equal(await page.getByRole("menuitem", { name: "Paylaş" }).count(), 0, "sayfada Paylaş eylem çubuğundadır");
+  await page.getByRole("menuitem", { name: "Notu düzenle" }).click();
+  await page.locator("[data-quote-edit-input]").fill("Sayfadan yeni not");
+  await page.locator("[data-quote-edit-save]").click();
+  await page.locator("[data-quote-note]").getByText("Sayfadan yeni not").waitFor();
+  assert.equal(state.noteEdits.at(-1).p_note, "Sayfadan yeni not");
+  await page.locator(`[data-quote-menu="${Q_ME}"] button[aria-haspopup=menu]`).click();
+  await page.getByRole("menuitem", { name: "Notu düzenle" }).click();
+  await page.locator("[data-quote-edit-input]").fill("   ");
+  await page.locator("[data-quote-edit-save]").click();
+  await page.locator("[data-quote-note]").waitFor({ state: "detached" });
+  assert.equal(state.noteEdits.at(-1).p_note, null);
+});
+
+await scenario("9d. Telefon: alıntı kartının ⋮ menüsü alttan açılan karttır (normal gönderilerle aynı), Notu düzenle satırı orada", async ({ page }) => {
+  await openNewest(page);
+  const mine = page.locator("main article").filter({ hasText: "Kendi notum" }).first();
+  await mine.waitFor();
+  await mine.locator(`[data-quote-menu="${Q_ME}"] button[aria-haspopup=menu]`).click();
+  await page.locator("[data-post-menu-sheet]").waitFor();
+  await page.getByRole("menuitem", { name: "Notu düzenle" }).waitFor();
+}, { viewport: { width: 390, height: 844 } });
 
 await scenario("10. Orijinalde 'N kez alıntılandı': prompt sayfasındaki meta kartında görünür; 0 ise çizilmez", async ({ page, state }) => {
   state.promptQuoteCount = 3;

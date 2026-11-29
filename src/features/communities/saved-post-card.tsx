@@ -3,7 +3,7 @@
 import { FolderMinus } from "@/components/icons/folder-minus";
 import { useToast } from "@/features/groups/use-toast";
 import { ApplicationCard } from "./application-card";
-import { DropdownMenu, MenuItem } from "@/components/ui/dropdown-menu";
+import { ExtrasMenu } from "@/features/prompts/extras-menu";
 import { useViewerEngageMode } from "./post-engagement";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { CommunityPost } from "@/lib/supabase/communities";
@@ -17,23 +17,27 @@ export function SavedPostCard({ post, collectionRemoval }: { post: CommunityPost
   const { t } = useTranslation();
   const { node, show } = useToast();
   const mode = useViewerEngageMode(post.communityId);
+  // Normal kartlarla aynı ⋮ kabuğu (docs/history/498-*).
   const menu = collectionRemoval ? (
-    <DropdownMenu label={t("communities.feed.postMenu")}>
-      {(close) => (
-        <MenuItem
-          icon={<FolderMinus size={16} />}
-          label={t("common.removeFromCollection")}
-          danger
-          onClick={() => {
-            close();
+    <ExtrasMenu
+      label={t("communities.feed.postMenu")}
+      items={[
+        {
+          key: "remove-from-collection",
+          label: t("common.removeFromCollection"),
+          icon: <FolderMinus size={16} />,
+          danger: true,
+          group: "safety",
+          order: 50,
+          onSelect: () => {
             collectionRemoval.onRemove().catch((err) => {
               console.error("collectionRemoval", err);
               show(t("common.removeFailed"));
             });
-          }}
-        />
-      )}
-    </DropdownMenu>
+          },
+        },
+      ]}
+    />
   ) : undefined;
   return (
     <>

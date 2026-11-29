@@ -391,5 +391,30 @@ select public._check(90, 'Space alıntısı veritabanında kapalı: sahibi de ba
   and public._try(format($q$insert into public.content_quotes (author_id, content_type, space_id) values (%L, 'space', %L)$q$, :alice, public._g('SP'))) like '%does not exist%');
 reset role;
 
+-- ============================================================================
+-- Alıntı notunu düzenleme (498): `update_quote_note` tek yazma yolu — yalnız sahibi, ≤ 500, boş not = notu kaldır
+-- ============================================================================
+select public._set('QE', public._q(format($q$insert into public.content_quotes (author_id, content_type, prompt_id, note) values (%L, 'prompt', 'a0000000-0000-4000-8000-0000000000b1', 'eski not') returning id::text$q$, :bobby)));
+set role authenticated;
+select public._as_user(:bobby);
+select public._check(91, 'update_quote_note: sahibi notu değiştirir (kırpılır), 501 karakter reddedilir, boş not notu kaldırır',
+  public._try(format($q$select public.update_quote_note(%L, '  yeni not  ')$q$, public._g('QE'))) = 'ok'
+  and public._q(format($q$select note from public.content_quotes where id = %L$q$, public._g('QE'))) = 'yeni not'
+  and public._try(format($q$select public.update_quote_note(%L, %L)$q$, public._g('QE'), repeat('x', 501))) like '%invalid_note%'
+  and public._q(format($q$select note from public.content_quotes where id = %L$q$, public._g('QE'))) = 'yeni not'
+  and public._try(format($q$select public.update_quote_note(%L, '   ')$q$, public._g('QE'))) = 'ok'
+  and public._q(format($q$select coalesce(note, 'NULL') from public.content_quotes where id = %L$q$, public._g('QE'))) = 'NULL');
+select public._as_user(:carol);
+select public._check(92, 'update_quote_note: başkasının alıntısı reddedilir (varlığı sızmaz), var olmayan alıntı da aynı yanıtı verir',
+  public._try(format($q$select public.update_quote_note(%L, 'ele geçirme')$q$, public._g('QE'))) like '%quote_not_found%'
+  and public._try($q$select public.update_quote_note('00000000-0000-4000-8000-000000000000', 'x')$q$) like '%quote_not_found%'
+  and public._q(format($q$select coalesce(note, 'NULL') from public.content_quotes where id = %L$q$, public._g('QE'))) = 'NULL');
+reset role;
+set role anon;
+select public._as_user('');
+select public._check(93, 'update_quote_note: ziyaretçiye kapalı (EXECUTE yok)',
+  public._try(format($q$select public.update_quote_note(%L, 'x')$q$, public._g('QE'))) like '%permission denied%');
+reset role;
+
 select 'FAILED=' || count(*) filter (where not ok) || ' / ' || count(*) from public._results;
 select n, name, detail from public._results where not ok order by n;

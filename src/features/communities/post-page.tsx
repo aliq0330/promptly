@@ -17,10 +17,10 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { useToast } from "@/features/groups/use-toast";
 import { ReportModal } from "@/features/moderation/report-modal";
 import { communityPostReportTarget } from "./post-report";
-import { DropdownMenu, MenuItem } from "@/components/ui/dropdown-menu";
 import { PostScopeProvider } from "./post-scope";
 import { summarizeContent } from "./content-summary";
 import { SkillDetailView } from "@/features/skills/skill-detail-view";
+import { ExtrasMenu } from "@/features/prompts/extras-menu";
 import { PostMenuExtras, type PostMenuExtra } from "@/features/prompts/post-menu-extras";
 import { PromptDetailView } from "@/features/prompts/prompt-detail-view";
 import { RequestDetailView } from "@/features/requests/request-detail-view";
@@ -129,10 +129,10 @@ export function CommunityPostPage() {
 
   // Gönderi işleri, içeriğin NORMAL ⋮ menüsüne eklenir (ikinci menü yok); içeriğin kendi yönetimi (düzenle/sil) orijinalin sayfasında kalır.
   const extras: PostMenuExtra[] = [];
-  if (mine) extras.push({ key: "edit-note", label: t("communities.feed.editNote"), icon: <Pencil size={16} />, onSelect: () => setDialog("edit") });
-  if (role && !mine) extras.push({ key: "report", label: t("communities.report.menu"), icon: <Flag size={16} />, onSelect: () => setDialog("report") });
-  if (canModerate && !mine) extras.push({ key: "moderate", label: t("communities.feed.removeAsStaff"), icon: <ShieldAlert size={16} />, danger: true, onSelect: () => setDialog("moderate") });
-  if (mine) extras.push({ key: "delete", label: t("communities.feed.deleteMine"), icon: <TrashIcon size={16} />, danger: true, onSelect: () => setDialog("delete") });
+  if (mine) extras.push({ key: "edit-note", label: t("communities.feed.editNote"), icon: <Pencil size={16} />, group: "content", order: 25, onSelect: () => setDialog("edit") });
+  if (role && !mine) extras.push({ key: "report", label: t("communities.report.menu"), icon: <Flag size={16} />, group: "safety", order: 45, onSelect: () => setDialog("report") });
+  if (canModerate && !mine) extras.push({ key: "moderate", label: t("communities.feed.removeAsStaff"), icon: <ShieldAlert size={16} />, danger: true, group: "safety", order: 55, onSelect: () => setDialog("moderate") });
+  if (mine) extras.push({ key: "delete", label: t("communities.feed.deleteMine"), icon: <TrashIcon size={16} />, danger: true, group: "safety", order: 65, onSelect: () => setDialog("delete") });
 
   const content = post.content;
   const originalHref = content ? summarizeContent(content).href : null;
@@ -163,17 +163,8 @@ export function CommunityPostPage() {
                 <span>{formatRelativeTime(post.createdAt, language)}</span>
               </p>
             </div>
-            {!content && extras.length > 0 && (
-              <DropdownMenu label={t("communities.feed.postMenu")}>
-                {(close) => (
-                  <>
-                    {extras.map((extra) => (
-                      <MenuItem key={extra.key} icon={extra.icon} label={extra.label} danger={extra.danger} onClick={() => { close(); extra.onSelect(); }} />
-                    ))}
-                  </>
-                )}
-              </DropdownMenu>
-            )}
+            {/* İçerik yoksa (silinmiş/özel) menü, normal detay sayfalarıyla aynı kabukta yalnız gönderi işlerini taşır (docs/history/498-*). */}
+            {!content && extras.length > 0 && <ExtrasMenu items={extras} label={t("communities.feed.postMenu")} surface="detail" />}
           </div>
           {post.note && <p data-post-note className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-surface-soft px-4 py-3 text-small text-text-secondary">{post.note}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border-soft pt-3">

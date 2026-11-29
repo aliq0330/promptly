@@ -17,10 +17,13 @@ import { QuotedArt, QuotedKicker, quotedTypeIcon } from "./quoted-parts";
  * `ContentCardPost` (docs/history/477-*): alıntılanan içeriğin çıktısı/kapağı; altında tür etiketi + zaman, başlık, alıntı notu (özetin yerine); altta
  * ALINTILAYAN ve sayaçlar — sayaçlar ALINTININ kendisine aittir (alıntılanan içeriğinki değil). Karta tıklamak alıntının sayfasını açar; orijinal içeriğe oradan gidilir.
  */
-export function QuoteCard({ quote }: { quote: Quote }) {
+export function QuoteCard({ quote: listed }: { quote: Quote }) {
   const { t, language } = useTranslation();
   const [gone, setGone] = useState(false);
+  // "Notu düzenle" (docs/history/498-*): yeni not kartta anında görünür (liste yeniden yüklenmez); `undefined` = listeden gelen not.
+  const [editedNote, setEditedNote] = useState<string | null | undefined>(undefined);
   if (gone) return null;
+  const quote: Quote = editedNote === undefined ? listed : { ...listed, note: editedNote };
 
   const href = quoteHref(quote.id);
   const summary = quote.content ? summarizeContent(quote.content) : null;
@@ -35,7 +38,7 @@ export function QuoteCard({ quote }: { quote: Quote }) {
         typeIcon={quotedTypeIcon(quote, summary)}
         status={<Badge variant="default">{t("quotes.badge")}</Badge>}
         badges={<QuotedKicker quote={quote} summary={summary} />}
-        menu={<QuoteMenu quote={quote} onDeleted={() => setGone(true)} />}
+        menu={<QuoteMenu quote={quote} onDeleted={() => setGone(true)} onNoteChange={setEditedNote} />}
         art={<QuotedArt quote={quote} summary={summary} />}
         title={summary ? <ContentCardTitle href={href} title={summary.title} /> : skill ? <ContentCardTitle href={href} title={skill.title} /> : null}
         footer={
