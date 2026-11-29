@@ -80,9 +80,16 @@ const isSearchTab = (value: string | null): value is SearchTab => SEARCH_TABS.so
 export type SearchScope =
   | { kind: "content"; content: ContentKind; label: string }
   | { kind: "people" | "communities" | "tags" | "tools"; label: string }
-  // docs/history/498-*: the section draws its OWN results (Keşfet → Skill'ler: server list with filters + match labels). The box only reports the typed
-  // text through `onQueryChange` (pass a stable function) and never swaps `idle` for results — so the section has no second search box of its own.
-  | { kind: "inline"; label: string; onQueryChange: (query: string) => void };
+  // docs/history/498-*: the section draws its OWN results (Keşfet → Skill'ler: server list with filters + match labels). The box only reports what was typed
+  // (text + the @person / #tag chips, docs/history/501-*) through `onSearchChange` (pass a stable function) and never swaps `idle` for results — so the
+  // section has no second search box of its own.
+  | { kind: "inline"; label: string; onSearchChange: (search: InlineSearch) => void };
+/** What an inline scope hears from the box: the typed text and the people / tags picked as chips (media / tool chips do not apply to such a section). */
+export interface InlineSearch {
+  query: string;
+  authorIds: string[];
+  tagSlugs: string[];
+}
 const scopeTab = (scope: SearchScope): SearchTab => (scope.kind === "content" ? "posts" : scope.kind === "inline" ? "all" : scope.kind);
 /** How many people / communities "Tümü" previews before its "Tümünü gör". */
 const ALL_TAB_PREVIEW = 4;
@@ -124,14 +131,16 @@ export function SearchView({ idle, scope }: { idle?: ReactNode; scope?: SearchSc
   const normalized = text.trim();
   const hasTokens = tokens.length > 0;
   const inline = scope?.kind === "inline";
-  const inlineQuery = scope?.kind === "inline" ? scope.onQueryChange : null;
+  const inlineReport = scope?.kind === "inline" ? scope.onSearchChange : null;
   // An inline scope never searches here: the section below the box reads the text and draws its own list.
   const active = !inline && (hasTokens || Boolean(normalized));
-  useEffect(() => {
-    inlineQuery?.(normalized);
-  }, [inlineQuery, normalized]);
 
   const { filters: tokenFilters, kinds: tokenKinds } = useMemo(() => tokensToQuery(tokens), [tokens]);
+  const inlineAuthors = (tokenFilters.authorIds ?? []).join(",");
+  const inlineTags = (tokenFilters.tagSlugs ?? []).join(",");
+  useEffect(() => {
+    inlineReport?.({ query: normalized, authorIds: inlineAuthors ? inlineAuthors.split(",") : [], tagSlugs: inlineTags ? inlineTags.split(",") : [] });
+  }, [inlineReport, normalized, inlineAuthors, inlineTags]);
   // A scope decides the kinds itself (a people / communities / tags / tools scope searches no posts at all).
   const kinds: ContentKind[] = scope ? (scope.kind === "content" ? [scope.content] : []) : tokenKinds;
   const skillFilters = useMemo<ContentSearchFilters>(() => ({ ...tokenFilters, sort }), [tokenFilters, sort]);

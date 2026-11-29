@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { serve } from "./server.mjs";
 import { createDb, installMock, U } from "./mock.mjs";
-import { searchFor } from "./search-helpers.mjs";
+import { openSearch, searchFor, searchOverlay } from "./search-helpers.mjs";
 
 const BASE = "http://localhost:4190/promptly";
 const server = await serve(4190);
@@ -418,6 +418,26 @@ await scenario("13. Keşfet → Skill'ler: kartlar sunucudan gelir; uzmanlık al
   const end = Date.now() + 3000;
   while (Date.now() < end && state.feedCalls.at(-1).p_sort !== "popular") await new Promise((r) => setTimeout(r, 100));
   assert.equal(state.feedCalls.at(-1).p_sort, "popular");
+});
+
+await scenario("13b. Keşfet → Skill'ler: kutudaki @kişi çipi ve #etiket çipi Skill listesine uygulanır (skill_feed_page p_author_ids / p_tag_slugs); çip kalkınca süzgeç de kalkar", async ({ page, state }) => {
+  await page.goto(`${BASE}/discover`);
+  await page.locator("[data-section-menu]").first().click();
+  await page.locator("[data-section-option='skills']").click();
+  const root = page.locator("[data-skill-discover]");
+  await root.waitFor();
+  await root.getByText("Skill 1").first().waitFor();
+  const box = await openSearch(page);
+  await box.fill("@bob");
+  await page.getByRole("option", { name: /@bob/ }).waitFor();
+  await box.press("Enter");
+  await searchOverlay(page).getByRole("group", { name: /Seçili süzgeçler|Selected filters/ }).getByText("@bob").waitFor();
+  await page.keyboard.press("Escape");
+  await searchOverlay(page).waitFor({ state: "detached" });
+  const end = Date.now() + 4000;
+  while (Date.now() < end && !state.feedCalls.at(-1).p_author_ids) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(state.feedCalls.at(-1).p_author_ids, [U.bob.id], "@kişi çipi yazar süzgeci olarak gider");
+  assert.equal(state.feedCalls.at(-1).p_query ?? null, null, "çip metin aramasına karışmaz");
 });
 
 await scenario("14. Skill detayında 'Benzer Skill'ler' yan bölümü çizilir", async ({ page }) => {

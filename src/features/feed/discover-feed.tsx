@@ -27,7 +27,7 @@ import { feedOrderForSort } from "@/lib/feed-cursor";
 import { DISCOVER_SORT_KEYS, type ContentSortKey } from "@/features/content/sort-select";
 import { SectionNav } from "@/features/content/section-nav";
 import { SheetChips, SheetSection, TaxonomySheetSections, taxonomyActiveCount } from "@/features/content/list-toolbar";
-import { SearchView, type SearchScope } from "@/features/search/search-view";
+import { SearchView, type InlineSearch, type SearchScope } from "@/features/search/search-view";
 import { AI_TOOLS, getToolsForContentType } from "@/lib/ai-tool-catalog";
 import { EMPTY_TAXONOMY_FILTER, type TaxonomyFilterValue } from "@/lib/content-taxonomy";
 import { CreatorCard } from "@/features/profile/creator-card";
@@ -105,11 +105,11 @@ const isEntity = (section: Section): section is EntitySection =>
 const hasPostFilters = (section: FeedSection) => section !== "quotes";
 
 /** The kind of result the typed search looks for in each section (the sections "Tümü", Spaces and Alıntılar search the whole site, as before). */
-function searchScope(section: Section, label: string, onSkillQuery: (query: string) => void): SearchScope | undefined {
+function searchScope(section: Section, label: string, onSkillSearch: (search: InlineSearch) => void): SearchScope | undefined {
   switch (section) {
     // Skill'ler: the box above is the ONLY search box; the Skill list below reads its text (docs/history/498-*).
     case "skills":
-      return { kind: "inline", label, onQueryChange: onSkillQuery };
+      return { kind: "inline", label, onSearchChange: onSkillSearch };
     case "prompts":
       return { kind: "content", content: "prompt", label };
     case "requests":
@@ -154,7 +154,7 @@ export function DiscoverFeed() {
   // Skill'ler (docs/history/498-*): its filters live here so the Filtre button sits in the section menu's row like every other section, and the page's
   // search box (not a second one inside the list) feeds the query.
   const skillFilters = useSkillDiscoverFilters();
-  const [skillQuery, setSkillQuery] = useState("");
+  const [skillSearch, setSkillSearch] = useState<InlineSearch>({ query: "", authorIds: [], tagSlugs: [] });
   // Home is the viewer's own feed; Keşfet opens on what the community recommends, so the two never show the same thing.
   const [sort, setSort] = useState<ContentSortKey>("recommended");
 
@@ -266,7 +266,7 @@ export function DiscoverFeed() {
         />
 
         {section === "skills" ? (
-          <SkillDiscoverSection query={skillQuery} filters={skillFilters} />
+          <SkillDiscoverSection search={skillSearch} filters={skillFilters} />
         ) : section === "tools" ? (
           <ToolsSection />
         ) : section === "tags" ? (
@@ -313,5 +313,5 @@ export function DiscoverFeed() {
   );
 
   const label = t(SECTIONS.find((s) => s.key === section)?.labelKey ?? "common.all");
-  return <SearchView idle={idleContent} scope={searchScope(section, label, setSkillQuery)} />;
+  return <SearchView idle={idleContent} scope={searchScope(section, label, setSkillSearch)} />;
 }

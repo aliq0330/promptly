@@ -169,7 +169,8 @@ function getSharePreview(target: ShareModalTarget, t: (key: TranslationKey) => s
       badgeLabel: summary ? `${t("quotes.badge")} · ${t(summary.typeLabelKey)}` : t("quotes.badge"),
       badgeVariant: "neutral",
       href: quoteHref(quote.id),
-      messageParam: null,
+      // Alıntının kendisi sohbete gönderilebilir (docs/history/501-*): normal gönderilerdeki gibi önce kişiler.
+      messageParam: `shareQuoteId=${quote.id}`,
       directLink: true,
       storyLink: null,
     };

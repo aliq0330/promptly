@@ -11,6 +11,7 @@ import { parseWorkflowShareBody } from "./workflow-share-format";
 import { parsePresetShareBody } from "./preset-share-format";
 import { parseSpaceShareBody } from "./space-share-format";
 import { parseSkillShareBody } from "./skill-share-format";
+import { parseQuoteShareBody } from "./quote-share-format";
 import { parseCommunityPostShareBody } from "./community-post-share-format";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -33,7 +34,8 @@ export function describeReplied(message: Message, t: T, itemTitle?: string | nul
       parsePresetShareBody(message.body) ??
       parseSpaceShareBody(message.body) ??
       parseSkillShareBody(message.body) ??
-      parseCommunityPostShareBody(message.body);
+      parseCommunityPostShareBody(message.body) ??
+      parseQuoteShareBody(message.body);
     if (block) return block.note ?? block.title;
   }
   if (message.body) return message.body;

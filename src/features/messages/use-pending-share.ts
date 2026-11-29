@@ -18,6 +18,7 @@ import { useRealWorkflows } from "@/features/workflows/real-workflows-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchCommunityPostById } from "@/lib/supabase/communities";
 import { fetchPresetById } from "@/lib/supabase/presets";
+import { fetchQuoteById } from "@/lib/supabase/quotes";
 import { fetchSpace } from "@/lib/supabase/spaces";
 import { fetchSkillById } from "@/lib/supabase/skills";
 import { fetchWorkflowById } from "@/lib/supabase/workflows";
@@ -30,11 +31,12 @@ export interface ShareParams {
   postId: string | null;
   spaceId: string | null;
   skillId: string | null;
+  quoteId: string | null;
 }
 
 export type PendingShare =
   | { type: "prompt" | "request"; id: string; title: string }
-  | { type: "workflow" | "preset" | "space" | "skill" | "community_post"; id: string; title: string; resolved: boolean };
+  | { type: "workflow" | "preset" | "space" | "skill" | "community_post" | "quote"; id: string; title: string; resolved: boolean };
 
 /** Adres parametrelerini okur (dock'ta sohbet adresten gelmez — `null` verilir, paylaşım yok). */
 export function readShareParams(params: URLSearchParams | null): ShareParams {
@@ -46,6 +48,7 @@ export function readShareParams(params: URLSearchParams | null): ShareParams {
     postId: params?.get("sharePostId") ?? null,
     spaceId: params?.get("shareSpaceId") ?? null,
     skillId: params?.get("shareSkillId") ?? null,
+    quoteId: params?.get("shareQuoteId") ?? null,
   };
 }
 
@@ -56,9 +59,10 @@ interface FetchedTitles {
   post: string | null;
   space: string | null;
   skill: string | null;
+  quote: string | null;
 }
 
-const EMPTY: FetchedTitles = { content: null, workflow: null, preset: null, post: null, space: null, skill: null };
+const EMPTY: FetchedTitles = { content: null, workflow: null, preset: null, post: null, space: null, skill: null, quote: null };
 
 export function usePendingShare(share: ShareParams): { pendingShare: PendingShare | null; dismissShare: () => void } {
   const { t } = useTranslation();
@@ -68,7 +72,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
   const { getCached: getCachedPreset } = useRealPresets();
   const [fetched, setFetched] = useState<FetchedTitles>(EMPTY);
   const [dismissed, setDismissed] = useState(false);
-  const { promptId, requestId, workflowId, presetId, postId, spaceId, skillId } = share;
+  const { promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId } = share;
 
   // Yeni bir paylaşım bağlantısı: başlıklar sıfırlanır; önbellekte yoksa gerçek okuma yapılır.
   useEffect(() => {
@@ -109,6 +113,14 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
           if (result) set({ skill: result.title });
         })
         .catch(() => undefined);
+    } else if (quoteId) {
+      // Alıntı (docs/history/501-*): başlık alıntılanan içeriğin başlığıdır; okunamıyorsa (silindi/gizlendi/engel) başlık gelmez ve gönderilemez.
+      fetchQuoteById(quoteId)
+        .then((result) => {
+          const title = result ? (result.content ? summarizeContent(result.content).title : (result.skill?.title ?? null)) : null;
+          if (title) set({ quote: title });
+        })
+        .catch(() => undefined);
     } else if (postId) {
       // Topluluk başvuru gönderisi: başlık gönderinin başvurduğu içeriktendir; okunamıyorsa (topluluğa erişim yok) başlık gelmez ve gönderilemez.
       fetchCommunityPostById(postId)
@@ -122,7 +134,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [promptId, requestId, workflowId, presetId, postId, spaceId, skillId]);
+  }, [promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId]);
 
   const dismissShare = useCallback(() => setDismissed(true), []);
 
@@ -151,6 +163,8 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
               ? { type: "space", id: spaceId, title: fetched.space ?? loading, resolved: Boolean(fetched.space) }
               : skillId
                 ? { type: "skill", id: skillId, title: fetched.skill ?? loading, resolved: Boolean(fetched.skill) }
+                : quoteId
+                  ? { type: "quote", id: quoteId, title: fetched.quote ?? loading, resolved: Boolean(fetched.quote) }
               : postId
                 ? { type: "community_post", id: postId, title: fetched.post ?? loading, resolved: Boolean(fetched.post) }
                 : null;

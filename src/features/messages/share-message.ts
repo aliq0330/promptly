@@ -1,5 +1,6 @@
 import { absoluteUrl } from "@/lib/utils";
 import { composeCommunityPostShareBody } from "./community-post-share-format";
+import { composeQuoteShareBody } from "./quote-share-format";
 import { composePresetShareBody } from "./preset-share-format";
 import { composeSkillShareBody } from "./skill-share-format";
 import { composeSpaceShareBody } from "./space-share-format";
@@ -10,7 +11,7 @@ import { composeWorkflowShareBody } from "./workflow-share-format";
  * penceresinin kişi ızgarası aynı gövdeyi kurar. Prompt/İstek mesajın gömme sütunlarıyla, diğerleri (`messages`'ta gömme sütunu yok)
  * tanınabilir düz metin bloğuyla gider; yeni mesaj şeması YOK.
  */
-export type ShareMessageType = "prompt" | "request" | "workflow" | "preset" | "space" | "skill" | "community_post";
+export type ShareMessageType = "prompt" | "request" | "workflow" | "preset" | "space" | "skill" | "community_post" | "quote";
 
 export interface ShareMessageRef {
   type: ShareMessageType;
@@ -36,6 +37,7 @@ export function shareRefFromQuery(query: string | null, title: string): ShareMes
     ["shareSpaceId", "space"],
     ["shareSkillId", "skill"],
     ["sharePostId", "community_post"],
+    ["shareQuoteId", "quote"],
   ];
   for (const [key, type] of pairs) {
     const id = params.get(key);
@@ -63,5 +65,7 @@ export function composeShareMessage(share: ShareMessageRef | null, note: string)
       return { body: composeSkillShareBody(trimmed, share.title, share.id, (path) => absoluteUrl(path)) };
     case "community_post":
       return { body: composeCommunityPostShareBody(trimmed, share.title, share.id) };
+    case "quote":
+      return { body: composeQuoteShareBody(trimmed, share.title, share.id, (path) => absoluteUrl(path)) };
   }
 }

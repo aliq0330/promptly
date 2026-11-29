@@ -17,6 +17,7 @@ import type { TranslationKey } from "@/lib/i18n/translations";
 import type { Skill, SkillCategory, SkillCompat } from "@/types";
 import { SkillCard } from "./skill-card";
 import { useSkillCategories } from "./use-skill-categories";
+import type { InlineSearch } from "@/features/search/search-view";
 
 const SORTS: { key: SkillSort; labelKey: TranslationKey }[] = [
   { key: "recommended", labelKey: "skill.discover.sortRecommended" },
@@ -122,16 +123,19 @@ export function SkillFilterSections({ filters }: { filters: SkillDiscoverFilters
 /**
  * Keşfet → Skill'ler (docs/history/392-*): sunucu sorgusu `skill_feed_page` (keyset). Süzgeçler ve sıralama veritabanında uygulanır; metin araması varsa
  * her kartın altında eşleşmenin nerede bulunduğu yazar. Arama kutusu SAYFANIN kutusudur (docs/history/498-*: Keşfet'in üstündeki kutu açık bölümü arar,
- * Skill bölümünde ikinci bir kutu YOKTUR); Filtre düğmesi bölüm menüsünün satırındadır.
+ * Skill bölümünde ikinci bir kutu YOKTUR; kutudaki @kişi ve #etiket çipleri de listeye uygulanır, docs/history/501-*); Filtre düğmesi bölüm menüsünün satırındadır.
  * Bu, Skill'lerin TEK liste yüzeyidir (docs/history/419-*): eski `/skills` adresi buraya yönlenir, Ana Sayfa'da Skill çipi yoktur.
  */
-export function SkillDiscoverSection({ query: typed = "", filters }: { query?: string; filters: SkillDiscoverFilters }) {
+export function SkillDiscoverSection({ search, filters }: { search: InlineSearch; filters: SkillDiscoverFilters }) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState(typed.trim());
+  // Metin 300 ms bekletilir; @kişi / #etiket çipleri bilinçli bir seçimdir, hemen uygulanır (docs/history/501-*: sunucu `p_author_ids` / `p_tag_slugs`).
+  const [query, setQuery] = useState(search.query.trim());
   useEffect(() => {
-    const id = setTimeout(() => setQuery(typed.trim()), 300);
+    const id = setTimeout(() => setQuery(search.query.trim()), 300);
     return () => clearTimeout(id);
-  }, [typed]);
+  }, [search.query]);
+  const authorKey = search.authorIds.join(",");
+  const tagKey = search.tagSlugs.join(",");
   const { sort, category, compat, hasPackage } = filters;
 
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -146,9 +150,9 @@ export function SkillDiscoverSection({ query: typed = "", filters }: { query?: s
 
   const compatKey = compat.join(",");
   const params = useCallback(
-    () => ({ query, sort, category, compat, hasPackage: hasPackage ? true : undefined }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- compat is keyed by its joined value
-    [query, sort, category, compatKey, hasPackage],
+    () => ({ query, sort, category, compat, hasPackage: hasPackage ? true : undefined, authorIds: authorKey ? authorKey.split(",") : undefined, tagSlugs: tagKey ? tagKey.split(",") : undefined }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compat / authors / tags are keyed by their joined values
+    [query, sort, category, compatKey, hasPackage, authorKey, tagKey],
   );
 
   useEffect(() => {
