@@ -272,7 +272,7 @@ export function SharedSkillCard({ skillId }: { skillId: string }) {
 }
 
 /**
- * A message's shared-quote card (docs/history/499-*) — found by id from the plain-text share block (`quote-share-format.ts`). The card shows the QUOTE (its author,
+ * A message's shared-quote card (docs/history/500-*) — found by id from the plain-text share block (`quote-share-format.ts`). The card shows the QUOTE (its author,
  * the quoted content's title and picture, the note); a quote the viewer cannot read (deleted, content hidden, blocked) is the "hidden or removed" card.
  */
 export function SharedQuoteCard({ quoteId }: { quoteId: string }) {

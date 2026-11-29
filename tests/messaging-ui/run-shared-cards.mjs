@@ -182,7 +182,7 @@ await scenario("4d. Yanıt çubuğu Skill ve Space paylaşım bloklarında da ha
   },
 });
 
-await scenario("4e. Alıntı paylaşım bloğu (docs/history/499-*): balonda ham başlık + bağlantı değil KART çizilir (okunamayan alıntı 'gizli ya da kaldırılmış' kartı), yanıt çubuğu BAŞLIK yazar", async ({ page }) => {
+await scenario("4e. Alıntı paylaşım bloğu (docs/history/500-*): balonda ham başlık + bağlantı değil KART çizilir (okunamayan alıntı 'gizli ya da kaldırılmış' kartı), yanıt çubuğu BAŞLIK yazar", async ({ page }) => {
   await page.goto(`${BASE}/messages/local?id=${CONV}`);
   await page.locator("[data-message-id]").first().waitFor();
   await page.locator("[data-shared-card]").first().waitFor();

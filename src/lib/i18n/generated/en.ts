@@ -7784,6 +7784,7 @@ const dictionary: Record<string, string> = {
   "stories.tray.label": "Stories",
   "stories.tray.communityLabel": "Community stories",
   "stories.tray.yours": "Your story",
+  "stories.tray.shareTitle": "Share your story",
   "stories.tray.add": "Add a story",
   "stories.tray.addFirst": "Share your first story",
   "stories.tray.openOwn": "Open your story",

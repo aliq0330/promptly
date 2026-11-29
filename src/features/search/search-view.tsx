@@ -81,7 +81,7 @@ export type SearchScope =
   | { kind: "content"; content: ContentKind; label: string }
   | { kind: "people" | "communities" | "tags" | "tools"; label: string }
   // docs/history/498-*: the section draws its OWN results (Keşfet → Skill'ler: server list with filters + match labels). The box only reports what was typed
-  // (text + the @person / #tag chips, docs/history/499-*) through `onSearchChange` (pass a stable function) and never swaps `idle` for results — so the
+  // (text + the @person / #tag chips, docs/history/500-*) through `onSearchChange` (pass a stable function) and never swaps `idle` for results — so the
   // section has no second search box of its own.
   | { kind: "inline"; label: string; onSearchChange: (search: InlineSearch) => void };
 /** What an inline scope hears from the box: the typed text and the people / tags picked as chips (media / tool chips do not apply to such a section). */

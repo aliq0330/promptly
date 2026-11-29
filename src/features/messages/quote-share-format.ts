@@ -1,5 +1,5 @@
 /**
- * `skill-share-format.ts` ile aynı fikir (docs/history/499-*): `messages` tablosunda alıntı için gömme sütunu yoktur (ve yeni mesaj şeması eklenmez);
+ * `skill-share-format.ts` ile aynı fikir (docs/history/500-*): `messages` tablosunda alıntı için gömme sütunu yoktur (ve yeni mesaj şeması eklenmez);
  * paylaşım, gerçek başlığı + gerçek bağlantısı olan tanınabilir bir düz metin bloğu olarak `body`'ye yazılır ve gösterimde karta çevrilir.
  * Paylaşılan şey ALINTININ kendisidir (`/quotes/local?id=`), alıntılanan içerik değil.
  */

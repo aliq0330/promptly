@@ -347,7 +347,7 @@ await scenario("9d. Telefon: alıntı kartının ⋮ menüsü alttan açılan ka
   await page.getByRole("menuitem", { name: "Notu düzenle" }).waitFor();
 }, { viewport: { width: 390, height: 844 } });
 
-await scenario("9e. Başkasının alıntısının ⋮ menüsü normal gönderininkiyle aynı satırlar (docs/history/499-*): Paylaş · İstatistik · Takip et · Sessize al · Engelle · Şikayet et; kendi alıntısında kişi satırları yok", async ({ page }) => {
+await scenario("9e. Başkasının alıntısının ⋮ menüsü normal gönderininkiyle aynı satırlar (docs/history/500-*): Paylaş · İstatistik · Takip et · Sessize al · Engelle · Şikayet et; kendi alıntısında kişi satırları yok", async ({ page }) => {
   await openNewest(page);
   const other = bobQuote(page);
   await other.locator(`[data-quote-menu="${Q_BOB}"] button[aria-haspopup=menu]`).click();

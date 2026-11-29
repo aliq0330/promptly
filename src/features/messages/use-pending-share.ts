@@ -114,7 +114,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
         })
         .catch(() => undefined);
     } else if (quoteId) {
-      // Alıntı (docs/history/499-*): başlık alıntılanan içeriğin başlığıdır; okunamıyorsa (silindi/gizlendi/engel) başlık gelmez ve gönderilemez.
+      // Alıntı (docs/history/500-*): başlık alıntılanan içeriğin başlığıdır; okunamıyorsa (silindi/gizlendi/engel) başlık gelmez ve gönderilemez.
       fetchQuoteById(quoteId)
         .then((result) => {
           const title = result ? (result.content ? summarizeContent(result.content).title : (result.skill?.title ?? null)) : null;

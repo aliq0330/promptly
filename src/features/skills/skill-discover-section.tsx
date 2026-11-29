@@ -123,12 +123,12 @@ export function SkillFilterSections({ filters }: { filters: SkillDiscoverFilters
 /**
  * Keşfet → Skill'ler (docs/history/392-*): sunucu sorgusu `skill_feed_page` (keyset). Süzgeçler ve sıralama veritabanında uygulanır; metin araması varsa
  * her kartın altında eşleşmenin nerede bulunduğu yazar. Arama kutusu SAYFANIN kutusudur (docs/history/498-*: Keşfet'in üstündeki kutu açık bölümü arar,
- * Skill bölümünde ikinci bir kutu YOKTUR; kutudaki @kişi ve #etiket çipleri de listeye uygulanır, docs/history/499-*); Filtre düğmesi bölüm menüsünün satırındadır.
+ * Skill bölümünde ikinci bir kutu YOKTUR; kutudaki @kişi ve #etiket çipleri de listeye uygulanır, docs/history/500-*); Filtre düğmesi bölüm menüsünün satırındadır.
  * Bu, Skill'lerin TEK liste yüzeyidir (docs/history/419-*): eski `/skills` adresi buraya yönlenir, Ana Sayfa'da Skill çipi yoktur.
  */
 export function SkillDiscoverSection({ search, filters }: { search: InlineSearch; filters: SkillDiscoverFilters }) {
   const { t } = useTranslation();
-  // Metin 300 ms bekletilir; @kişi / #etiket çipleri bilinçli bir seçimdir, hemen uygulanır (docs/history/499-*: sunucu `p_author_ids` / `p_tag_slugs`).
+  // Metin 300 ms bekletilir; @kişi / #etiket çipleri bilinçli bir seçimdir, hemen uygulanır (docs/history/500-*: sunucu `p_author_ids` / `p_tag_slugs`).
   const [query, setQuery] = useState(search.query.trim());
   useEffect(() => {
     const id = setTimeout(() => setQuery(search.query.trim()), 300);

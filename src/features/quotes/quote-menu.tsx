@@ -168,7 +168,7 @@ function QuoteMenuRows({
 }
 
 /**
- * Alıntının ⋮ menüsü (kartta ve alıntı sayfasında AYNI bileşen; docs/history/498-*, 499-*): normal gönderilerin menüsüyle aynı kabuk (`ActionMenu`:
+ * Alıntının ⋮ menüsü (kartta ve alıntı sayfasında AYNI bileşen; docs/history/498-*, 500-*): normal gönderilerin menüsüyle aynı kabuk (`ActionMenu`:
  * yatay üç nokta, telefonda alttan açılan kart) ve aynı satırlar: Paylaş (yalnız kartta — sayfada eylem çubuğunda) · İstatistik · kendi alıntısı: Notu düzenle +
  * Alıntıyı sil (onaylı) · başkasının alıntısı: Takip et (yalnız kartta) · Sessize al · Engelle · Şikâyet et. Alıntılanan içeriğin kendi yönetimi orijinalin
  * sayfasında kalır.
