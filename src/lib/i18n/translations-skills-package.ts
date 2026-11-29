@@ -9,7 +9,7 @@ export const skillPackageTranslations = {
   "skill.advanced.on": { tr: "Açık", en: "On" },
   "skill.advanced.off": { tr: "Kapalı", en: "Off" },
   "skill.advanced.body": {
-    tr: "Gelişmiş modda Skill'ine dosya ekleyebilir, ZIP içe aktarabilir, Prompt/Workflow/Ayar paketi bağlayabilir ve her yayında değişmez bir sürüm (ZIP) oluşturabilirsin.",
+    tr: "Gelişmiş modda becerine dosya ekleyebilir, ZIP içe aktarabilir, Prompt/Workflow/Ayar paketi bağlayabilir ve her yayında değişmez bir sürüm (ZIP) oluşturabilirsin.",
     en: "In advanced mode you can add files to your Skill, import a ZIP, link Prompts/Workflows/Presets and create an immutable version (ZIP) on every publish.",
   },
   "skill.advanced.turnOn": { tr: "Gelişmiş modu aç", en: "Turn on advanced mode" },
@@ -21,26 +21,26 @@ export const skillPackageTranslations = {
   // --- Hatalar ---
   "skill.error.files": { tr: "Dosya işlemi tamamlanamadı. Tekrar dene.", en: "The file operation could not be completed. Try again." },
   "skill.error.publish": { tr: "Sürüm yayınlanamadı. Tekrar dene.", en: "The version could not be published. Try again." },
-  "error.skillTooManyFiles": { tr: "Bir Skill en çok 100 dosya içerebilir.", en: "A Skill can have at most 100 files." },
-  "error.skillFilesTooLarge": { tr: "Skill dosyalarının toplamı 40 MB'ı aşamaz.", en: "A Skill's files can't add up to more than 40 MB." },
-  "error.skillQuotaExceeded": { tr: "Skill depolama kotan (200 MB) doldu.", en: "You've reached your Skill storage quota (200 MB)." },
-  "error.skillTooManyTags": { tr: "Bir Skill en çok 10 etiket alabilir.", en: "A Skill can have at most 10 tags." },
-  "error.skillTooManyRelations": { tr: "Bir Skill en çok 20 içerik bağlayabilir.", en: "A Skill can link at most 20 pieces of content." },
+  "error.skillTooManyFiles": { tr: "Bir beceri en çok 100 dosya içerebilir.", en: "A Skill can have at most 100 files." },
+  "error.skillFilesTooLarge": { tr: "Beceri dosyalarının toplamı 40 MB'ı aşamaz.", en: "A Skill's files can't add up to more than 40 MB." },
+  "error.skillQuotaExceeded": { tr: "Beceri depolama kotan (200 MB) doldu.", en: "You've reached your Skill storage quota (200 MB)." },
+  "error.skillTooManyTags": { tr: "Bir beceri en çok 10 etiket alabilir.", en: "A Skill can have at most 10 tags." },
+  "error.skillTooManyRelations": { tr: "Bir beceri en çok 20 içerik bağlayabilir.", en: "A Skill can link at most 20 pieces of content." },
   "error.skillRelationNotPublic": { tr: "Yalnız yayınlanmış ve herkese açık içerik bağlanabilir.", en: "Only published, public content can be linked." },
   "error.skillVersionInvalid": { tr: "Sürüm 1.2.3 biçiminde olmalı.", en: "The version must look like 1.2.3." },
   "error.skillVersionExists": { tr: "Bu sürüm zaten yayınlanmış.", en: "This version has already been published." },
   "error.skillVersionNotNewer": { tr: "Yeni sürüm numarası, yayınlanmış en yüksek sürümden büyük olmalı.", en: "The new version must be higher than the latest published one." },
   "error.skillChangelogRequired": { tr: "İlk yayından sonra her sürüm için bir değişiklik notu yaz.", en: "Write a changelog for every version after the first." },
   "error.skillPublishRateLimit": { tr: "Bugün çok sayıda sürüm yayınladın. Yarın tekrar dene.", en: "You've published a lot of versions today. Try again tomorrow." },
-  "error.skillNotFound": { tr: "Skill bulunamadı ya da sana ait değil.", en: "Skill not found, or it isn't yours." },
+  "error.skillNotFound": { tr: "Beceri bulunamadı ya da sana ait değil.", en: "Skill not found, or it isn't yours." },
   "error.skillVersionImmutable": { tr: "Yayınlanmış bir sürüm değiştirilemez.", en: "A published version can't be changed." },
-  "error.skillPublishViaEdge": { tr: "Dosyalı bir Skill yalnız yayın penceresinden yayınlanır; sürüm numarası da oradan gelir.", en: "A Skill with files can only be published from the publish dialog; the version number comes from there too." },
+  "error.skillPublishViaEdge": { tr: "Dosyalı bir beceri yalnız yayın penceresinden yayınlanır; sürüm numarası da oradan gelir.", en: "A Skill with files can only be published from the publish dialog; the version number comes from there too." },
   "error.skillSecretFound": { tr: "Metinde özel anahtar ya da JWT var gibi görünüyor; yayınlamadan önce kaldır.", en: "The text appears to contain a private key or a JWT; remove it before publishing." },
 
   // --- Paket bölümü ---
   "skill.pkg.sectionTitle": { tr: "Paket dosyaları", en: "Package files" },
   "skill.pkg.intro": {
-    tr: "Skill'inin yanında gelen dosyalar: kurallar, referanslar, örnekler, betikler ve araç tanımı. Yayınladığında bunlardan SKILL.md, metadata.json ve LICENSE ile birlikte değişmez bir ZIP oluşur.",
+    tr: "Becerinin yanında gelen dosyalar: kurallar, referanslar, örnekler, betikler ve araç tanımı. Yayınladığında bunlardan SKILL.md, metadata.json ve LICENSE ile birlikte değişmez bir ZIP oluşur.",
     en: "The files that ship with your Skill: rules, references, examples, scripts and tool definitions. When you publish, they're packaged with SKILL.md, metadata.json and LICENSE into an immutable ZIP.",
   },
   "skill.pkg.noRunNotice": { tr: "Promptly hiçbir dosyayı çalıştırmaz; betikler yalnızca veridir. İzinli türler: .md .txt .json .yaml .csv .pdf .png .jpg .webp ve işaretli betikler (.sh .py .js .ps1 .bat).", en: "Promptly never runs any file; scripts are only data. Allowed types: .md .txt .json .yaml .csv .pdf .png .jpg .webp and flagged scripts (.sh .py .js .ps1 .bat)." },
@@ -53,7 +53,7 @@ export const skillPackageTranslations = {
   "skill.pkg.uploaded": { tr: "Yüklendi", en: "Uploaded" },
   "skill.pkg.cancelUpload": { tr: "Yüklemeyi iptal et", en: "Cancel upload" },
   "skill.pkg.uploadsBusy": { tr: "Dosya yüklemeleri bitsin, sonra kaydet.", en: "Wait for the file uploads to finish, then save." },
-  "skill.pkg.needTitleFirst": { tr: "Dosya eklemeden önce Skill'ine en az 3 karakterlik bir ad ver.", en: "Give your Skill a name of at least 3 characters before adding files." },
+  "skill.pkg.needTitleFirst": { tr: "Dosya eklemeden önce becerine en az 3 karakterlik bir ad ver.", en: "Give your Skill a name of at least 3 characters before adding files." },
   "skill.pkg.fileCount": { tr: "{{count}} dosya", en: "{{count}} files" },
   "skill.pkg.empty": { tr: "Boş", en: "Empty" },
   "skill.pkg.folderEmpty": { tr: "Bu klasörde henüz dosya yok.", en: "No files in this folder yet." },
@@ -70,7 +70,7 @@ export const skillPackageTranslations = {
   "skill.pkg.folder.toolsHint": { tr: "tools/ — örn. manifest.json (yalnız veri)", en: "tools/ — e.g. manifest.json (data only)" },
   "skill.pkg.folder.root": { tr: "Diğer dosyalar", en: "Other files" },
   "skill.pkg.folder.rootHint": { tr: "Paket kökündeki dosyalar (örn. README.md)", en: "Files at the package root (e.g. README.md)" },
-  "skill.pkg.scriptsNotice": { tr: "Betikler Promptly'de çalıştırılmaz. Skill'i indirenler onları çalıştırmadan önce incelemeli; bu yüzden pakette ve sayfada betik olarak işaretlenir.", en: "Scripts are never run on Promptly. People who download the Skill should review them before running; they're flagged as scripts in the package and on the page." },
+  "skill.pkg.scriptsNotice": { tr: "Betikler Promptly'de çalıştırılmaz. Beceriyi indirenler onları çalıştırmadan önce incelemeli; bu yüzden pakette ve sayfada betik olarak işaretlenir.", en: "Scripts are never run on Promptly. People who download the Skill should review them before running; they're flagged as scripts in the package and on the page." },
   "skill.pkg.scriptBadge": { tr: "Betik", en: "Script" },
   "skill.pkg.upload": { tr: "Dosya yükle", en: "Upload files" },
   "skill.pkg.replace": { tr: "Dosyayı değiştir", en: "Replace file" },
@@ -97,9 +97,9 @@ export const skillPackageTranslations = {
   "skill.pkg.tabPreview": { tr: "Önizleme", en: "Preview" },
   "skill.pkg.treeLabel": { tr: "Dosya ağacı", en: "File tree" },
   // Dosya gezgini (docs/history/407-*)
-  "skill.pkg.treeTitle": { tr: "Skill dosyaları", en: "Skill files" },
+  "skill.pkg.treeTitle": { tr: "Beceri dosyaları", en: "Skill files" },
   "skill.sectionFiles": { tr: "Dosyalar", en: "Files" },
-  "skill.filesIntro": { tr: "SKILL.md talimatın kendisidir. İstersen kural, referans ve örnek dosyaları da ekle; dosya eklemek Skill'i paketli yapar.", en: "SKILL.md is the instruction itself. Add rule, reference and example files if you like; adding a file makes the Skill a package." },
+  "skill.filesIntro": { tr: "SKILL.md talimatın kendisidir. İstersen kural, referans ve örnek dosyaları da ekle; dosya eklemek beceriyi paketli yapar.", en: "SKILL.md is the instruction itself. Add rule, reference and example files if you like; adding a file makes the Skill a package." },
   "skill.pkg.requiredMeta": { tr: "Zorunlu", en: "Required" },
   "skill.pkg.frontmatterNotice": { tr: "Gri satırlar üst bilgidir. Ad, açıklama, lisans ve sürüm yukarıdaki alanlardan gelir; burada elle değişmez.", en: "The grey lines are the header. Name, description, license and version come from the fields above and can't be edited here." },
   "skill.pkg.unsavedFiles": { tr: "{{count}} dosyada kaydedilmemiş değişiklik var.", en: "{{count}} file(s) have unsaved changes." },
@@ -163,7 +163,7 @@ export const skillPackageTranslations = {
 
   // --- Bağlı içerik ---
   "skill.rel.sectionTitle": { tr: "Bağlı içerik", en: "Linked content" },
-  "skill.rel.intro": { tr: "Bu Skill'le birlikte kullanılan Prompt, Workflow ve Ayar paketlerini bağla. İçerik kopyalanmaz, bağlantı olarak kalır.", en: "Link the Prompts, Workflows and Presets that go with this Skill. Content isn't copied; it stays a link." },
+  "skill.rel.intro": { tr: "Bu beceriyle birlikte kullanılan Prompt, Workflow ve Ayar paketlerini bağla. İçerik kopyalanmaz, bağlantı olarak kalır.", en: "Link the Prompts, Workflows and Presets that go with this Skill. Content isn't copied; it stays a link." },
   "skill.rel.empty": { tr: "Henüz bağlı içerik yok.", en: "No linked content yet." },
   "skill.rel.addPrompt": { tr: "Prompt bağla", en: "Link a Prompt" },
   "skill.rel.addWorkflow": { tr: "Workflow bağla", en: "Link a Workflow" },
@@ -173,7 +173,7 @@ export const skillPackageTranslations = {
 
   // --- Sürüm yayını ---
   "skill.publish.title": { tr: "Sürüm yayınla", en: "Publish a version" },
-  "skill.publish.introFirst": { tr: "Bu, Skill'inin ilk yayını. Paket bir kez derlenir ve sonra değişmez.", en: "This is your Skill's first release. The package is built once and never changes afterwards." },
+  "skill.publish.introFirst": { tr: "Bu, becerinin ilk yayını. Paket bir kez derlenir ve sonra değişmez.", en: "This is your Skill's first release. The package is built once and never changes afterwards." },
   "skill.publish.introNext": { tr: "Son yayınlanan sürüm {{latest}}. Yeni sürüm için ne tür bir değişiklik yaptığını seç ve bir not yaz.", en: "The latest published version is {{latest}}. Choose what kind of change this is and write a note." },
   "skill.publish.bumpLabel": { tr: "Değişiklik türü", en: "Type of change" },
   "skill.publish.bumpPatch": { tr: "Düzeltme", en: "Fix" },
@@ -202,7 +202,7 @@ export const skillPackageTranslations = {
   "skill.publish.error.skill_version_not_newer": { tr: "Sürüm, yayınlanmış en yüksek sürümden büyük olmalı.", en: "The version must be higher than the latest published one." },
   "skill.publish.error.skill_changelog_required": { tr: "Değişiklik notu zorunlu.", en: "A changelog is required." },
   "skill.publish.error.skill_publish_rate_limit": { tr: "Bugün çok sayıda sürüm yayınladın (günde en çok 10). Yarın tekrar dene.", en: "You've published too many versions today (10 per day). Try again tomorrow." },
-  "skill.publish.error.skill_not_found": { tr: "Skill bulunamadı ya da sana ait değil.", en: "Skill not found, or it isn't yours." },
+  "skill.publish.error.skill_not_found": { tr: "Beceri bulunamadı ya da sana ait değil.", en: "Skill not found, or it isn't yours." },
 
   // --- Detay sayfası ---
   "skill.detail.downloadZip": { tr: "ZIP indir ({{version}})", en: "Download ZIP ({{version}})" },

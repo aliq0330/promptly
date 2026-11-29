@@ -135,7 +135,7 @@ async function openBoth(page, extra = "") {
 
 await scenario("1. Boş durum: başlık, açıklama, 'Prompt ekle' seçici pencereyi açar; sekmeler adreste", async ({ page }) => {
   await page.goto(`${BASE}/prompts/compare`);
-  await page.getByRole("heading", { level: 1, name: "Prompt Compare" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Prompt karşılaştırma" }).waitFor();
   await page.getByText("Henüz karşılaştırılacak prompt seçmedin.").waitFor();
   for (const label of ["Karşılaştır", "Sürüm Kıyasla", "Çıktı Karşılaştır", "DNA Analizi"]) await page.getByRole("tab", { name: label, exact: true }).waitFor();
   await page.getByRole("button", { name: "Prompt ekle" }).click();
@@ -365,7 +365,7 @@ await scenario("16. Prompt sayfası ⋮ → 'Karşılaştırmaya ekle': ilk prom
   assert.equal(await page.evaluate(() => localStorage.getItem("promptly-compare-tray")), null, "kutu bir kez tüketilir");
 }, { detail: true });
 
-await scenario("17. Gezinme: kenar çubuğunda 'Prompt Compare' yanar, Keşfet yanmaz", async ({ page }) => {
+await scenario("17. Gezinme: kenar çubuğunda 'Prompt karşılaştırma' yanar, Keşfet yanmaz", async ({ page }) => {
   await page.goto(`${BASE}/prompts/compare`);
   const link = page.locator('a[href*="/prompts/compare"][aria-current="page"]').first();
   await link.waitFor();

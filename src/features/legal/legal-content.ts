@@ -103,14 +103,14 @@ export const PRIVACY_POLICY: LegalDocument = {
       ],
     },
     {
-      title: { tr: "Skill'ler", en: "Skills" },
+      title: { tr: "Beceriler", en: "Skills" },
       blocks: [
         p(
-          "Bir Skill yayınladığında başlığı, açıklaması, talimatı (SKILL.md) ve yüklediğin paket dosyaları saklanır. Taslak ve özel Skill'lerin dosyaları yalnızca sana görünür; herkese açık yayınladığın sürümün paketini (ZIP) herkes indirebilir. Bir Skill'i indirdiğinde ya da kullanım olarak saydığımız bir işlem yaptığında, hangi hesabın hangi Skill'i hangi gün kullandığı kaydedilir; bu kayıt kimseye gösterilmez, Skill sahibi yalnızca toplu sayıyı görür. Sabitlediğin sürümler ve kaydettiğin Skill'ler hesabına bağlı tutulur; Skill'ini yayınladığında takipçilerine, sabitlediğin bir Skill'in yeni sürümü çıktığında sana bildirim gönderilir.",
+          "Bir beceri yayınladığında başlığı, açıklaması, talimatı (SKILL.md) ve yüklediğin paket dosyaları saklanır. Taslak ve özel becerilerin dosyaları yalnızca sana görünür; herkese açık yayınladığın sürümün paketini (ZIP) herkes indirebilir. Bir beceriyi indirdiğinde ya da kullanım olarak saydığımız bir işlem yaptığında, hangi hesabın hangi beceriyi hangi gün kullandığı kaydedilir; bu kayıt kimseye gösterilmez, beceri sahibi yalnızca toplu sayıyı görür. Sabitlediğin sürümler ve kaydettiğin beceriler hesabına bağlı tutulur; becerini yayınladığında takipçilerine, sabitlediğin bir becerinin yeni sürümü çıktığında sana bildirim gönderilir.",
           "When you publish a Skill we store its title, description, instructions (SKILL.md) and the package files you upload. The files of draft and private Skills are visible only to you; the package (ZIP) of a version you publish publicly can be downloaded by anyone. When you download a Skill or do something we count as use, we record which account used which Skill on which day; this record is shown to nobody, and a Skill's owner sees only the totals. The versions you pin and the Skills you save are kept on your account; your followers get a notification when you publish a Skill, and you get one when a Skill you pinned gets a new version.",
         ),
         p(
-          "Skill dosyaları sunucularımızda çalıştırılmaz; yalnızca saklanır, taranır (örneğin içine yanlışlıkla gizli anahtar konup konmadığı) ve indirilmek üzere sunulur.",
+          "Beceri dosyaları sunucularımızda çalıştırılmaz; yalnızca saklanır, taranır (örneğin içine yanlışlıkla gizli anahtar konup konmadığı) ve indirilmek üzere sunulur.",
           "Skill files are never run on our servers; they are only stored, scanned (for example for secret keys put in by mistake) and offered for download.",
         ),
       ],
@@ -292,14 +292,14 @@ export const TERMS_OF_USE: LegalDocument = {
       ],
     },
     {
-      title: { tr: "Skill'ler", en: "Skills" },
+      title: { tr: "Beceriler", en: "Skills" },
       blocks: [
         p(
-          "Skill, bir yapay zekâ aracına bir işi öğreten talimat ve isteğe bağlı dosyalardan (kurallar, referanslar, örnekler, betikler) oluşan pakettir. Bir Skill yayınlarken içeriğin sana ait olduğunu ya da yayınlama hakkına sahip olduğunu, seçtiğin lisansın doğru olduğunu ve içinde gizli anahtar, parola ya da başkasının kişisel verisi bulunmadığını kabul edersin. Zararlı yazılım, başkasının hesabına ya da sistemine zarar vermeye yarayan kod ve yanıltıcı Skill'ler yasaktır; bunları kaldırabilir, hesabı kısıtlayabiliriz.",
+          "Beceri, bir yapay zekâ aracına bir işi öğreten talimat ve isteğe bağlı dosyalardan (kurallar, referanslar, örnekler, betikler) oluşan pakettir. Bir beceri yayınlarken içeriğin sana ait olduğunu ya da yayınlama hakkına sahip olduğunu, seçtiğin lisansın doğru olduğunu ve içinde gizli anahtar, parola ya da başkasının kişisel verisi bulunmadığını kabul edersin. Zararlı yazılım, başkasının hesabına ya da sistemine zarar vermeye yarayan kod ve yanıltıcı beceriler yasaktır; bunları kaldırabilir, hesabı kısıtlayabiliriz.",
           "A Skill is a package of instructions and optional files (rules, references, examples, scripts) that teaches an AI tool a job. When you publish a Skill you confirm that the content is yours or that you have the right to publish it, that the license you pick is correct, and that it contains no secret keys, passwords or other people's personal data. Malware, code meant to harm other people's accounts or systems, and misleading Skills are forbidden; we may remove them and restrict the account.",
         ),
         p(
-          "Başkasının Skill'ini kullanırken lisans şartlarına (atıf dahil) uymak sana aittir. Skill'ler, özellikle betik içerenler, kod gibi davranabilir: Promptly bu dosyaları çalıştırmaz, güvenliklerini ya da amaca uygunluklarını garanti etmez ve onları yapay zekâ aracına vermeden ya da çalıştırmadan önce okuyup kontrol etmek senin sorumluluğundadır. Betik içeren bir Skill'in indirmesi sırasında bu konuda ayrıca uyarırız.",
+          "Başkasının becerisini kullanırken lisans şartlarına (atıf dahil) uymak sana aittir. Beceriler, özellikle betik içerenler, kod gibi davranabilir: Promptly bu dosyaları çalıştırmaz, güvenliklerini ya da amaca uygunluklarını garanti etmez ve onları yapay zekâ aracına vermeden ya da çalıştırmadan önce okuyup kontrol etmek senin sorumluluğundadır. Betik içeren bir becerinin indirmesi sırasında bu konuda ayrıca uyarırız.",
           "When you use someone else's Skill, following its license (including attribution) is up to you. Skills, especially ones with scripts, can act like code: Promptly does not run these files, does not guarantee their safety or fitness for a purpose, and reading and checking them before giving them to an AI tool or running them is your responsibility. We also warn about this when you download a Skill that contains scripts.",
         ),
       ],
@@ -308,7 +308,7 @@ export const TERMS_OF_USE: LegalDocument = {
       title: { tr: "Otomatik erişim (API ve MCP)", en: "Automated access (API and MCP)" },
       blocks: [
         p(
-          "Promptly'nin herkese açık API'sini ve MCP paketini (promptly-mcp) kullanabilirsin; bunlar yalnızca herkese açık içeriği (prompt, istek, ayar paketi, workflow ve Skill'lerin metni ile dosya listesi; herkese açık bir promptun sonuçları, sürüm geçmişi ve yorumları dahil) okur ve hesap gerektirmez. Siteyi aşırı yüklememeli ve uyguladığımız sınırları aşmaya çalışmamalısın; sınırları aşan ya da siteye zarar veren kullanımı engelleyebiliriz. Bu araçların döndürdüğü metinler kullanıcı içeriğidir: bir yapay zekâ aracına ya da otomasyona vermeden önce kontrol etmek ve sonuçlarından sorumlu olmak sana aittir.",
+          "Promptly'nin herkese açık API'sini ve MCP paketini (promptly-mcp) kullanabilirsin; bunlar yalnızca herkese açık içeriği (prompt, istek, ayar paketi, workflow ve becerilerin metni ile dosya listesi; herkese açık bir promptun sonuçları, sürüm geçmişi ve yorumları dahil) okur ve hesap gerektirmez. Siteyi aşırı yüklememeli ve uyguladığımız sınırları aşmaya çalışmamalısın; sınırları aşan ya da siteye zarar veren kullanımı engelleyebiliriz. Bu araçların döndürdüğü metinler kullanıcı içeriğidir: bir yapay zekâ aracına ya da otomasyona vermeden önce kontrol etmek ve sonuçlarından sorumlu olmak sana aittir.",
           "You may use Promptly's public API and MCP package (promptly-mcp); they only read public content (prompts, requests, presets, workflows and the text and file list of Skills; including the results, version history and comments of a public prompt) and need no account. You must not overload the site or try to get around the limits we apply; we may block use that exceeds them or harms the site. The text these tools return is user content: checking it before you give it to an AI tool or automation, and being responsible for the results, is up to you.",
         ),
         p(

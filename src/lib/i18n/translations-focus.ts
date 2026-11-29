@@ -12,7 +12,7 @@ export const focusTranslations = {
   "focusFeed.readyToCopy": { tr: "Kopyalamaya hazır · {{count}} karakter", en: "Ready to copy · {{count}} characters" },
   "focusFeed.repliesCount": { tr: "{{count}} yanıt", en: "{{count}} replies" },
   "focusFeed.workflowStrip": { tr: "{{count}} adım · kendi anahtarınla otomatik de çalışır", en: "{{count}} steps · also runs automatically with your own key" },
-  "focusFeed.openSkill": { tr: "Skill'i aç", en: "Open Skill" },
+  "focusFeed.openSkill": { tr: "Beceriyi aç", en: "Open Skill" },
   "focusFeed.openCard": { tr: "Prompt kartını aç", en: "Open the prompt card" },
   "focusFeed.stepFallback": { tr: "Adım {{n}}", en: "Step {{n}}" },
   "focusFeed.resultOf": { tr: "{{current}}/{{total}} sonuç", en: "Result {{current}}/{{total}}" },

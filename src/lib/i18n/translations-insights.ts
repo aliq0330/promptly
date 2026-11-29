@@ -45,7 +45,7 @@ export const insightsTranslations = {
   "insights.chart.peakCopies": { tr: "{{count}} kopyalama", en: "{{count}} copies" },
   "insights.chart.peakReactions": { tr: "{{count}} tepki", en: "{{count}} reactions" },
 
-  "insights.skills.title": { tr: "Skill'ler", en: "Skills" },
+  "insights.skills.title": { tr: "Beceriler", en: "Skills" },
   "insights.skills.uses": { tr: "Kullanım", en: "Uses" },
   "insights.skills.reactions": { tr: "Tepki", en: "Reactions" },
   "insights.skills.comments": { tr: "Yorum", en: "Comments" },
