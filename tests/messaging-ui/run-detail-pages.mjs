@@ -109,14 +109,34 @@ for (const kind of ["workflow", "request"]) {
     await page.getByRole("menuitem", { name: "İlişki haritasını aç" }).waitFor();
   });
 }
-await scenario("2c. prompt: çıktı görseli bantta kendi oranında, kırpılmadan; telefonda en çok 240px yükseklik, sayfaya sığar", "prompt", async ({ page }) => {
+await scenario("2c. prompt: çıktı görseli telefonda kenardan kenara, kendi oranında, kırpılmadan; en çok %68 yükseklik (≤560px) ve başlık görselin ALTINDA", "prompt", async ({ page }) => {
   const art = page.locator("[data-detail-band] figure button").first();
   await art.waitFor();
   const b = await box(art);
   const h = await art.evaluate((el) => el.getBoundingClientRect().height);
-  assert.ok(h <= 241 && h >= 150, `art height on phones (${h})`);
-  assert.ok(b.width <= 390 - 31, `art fits the page (${b.width})`);
+  assert.ok(h > 240 && h <= 561, `art is no longer squeezed to 240px, capped at 560px on phones (${h})`);
+  assert.ok(b.width >= 390 * 0.75 && b.width <= 390 + 1, `art uses the screen width (${b.width})`);
+  const title = await box(page.locator("[data-detail-band] h1"));
+  assert.ok(title.top >= b.bottom - 1, "title sits under the art on phones");
 }, { viewport: { width: 390, height: 844 } });
+await scenario("2f. prompt: tablette görsel ortada büyük (≤600px), başlık altında; masaüstünde yan yana (kapak ≤520px geniş)", "prompt", async ({ page }) => {
+  const art = page.locator("[data-detail-band] figure button").first();
+  await art.waitFor();
+  const b = await box(art);
+  const h = await art.evaluate((el) => el.getBoundingClientRect().height);
+  const title = await box(page.locator("[data-detail-band] h1"));
+  assert.ok(h > 240 && h <= 601 && b.width > 390, `tablet art (${b.width}×${h})`);
+  assert.ok(title.top >= b.bottom - 1, "title under the art on tablets");
+}, { viewport: { width: 820, height: 1180 } });
+await scenario("2g. prompt: masaüstünde kapak solda, başlık sağında (yan yana), kapak 300px'ten büyük", "prompt", async ({ page }) => {
+  const art = page.locator("[data-detail-band] figure button").first();
+  await art.waitFor();
+  const b = await box(art);
+  const h = await art.evaluate((el) => el.getBoundingClientRect().height);
+  const title = await box(page.locator("[data-detail-band] h1"));
+  assert.ok(h > 240 && h <= 561 && b.width > 300 && b.width <= 521, `desktop art (${b.width}×${h})`);
+  assert.ok(title.left >= b.right - 1, "title beside the art on desktop");
+}, { viewport: { width: 1440, height: 1000 } });
 
 // 3 — yorumlar kısa açılır (3), 'Tümünü gör' hepsini açar ve 'Daha az göster' geri toplar; yeni yorum yazınca hepsi açık
 // Varsayılan sıra EN YENİ (docs/history/385-*): ilk üç = Mert · Selin · Elif; gizli kalan en eski (Deniz).

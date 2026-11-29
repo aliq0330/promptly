@@ -227,6 +227,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
     <DetailShell
       band={
         <DetailBand
+          hero
           art={art}
           backdrop={live.referenceImage ? <StorageImage src={live.referenceImage.url} alt="" fill sizes="50vw" className="object-cover" /> : undefined}
           kicker={

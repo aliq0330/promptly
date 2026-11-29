@@ -128,6 +128,7 @@ export function ResultDetailView() {
     <DetailShell
       band={
         <DetailBand
+          hero
           data-result-band=""
           backdrop={picture ? <StorageImage src={picture} alt="" fill sizes="100vw" className="object-cover" /> : undefined}
           art={art}

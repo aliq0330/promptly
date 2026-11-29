@@ -148,6 +148,7 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
     <DetailShell
       band={
         <DetailBand
+          hero
           art={art}
           // eslint-disable-next-line @next/next/no-img-element -- decorative tint of the same cover
           backdrop={preset.coverUrl ? <img src={preset.coverUrl} alt="" className="h-full w-full object-cover" /> : undefined}

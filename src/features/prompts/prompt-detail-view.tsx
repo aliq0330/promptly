@@ -171,6 +171,7 @@ export function PromptDetailView({ prompt }: { prompt: Prompt }) {
       entrance={morphingCover ? "fade" : "rise"}
       band={
         <DetailBand
+          hero
           art={art}
           backdrop={media ? <StorageImage src={media.url} alt="" fill sizes="50vw" className="object-cover" /> : undefined}
           tint={media?.color}
