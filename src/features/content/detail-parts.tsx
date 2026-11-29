@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
 import { ArrowRight } from "@/components/icons/arrow-right";
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { DemoAccountBadge } from "@/components/ui/demo-badge";
 import { StorageImage, StorageImg } from "@/components/ui/storage-media";
@@ -73,6 +73,7 @@ export function DetailBand({
   before,
   menu,
   compact,
+  hero,
   ...rest
 }: {
   art: ReactNode;
@@ -90,8 +91,49 @@ export function DetailBand({
   menu?: ReactNode;
   /** Topic pages (tag / category / tool, docs/history/211-*): on phones the small art sits BESIDE the title instead of above it. */
   compact?: boolean;
+  /**
+   * Post detail pages (prompt / request / workflow / preset / result): the PICTURE is the page's main thing. On phones and
+   * tablets the art sits on its own blurred block — edge to edge on phones, centred and rounded on tablets — and the
+   * kicker / title / author lines sit UNDER it on the page colour; from `lg` it is the usual side-by-side band.
+   */
+  hero?: boolean;
   [data: `data-${string}`]: string | undefined;
 }) {
+  if (hero) {
+    return (
+      <header
+        data-detail-band
+        {...rest}
+        className="relative isolate lg:bg-[var(--band-tint,var(--color-primary-soft))]"
+        style={tint ? ({ "--band-tint": bandTint(tint) } as CSSProperties) : undefined}
+      >
+        {before}
+        <div className="mx-auto flex w-full max-w-6xl flex-col lg:flex-row lg:items-end lg:gap-9 lg:px-8 lg:py-10">
+          {/* The art block: its own tinted box below `lg` (the backdrop only fills it); from `lg` it dissolves (`contents`) so the
+              backdrop and the ⋮ menu belong to the whole band again. */}
+          <div className="relative isolate flex flex-col items-center bg-[var(--band-tint,var(--color-primary-soft))] max-md:[&>span]:my-6 md:px-6 md:py-7 lg:contents lg:*:shrink-0">
+            {backdrop && (
+              <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+                <div className="absolute inset-0 scale-150 opacity-70 blur-3xl saturate-150">{backdrop}</div>
+                <div className="absolute inset-0 bg-background/55" />
+              </div>
+            )}
+            {menu && (
+              <div data-detail-menu className="absolute right-3 top-3 z-20 empty:hidden md:right-4 md:top-4 lg:right-[max(2rem,calc((100%-72rem)/2+2rem))]">
+                {menu}
+              </div>
+            )}
+            {art}
+          </div>
+          <div className="min-w-0 flex-1 space-y-3 px-3 pt-5 sm:px-6 lg:px-0 lg:pt-0">
+            {kicker}
+            {title}
+            {byline}
+          </div>
+        </div>
+      </header>
+    );
+  }
   return (
     <header data-detail-band {...rest} className="relative isolate bg-primary-soft" style={tint ? { backgroundColor: bandTint(tint) } : undefined}>
       {before}
@@ -126,8 +168,9 @@ export function DetailBand({
 }
 
 /**
- * The album art: the post's picture in its own aspect ratio (never cropped), at most 240px tall on phones and 300px from
- * `md` (beside the title from `lg`, at most 460px / 42% wide), opening the lightbox. `thumbnails` (more pictures) sit under it.
+ * The album art: the post's picture in its own aspect ratio (never cropped), opening the lightbox. Big — it is the page's main
+ * thing (the `hero` band): edge to edge on phones (at most 68dvh / 560px tall), centred and rounded on tablets (56dvh / 600px),
+ * beside the title from `lg` (at most 520px wide, 72dvh / 560px tall). `thumbnails` (more pictures) sit under it.
  */
 export function DetailArt({
   ratio,
@@ -147,7 +190,7 @@ export function DetailArt({
 }) {
   const { t } = useTranslation();
   return (
-    <figure className="flex w-full flex-col items-center gap-3 lg:w-[460px] lg:max-w-full lg:items-start">
+    <figure className="flex w-full flex-col items-center gap-3 lg:w-[520px] lg:max-w-[46%] lg:items-start">
       {onOpen ? (
         <button
           ref={buttonRef}
@@ -165,12 +208,13 @@ export function DetailArt({
         </div>
       )}
       <figcaption className="sr-only">{caption}</figcaption>
-      {thumbnails && <div className="flex flex-wrap justify-center gap-2 lg:justify-start">{thumbnails}</div>}
+      {thumbnails && <div className="flex flex-wrap justify-center gap-2 max-md:px-3 max-md:pb-3 lg:justify-start">{thumbnails}</div>}
     </figure>
   );
 }
 
-const ART_FRAME_CLASS = "relative block w-full overflow-hidden rounded-xl bg-surface-soft shadow-card [--art-h:240px] md:[--art-h:300px]";
+const ART_FRAME_CLASS =
+  "relative block w-full overflow-hidden bg-surface-soft [--art-h:min(68dvh,560px)] max-md:rounded-none md:rounded-xl md:shadow-card md:[--art-h:min(56dvh,600px)] lg:[--art-h:min(72dvh,560px)]";
 
 /** One thumbnail under the art (opens the lightbox at that image). */
 export function DetailArtThumb({ onOpen, children }: { onOpen: () => void; children: ReactNode }) {

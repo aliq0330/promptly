@@ -181,6 +181,7 @@ export function WorkflowDetailView({ workflowId }: { workflowId?: string } = {})
     <DetailShell
       band={
         <DetailBand
+          hero
           art={art}
           backdrop={cover ? <StorageImage src={cover.url} alt="" fill sizes="50vw" className="object-cover" /> : undefined}
           kicker={
