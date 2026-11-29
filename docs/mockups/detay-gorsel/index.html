@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detay sayfası görsel yerleşimi</title>
+<style>
+/* Mockup: prompt detay sayfasında görselin yerleşimi — "Şimdi" (mevcut) ↔ "Öneri".
+   Her çerçeve gerçek boyutta çizilir, sığması için küçültülür. Kırılımlar çerçeve genişliğine göre
+   (container query) çalışır: md = 768, lg = 1024 — uygulamadaki Tailwind kırılımlarıyla aynı. */
+:root {
+  --bg: #ffffff; --surface: #f5f5f5; --text: #363737; --text2: #5a5b5b; --muted: #77797a;
+  --border: #e6e6e6; --border-strong: #cfcfcf;
+  --primary: #ff6719; --primary-text: #b23b00; --primary-soft: #fff0e8;
+  --desk: #ebebeb; --bezel: #1b1b1b;
+  --font: system-ui, -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
+  --serif: "Spectral", Georgia, "Times New Roman", serif;
+  --r: 0.7869; /* görsel oranı (genişlik / yükseklik); düğmelerle değişir */
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+.page { max-width: 1760px; margin: 0 auto; padding: 24px 16px 80px; }
+h1.t { font-size: 28px; line-height: 1.15; margin: 0 0 6px; font-weight: 700; }
+.lead { margin: 0 0 20px; color: var(--text2); max-width: 78ch; font-size: 15px; line-height: 1.5; }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 0; background: color-mix(in srgb, var(--desk) 92%, transparent); backdrop-filter: blur(8px); margin-bottom: 8px; }
+.bar b { font-size: 13px; color: var(--text2); font-weight: 600; }
+.seg { display: inline-flex; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--text2); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-text); }
+h2.sec { font-size: 20px; margin: 34px 0 4px; font-weight: 700; }
+.sec-note { margin: 0 0 14px; color: var(--text2); font-size: 14px; line-height: 1.45; max-width: 90ch; }
+.row { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+.stage { flex: 0 1 var(--w); min-width: 0; max-width: 100%; }
+.stage .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
+.tag i { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.tag i.now { background: #e4e4e4; color: #555; }
+.tag i.new { background: var(--primary-soft); color: var(--primary-text); }
+.stage .cap { margin: 8px 0 0; font-size: 12.5px; color: var(--text2); line-height: 1.45; }
+.fit { position: relative; width: 100%; }
+.fit > .frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+/* ───────── çerçeve (uygulama görünümü) ───────── */
+.frame { width: var(--fw); height: var(--fh); background: var(--bg); overflow: hidden; position: relative; container-type: inline-size; container-name: fr;
+  border-radius: 28px; box-shadow: 0 0 0 8px var(--bezel), 0 18px 50px rgba(0,0,0,.18); }
+.frame.wide { border-radius: 12px; box-shadow: 0 0 0 5px var(--bezel), 0 18px 50px rgba(0,0,0,.16); }
+.app { display: flex; height: 100%; }
+.side { width: 248px; flex: none; border-right: 1px solid var(--border); padding: 20px 14px; display: none; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; color: var(--text2); }
+.frame.wide .side { display: flex; }
+.side .logo { margin: 0 8px 14px; }
+.side .it { padding: 10px 12px; border-radius: 12px; }
+.side .it.on { background: var(--primary-soft); color: var(--primary-text); }
+.side .cta { margin: 0 0 10px; background: var(--primary); color: #fff; text-align: center; padding: 11px; border-radius: 10px; font-weight: 700; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.top { height: 62px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); position: relative; z-index: 6; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 25px; letter-spacing: 0; color: var(--text); }
+.logo svg { width: 30px; height: 30px; }
+.av { width: 36px; height: 36px; border-radius: 50%; background: #d9cfc6 center/cover url(img/portre.jpg); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); flex: none; }
+.top .right { display: flex; gap: 14px; align-items: center; color: var(--text2); }
+.top .right span { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 7px; opacity: .8; display: none; }
+.frame.wide .top .right span { display: block; }
+.scroll { flex: 1; overflow: hidden; position: relative; }
+.bottom { flex: none; height: 76px; border-top: 1px solid var(--border); background: var(--bg); display: flex; justify-content: space-around; align-items: flex-start; padding-top: 10px; font-size: 12px; font-weight: 500; color: var(--text2); position: relative; z-index: 6; }
+.bottom div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bottom svg { width: 24px; height: 24px; }
+.frame.wide .bottom, .frame.tab .bottom { display: none; }
+.frame.tab .side { display: none; }
+
+/* ortak parçalar */
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--primary-text); }
+.kicker svg { width: 18px; height: 18px; }
+.ttl { font-size: 32px; line-height: 1.06; font-weight: 700; margin: 0; letter-spacing: 0; color: var(--text); }
+.by { display: flex; align-items: center; gap: 12px; }
+.by .av { width: 48px; height: 48px; border-radius: 12px; border-width: 2px; }
+.by .nm { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.by .sub { font-size: 15px; color: var(--muted); line-height: 1.3; }
+.by .follow { margin-left: auto; font: inherit; font-size: 14px; font-weight: 700; background: var(--primary); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; }
+.acts { display: flex; align-items: center; gap: 8px; }
+.acts .b { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--text); background: #fff; }
+.acts .b svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.acts .gap { flex: 1; }
+.lede { font-family: var(--serif); font-size: 19px; line-height: 1.55; color: var(--text); margin: 0; }
+.menu { position: absolute; z-index: 4; width: 44px; height: 44px; border-radius: 12px; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.menu i { display: block; width: 18px; height: 4px; background: radial-gradient(circle, var(--text) 1.8px, transparent 2px) 0 50%/6px 4px repeat-x; }
+.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd { position: absolute; inset: 0; overflow: hidden; background: #cdc6bf; }
+.bd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.5); filter: blur(40px) saturate(1.5); opacity: .7; }
+.bd::after { content: ""; position: absolute; inset: 0; background: rgb(255 255 255 / .55); }
+.chip { position: absolute; right: 12px; bottom: 12px; background: rgb(20 18 16 / .62); color: #fff; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.dots { display: flex; gap: 6px; justify-content: center; padding: 10px 0 0; }
+.dots b { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.dots b:first-child { background: var(--primary); }
+
+/* ───────── ŞİMDİ (mevcut `DetailBand` + `DetailArt`) ───────── */
+.now .band { position: relative; isolate: isolate; }
+.now .band .in { position: relative; display: flex; flex-direction: column; gap: 24px; padding: 44px 12px 28px; }
+.now .art { align-self: center; width: min(100%, calc(240px * var(--r))); aspect-ratio: var(--r); border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgb(0 0 0 / .14); }
+.now .txt { display: flex; flex-direction: column; gap: 12px; }
+.now .menu { top: 8px; right: 8px; }
+.now .acts-wrap { padding: 14px 12px; }
+@container fr (min-width: 768px) {
+  .now .band .in { padding: 44px 24px 28px; }
+  .now .art { width: min(100%, calc(300px * var(--r))); }
+  .now .menu { right: 16px; }
+  .now .acts-wrap { padding: 14px 24px; }
+}
+@container fr (min-width: 1024px) {
+  .now .band .in { flex-direction: row; align-items: flex-end; gap: 36px; padding: 40px 32px; }
+  .now .art-col { flex: none; width: 460px; max-width: 42%; }
+  .now .art { align-self: flex-start; width: min(100%, calc(300px * var(--r))); }
+  .now .txt { flex: 1; }
+  .now .menu { top: 16px; right: 32px; }
+  .now .acts-wrap { padding: 16px 32px; }
+}
+
+/* ───────── ÖNERİ ───────── */
+.new .top-wrap { display: grid; position: relative; }
+.new .art-cell { position: relative; overflow: hidden; display: grid; justify-items: center; }
+.new .art-cell .bd { z-index: 0; }
+.new figure { margin: 0; position: relative; z-index: 1; }
+/* telefon: kenardan kenara, en çok ekranın %68'i (≤560px), oran bozulmaz */
+.new .art { --maxh: min(calc(var(--fh) * .68), 560px); width: min(100%, calc(var(--maxh) * var(--r))); aspect-ratio: var(--r); overflow: hidden; border-radius: 0; position: relative; }
+.new .menu { top: 12px; right: 12px; }
+.new .txt { display: flex; flex-direction: column; gap: 12px; padding: 18px 12px 0; }
+.new .acts-wrap { padding: 16px 12px; }
+.new .ttl { font-size: 30px; }
+@container fr (min-width: 768px) {
+  /* tablet: ortada büyük, yumuşak köşeli; metin altında okuma sütununda */
+  .new .art-cell { padding: 28px 24px; }
+  .new .art { --maxh: min(calc(var(--fh) * .56), 600px); border-radius: 20px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
+  .new .menu { right: 16px; top: 16px; }
+  .new .txt { padding: 22px 24px 0; max-width: 720px; }
+  .new .acts-wrap { padding: 16px 24px; max-width: 720px; }
+  .new .ttl { font-size: 36px; }
+}
+@container fr (min-width: 1024px) {
+  /* masaüstü: yan yana; kapak büyür (≤ 560px yükseklik), metin bandın içinde */
+  .new .top-wrap { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 40px; padding: 40px 32px; }
+  .new .art-cell { display: contents; }
+  .new .art-cell .bd { z-index: 0; }
+  .new .art { --maxh: min(calc(var(--fh) * .72), 560px); width: min(520px, calc(var(--maxh) * var(--r))); }
+  .new .txt { padding: 0; max-width: none; position: relative; z-index: 1; }
+  .new .menu { top: 16px; right: 32px; }
+  .new .acts-wrap { padding: 16px 32px; max-width: none; }
+  .new .ttl { font-size: 40px; }
+}
+.pad { padding: 0 12px 24px; }
+@container fr (min-width: 768px) { .pad { padding: 0 24px 24px; max-width: 720px; } }
+@container fr (min-width: 1024px) { .pad { padding: 8px 32px 24px; max-width: none; } }
+.now .pad { padding-top: 0; }
+@container fr (min-width: 768px) { .now .pad { max-width: none; } }
+
+/* ───────── kurallar tablosu ───────── */
+.spec { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-top: 18px; overflow-x: auto; }
+.spec table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 640px; }
+.spec th, .spec td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.45; }
+.spec th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.spec td:first-child { font-weight: 700; white-space: nowrap; }
+.spec code { font-size: 12.5px; background: var(--surface); padding: 1px 6px; border-radius: 4px; }
+.spec ul { margin: 8px 0 0; padding-left: 18px; color: var(--text2); font-size: 14px; line-height: 1.55; }
+.spec h3 { margin: 0 0 6px; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="t">Detay sayfası: görsel nasıl yerleşmeli?</h1>
+  <p class="lead">Şimdi görsel bandın içinde küçük bir kutu (telefonda en çok 240 px, tablet/masaüstünde 300 px yükseklik) ve başlık/avatar bandın içinde onun altında.
+    Öneri: <b>görsel sayfanın asıl öğesi olsun</b> — telefonda kenardan kenara ve büyük, görselin altında başlık · yazar · eylemler; tablette ortada büyük; masaüstünde solda büyük kapak + sağda başlık.
+    Aşağıdaki oran düğmeleri dikey, kare, yatay ve çok dikey görselleri dener (görsel hiçbir yerde kırpılmaz).</p>
+
+  <div class="bar">
+    <b>Görsel oranı</b>
+    <div class="seg" id="ratio">
+      <button data-r="0.7869" aria-pressed="true">Dikey 4:5 (senin görselin)</button>
+      <button data-r="1">Kare 1:1</button>
+      <button data-r="1.7778">Yatay 16:9</button>
+      <button data-r="0.5625">Çok dikey 9:16</button>
+    </div>
+    <b>Birden çok görsel</b>
+    <div class="seg" id="multi">
+      <button data-m="0" aria-pressed="true">Tek</button>
+      <button data-m="1">3 görsel</button>
+    </div>
+  </div>
+
+  <h2 class="sec">1 · Telefon (390 px)</h2>
+  <p class="sec-note">Soldaki mevcut hâl: görsel 240 px'e sıkışıyor, bandın boş yanları ve üstündeki ⋮ boşluğu yer yiyor. Sağdaki öneri: görsel ekranın tam genişliğinde (dikeyde en çok yüksekliğin %68'i), ⋮ görselin üstünde yüzer, bulanık zemin yalnız görselin arkasında kalır; başlık, yazar ve eylemler beyaz sayfada altta.</p>
+  <div class="row" id="phones"></div>
+
+  <h2 class="sec">2 · Tablet (820 px)</h2>
+  <p class="sec-note">Görsel ortada, en çok yüksekliğin %56'sı (≤ 600 px) ve yumuşak köşeli; bulanık zemin yanlarda kalır. Metin görselin altında 720 px okuma sütununda.</p>
+  <div class="row" id="tablets"></div>
+
+  <h2 class="sec">3 · Masaüstü (1280 px)</h2>
+  <p class="sec-note">Yan yana düzen kalır ama kapak 300 px'ten 560 px'e kadar büyür (genişlik ≤ 520 px). Başlık yine bulanık bandın üstünde sağda, alt hizalı.</p>
+  <div class="row" id="desktops"></div>
+
+  <div class="spec">
+    <h3>Kurallar (uygulanırsa)</h3>
+    <table>
+      <thead><tr><th>Ekran</th><th>Görsel kutusu</th><th>Başlık · yazar · eylem</th><th>Arka plan</th></tr></thead>
+      <tbody>
+        <tr><td>Telefon <small>&lt; 768</small></td><td>Tam genişlik, yan boşluk yok, köşe yok. Yükseklik ≤ <code>min(68dvh, 560px)</code>; daha dikey görselde oran korunur, yanlarda bulanık zemin görünür.</td><td>Görselin altında, sayfa zemininde. ⋮ görselin sağ üstünde yüzer (<code>.menu</code>). Çok görselde görselde "1/3" çipi + altında noktalar.</td><td>Bulanık zemin yalnız görselin arkasında.</td></tr>
+        <tr><td>Tablet <small>768–1023</small></td><td>Ortada, yan boşluk 24 px, köşe 20 px, gölge. Yükseklik ≤ <code>min(56dvh, 600px)</code>.</td><td>Görselin altında, 720 px okuma sütunu.</td><td>Bulanık zemin görsel bloğunun arkasında.</td></tr>
+        <tr><td>Masaüstü <small>≥ 1024</small></td><td>Solda, genişlik ≤ 520 px, yükseklik ≤ <code>min(72dvh, 560px)</code>.</td><td>Sağda, alt hizalı (bugünkü Albüm bandı gibi).</td><td>Bulanık bant hepsinin arkasında (değişmez).</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><b>Kod karşılığı:</b> <code>DetailArt</code>'taki <code>[--art-h:240px] md:[--art-h:300px]</code> yükseklik sınırı yukarıdaki değerlere çıkar; <code>DetailBand</code>'ta telefonda <code>art</code> ayrı bir bulanık-zeminli blok olur ve <code>kicker/title/byline</code> blok dışına (sayfa zeminine) iner, <code>lg</code>+'ta bugünkü yan yana düzen aynen kalır. Profil/topluluk/koleksiyon bandları bu değişiklikten etkilenmez (yalnız prompt/istek/workflow/ayar paketi detayında <code>DetailArt</code> kullanan yer).</li>
+      <li><b>Bilmen gereken ödünleşim:</b> telefonda başlık artık renkli bandın içinde değil beyaz zeminde; bu okunurluğu artırır ama "Albüm bandı" bütünlüğünü telefonda azaltır. İstersen başlığı bandın içinde (görselin hemen altında, aynı bulanık zeminde) tutan bir varyantı da çizebilirim.</li>
+      <li>Görsel tıklayınca tam ekran (lightbox) açılır — değişmez.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  logo: '<svg viewBox="0 0 32 32" fill="none"><path d="M10 4C6 4 6 7 6 10c0 3-2 5-4 6 2 1 4 3 4 6 0 3 0 6 4 6M22 4c4 0 4 3 4 6 0 3 2 5 4 6-2 1-4 3-4 6 0 3 0 6-4 6" stroke="#ff6719" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 22.5s-5-3.2-5-7a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3.8-5 7-5 7z" fill="#ff6719"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z"/></svg>',
+  comment: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/></svg>',
+  mark: '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
+  quote: '<svg viewBox="0 0 24 24"><path d="M5 17V9h5v5l-2 3zM13 17V9h5v5l-2 3z"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8 11l8-4M8 13l8 4"/></svg>',
+  nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>',
+};
+const LEDE = "2026'nın kusursuz AI estetiğine karşı gelişen bir akımın dili: dokulu, hafif kusurlu ve içten bir film günlüğü portresi. Işık sızıntısı, taneli doku ve doğal bir poz için ayrıntılı prompt aşağıda.";
+
+function head(v) {
+  return `<div class="kicker">${ICONS.img}Görsel Prompt</div>
+    <h1 class="ttl">Kusurlu Film Günlüğü Portresi</h1>
+    <div class="by"><span class="av"></span><div><div class="nm">Ali</div><div class="sub">@aliq · 6 dakika önce</div></div><button class="follow">Takip Et</button></div>`;
+}
+function acts() {
+  return `<div class="acts"><span class="b">${ICONS.heart}0</span><span class="b">${ICONS.comment}0</span><span class="b">${ICONS.mark}0</span><span class="gap"></span><span class="b">${ICONS.quote}</span><span class="b">${ICONS.share}</span></div>`;
+}
+function artImg(multi) {
+  return `<img src="img/portre.jpg" alt="">${multi ? '<span class="chip">1/3</span>' : ''}`;
+}
+function frameHtml(kind, variant, multi) {
+  const wide = kind === "desktop", tab = kind === "tablet";
+  const topBar = `<div class="top"><span class="logo">${ICONS.logo}promptly</span><div class="right"><span></span><span></span><span></span><i class="av"></i></div></div>`;
+  let body;
+  if (variant === "now") {
+    body = `<div class="band"><div class="bd"><img src="img/portre.jpg" alt=""></div>
+      <div class="in"><div class="menu"><i></i></div>
+        <div class="art-col"><div class="art">${artImg(false)}</div></div>
+        <div class="txt">${head()}</div></div></div>
+      <div class="acts-wrap">${acts()}</div>
+      <div class="pad"><p class="lede">${LEDE}</p></div>`;
+  } else {
+    body = `<div class="top-wrap">
+        <div class="art-cell"><div class="bd"><img src="img/portre.jpg" alt=""></div>
+          <figure><div class="art">${artImg(multi)}</div>${multi ? '<div class="dots" style="position:absolute;left:0;right:0;bottom:-18px"><b></b><b></b><b></b></div>' : ''}</figure></div>
+        <div class="menu"><i></i></div>
+        <div class="txt">${head()}</div></div>
+      <div class="acts-wrap">${acts()}</div>
+      <div class="pad"><p class="lede">${LEDE}</p></div>`;
+  }
+  const side = `<aside class="side"><span class="logo">${ICONS.logo}promptly</span><div class="cta">Oluştur</div><div class="it on">Ana Sayfa</div><div class="it">Keşfet</div><div class="it">Topluluklar</div><div class="it">Spaces</div><div class="it">Kaydedilenler</div></aside>`;
+  const bottom = `<nav class="bottom"><div>${ICONS.nav}Ana Sayfa</div><div>${ICONS.nav}Odak</div><div>${ICONS.nav}Mesajlar</div><div>${ICONS.nav}Bildirimler</div><div>${ICONS.nav}Keşfet</div></nav>`;
+  return `<div class="frame ${variant} ${wide ? "wide" : tab ? "tab" : "phone"}"><div class="app">${side}<div class="main">${topBar}<div class="scroll">${body}</div>${bottom}</div></div></div>`;
+}
+
+const SIZES = { phone: [390, 844], tablet: [820, 1180], desktop: [1280, 800] };
+const NOTES = {
+  phone: { now: "Görsel 240 px yüksekliğe sığmış; bandın boş yanları ve üstteki ⋮ payı yer yiyor.", new: "Görsel tam genişlikte; başlık, yazar ve eylemler altta." },
+  tablet: { now: "Yükseklik sınırı 300 px: ekranın küçük bir kısmı.", new: "Ortada büyük, yanlarda bulanık zemin." },
+  desktop: { now: "Kapak en çok 300 px yüksekliğinde.", new: "Kapak 560 px'e kadar büyür, düzen aynı." },
+};
+function stage(kind, variant, multi) {
+  const [w, h] = SIZES[kind];
+  const label = variant === "now" ? "Şimdi" : "Öneri";
+  return `<div class="stage" style="--w:${w + 16}px" data-w="${w}" data-h="${h}">
+    <div class="tag"><i class="${variant}">${label}</i>${w} × ${h}</div>
+    <div class="fit"><div class="frame-host" style="--fw:${w}px;--fh:${h}px">${frameHtml(kind, variant, multi)}</div></div>
+    <p class="cap">${NOTES[kind][variant]}</p></div>`;
+}
+function render() {
+  const multi = document.querySelector("#multi [aria-pressed=true]").dataset.m === "1";
+  const fill = (id, kind) => { document.getElementById(id).innerHTML = stage(kind, "now", multi) + stage(kind, "new", multi); };
+  fill("phones", "phone"); fill("tablets", "tablet"); fill("desktops", "desktop");
+  fit();
+}
+function fit() {
+  document.querySelectorAll(".stage").forEach((s) => {
+    const w = +s.dataset.w, h = +s.dataset.h, box = s.querySelector(".fit"), host = s.querySelector(".frame-host");
+    const avail = s.clientWidth - 16;
+    const k = Math.min(1, avail / w);
+    host.style.position = "absolute"; host.style.left = "8px"; host.style.top = "8px";
+    host.style.transformOrigin = "0 0"; host.style.transform = `scale(${k})`;
+    host.querySelector(".frame").style.setProperty("--fw", w + "px");
+    host.querySelector(".frame").style.setProperty("--fh", h + "px");
+    box.style.height = h * k + 16 + "px";
+  });
+}
+document.getElementById("ratio").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#ratio button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  document.documentElement.style.setProperty("--r", b.dataset.r);
+});
+document.getElementById("multi").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#multi button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+addEventListener("resize", fit);
+render();
+</script>
+</body>
+</html>
