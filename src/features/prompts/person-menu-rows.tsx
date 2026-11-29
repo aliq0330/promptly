@@ -15,7 +15,7 @@ import { POST_MENU_LAYOUT } from "@/lib/post-menu";
 import type { UserProfile } from "@/types";
 
 /**
- * "Kişi" satırları (Takip et / Sessize al / Engelle) — `PostMenu`'deki satırlarla AYNI etiket, ton, sıra ve davranış (docs/history/500-*); alıntı menüsü gibi
+ * "Kişi" satırları (Takip et / Sessize al / Engelle) — `PostMenu`'deki satırlarla AYNI etiket, ton, sıra ve davranış (docs/history/501-*); alıntı menüsü gibi
  * `PostMenu`'ye bağlanamayan gönderi menüleri bunu kullanır. Durum kancaları (takip, sessize alma, engel) yalnız bu bileşen kurulunca — yani menü AÇIKKEN —
  * istek atar. `openBlock`: "Engelle" onay penceresini açar (pencere çağıranda durur, menü kapanınca söner). Takip yalnız kartta (`withFollow`), detayda yazar
  * satırındaki Takip Et düğmesi vardır.

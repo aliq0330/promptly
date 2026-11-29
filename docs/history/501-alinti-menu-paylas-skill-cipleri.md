@@ -1,4 +1,4 @@
-# 500 — Alıntı menüsü tam eşitlendi, alıntı sohbete gönderilir, Skill aramasında @kişi / #etiket
+# 501 — Alıntı menüsü tam eşitlendi, alıntı sohbete gönderilir, Skill aramasında @kişi / #etiket
 
 498'in "Sınırlar" bölümündeki üç eksik kapatıldı.
 

@@ -1098,6 +1098,20 @@
   from { transform: translateX(6px) scale(0.9); }
   to { transform: none; }
 }
+.mi-messages.mi-play .mi-ma {
+  animation: mi-ma 520ms var(--mi-spring) both;
+}
+.mi-messages.mi-play .mi-mb {
+  animation: mi-mb 520ms var(--mi-spring) 90ms both;
+}
+@keyframes mi-ma {
+  from { transform: translate(-4px, -3px) scale(0.86); opacity: 0.3; transform-origin: 12px 12px; }
+  to { transform: none; opacity: 1; transform-origin: 12px 12px; }
+}
+@keyframes mi-mb {
+  from { transform: translate(5px, 4px) scale(0.86); opacity: 0.3; transform-origin: 12px 12px; }
+  to { transform: none; opacity: 1; transform-origin: 12px 12px; }
+}
 .mi-focus.mi-play .mi-fmid {
   animation: mi-fmid 460ms var(--mi-spring) both;
 }

@@ -97,7 +97,7 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
   const sharePostId = searchParams.get("sharePostId");
   // Skill de aynı yolla (düz metin bloğu, docs/history/396-*).
   const shareSkillId = searchParams.get("shareSkillId");
-  // Alıntı da aynı yolla (düz metin bloğu, docs/history/500-*).
+  // Alıntı da aynı yolla (düz metin bloğu, docs/history/501-*).
   const shareQuoteId = searchParams.get("shareQuoteId");
   const isSharing = Boolean(sharePromptId || shareRequestId || shareWorkflowId || sharePresetId || sharePostId || shareSkillId || shareQuoteId);
   const shareQuery = sharePromptId
