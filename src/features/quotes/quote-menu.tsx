@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ChartNoAxesColumn } from "@/components/icons/chart-no-axes-column";
 import { Flag } from "@/components/icons/flag";
 import { Pencil } from "@/components/icons/pencil";
 import { Share2 } from "@/components/icons/share-2";
+import { ActionMenu, ActionMenuRows, type ActionMenuRow } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog-shell";
 import { fieldControlClassName, fieldLabelClassName } from "@/components/ui/field";
@@ -13,11 +14,12 @@ import { Modal } from "@/components/ui/modal";
 import { TrashIcon } from "@/components/ui/motion-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useReport } from "@/features/moderation/report-provider";
-import { ExtrasMenu } from "@/features/prompts/extras-menu";
-import type { PostMenuExtra } from "@/features/prompts/post-menu-extras";
+import { usePersonMenuRows } from "@/features/prompts/person-menu-rows";
+import { BlockDialog } from "@/features/prompts/post-menu";
 import { ShareModal } from "@/features/prompts/share-modal";
 import { StatisticsModal } from "@/features/statistics/statistics-modal";
 import { useTranslation } from "@/lib/i18n/language-provider";
+import { compareLayout, type PostMenuGroup } from "@/lib/post-menu";
 import { deleteQuote, QUOTE_NOTE_MAX, updateQuoteNote, type Quote } from "@/lib/supabase/quotes";
 
 /** "Alıntıyı sil" onayı (kart menüsü ve alıntı sayfasının ⋮ menüsü ortak kullanır): alıntı beğeni/yorumlarıyla kalkar, alıntılanan içerik durur. */
@@ -121,12 +123,55 @@ export function QuoteEditNoteDialog({ quote, onClose, onSaved }: { quote: Quote;
   );
 }
 
-type Dialog = "share" | "stats" | "edit" | "delete";
+type Dialog = "share" | "stats" | "edit" | "delete" | "block";
+
+/** Menü açıkken kurulan satırlar: kişi satırlarının durum kancaları (takip, sessize alma, engel) yalnız burada çalışır. */
+function QuoteMenuRows({
+  quote,
+  surface,
+  close,
+  sheet,
+  open,
+}: {
+  quote: Quote;
+  surface: "card" | "detail";
+  close: () => void;
+  sheet: boolean;
+  open: (dialog: Dialog) => void;
+}) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { openReport } = useReport();
+  const mine = user?.id === quote.author.id;
+  const person = usePersonMenuRows(quote.author, { enabled: Boolean(user) && !mine, withFollow: surface === "card", openBlock: () => open("block") });
+
+  const rows: (ActionMenuRow & { order: number })[] = [];
+  const add = (id: string, group: PostMenuGroup, order: number, row: Omit<ActionMenuRow, "group" | "key">) => rows.push({ key: id, group, order, ...row });
+
+  if (surface === "card") add("share", "send", 10, { label: t("common.share"), icon: <Share2 size={16} />, onSelect: () => open("share"), attrs: { "data-post-menu-item": "share" } });
+  add("stats", "content", 10, { label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, onSelect: () => open("stats"), attrs: { "data-post-menu-item": "stats" } });
+  if (user && mine) {
+    add("edit-note", "content", 20, { label: t("quotes.menu.editNote"), icon: <Pencil size={16} />, onSelect: () => open("edit"), attrs: { "data-post-menu-item": "edit" } });
+    add("delete", "safety", 60, { label: t("quotes.menu.delete"), icon: <TrashIcon size={16} />, tone: "danger", onSelect: () => open("delete"), attrs: { "data-post-menu-item": "delete" } });
+  } else if (user) {
+    add("report", "safety", 40, {
+      label: t("postMenu.report"),
+      icon: <Flag size={16} />,
+      tone: "danger",
+      attrs: { "data-post-menu-item": "report" },
+      onSelect: () => openReport({ type: "quote", id: quote.id, title: quote.note, subtitle: quote.author.username ? `@${quote.author.username}` : null }),
+    });
+  }
+  rows.push(...person);
+  rows.sort((a, b) => compareLayout({ group: a.group as PostMenuGroup, order: a.order }, { group: b.group as PostMenuGroup, order: b.order }));
+  return <ActionMenuRows rows={rows} close={close} sheet={sheet} />;
+}
 
 /**
- * Alıntının ⋮ menüsü (kartta ve alıntı sayfasında AYNI bileşen; docs/history/498-*): normal gönderilerin menüsüyle aynı kabuk (`ExtrasMenu` → `ActionMenu`:
- * yatay üç nokta, telefonda alttan açılan kart). Satırlar: Paylaş (yalnız kartta — sayfada eylem çubuğunda) · İstatistik · kendi alıntısı: Notu düzenle +
- * Alıntıyı sil (onaylı) · başkasının alıntısı: Şikâyet et. Alıntılanan içeriğin kendi yönetimi orijinalin sayfasında kalır.
+ * Alıntının ⋮ menüsü (kartta ve alıntı sayfasında AYNI bileşen; docs/history/498-*, 499-*): normal gönderilerin menüsüyle aynı kabuk (`ActionMenu`:
+ * yatay üç nokta, telefonda alttan açılan kart) ve aynı satırlar: Paylaş (yalnız kartta — sayfada eylem çubuğunda) · İstatistik · kendi alıntısı: Notu düzenle +
+ * Alıntıyı sil (onaylı) · başkasının alıntısı: Takip et (yalnız kartta) · Sessize al · Engelle · Şikâyet et. Alıntılanan içeriğin kendi yönetimi orijinalin
+ * sayfasında kalır.
  */
 export function QuoteMenu({
   quote,
@@ -141,31 +186,7 @@ export function QuoteMenu({
   onNoteChange?: (note: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const { openReport } = useReport();
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const mine = user?.id === quote.author.id;
-
-  const items = useMemo(() => {
-    const rows: PostMenuExtra[] = [];
-    if (surface === "card") rows.push({ key: "share", label: t("common.share"), icon: <Share2 size={16} />, group: "send", order: 10, onSelect: () => setDialog("share") });
-    rows.push({ key: "stats", label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, group: "content", order: 10, onSelect: () => setDialog("stats") });
-    if (user && mine) {
-      rows.push({ key: "edit-note", label: t("quotes.menu.editNote"), icon: <Pencil size={16} />, group: "content", order: 20, onSelect: () => setDialog("edit") });
-      rows.push({ key: "delete", label: t("quotes.menu.delete"), icon: <TrashIcon size={16} />, tone: "danger", group: "safety", order: 60, onSelect: () => setDialog("delete") });
-    } else if (user) {
-      rows.push({
-        key: "report",
-        label: t("postMenu.report"),
-        icon: <Flag size={16} />,
-        tone: "danger",
-        group: "safety",
-        order: 40,
-        onSelect: () => openReport({ type: "quote", id: quote.id, title: quote.note, subtitle: quote.author.username ? `@${quote.author.username}` : null }),
-      });
-    }
-    return rows;
-  }, [surface, user, mine, quote.id, quote.note, quote.author.username, openReport, t]);
 
   // Portal'daki pencerenin olayları React ağacında kartın bağlantısına kadar kabarmasın (kart açılmasın).
   const stop = (node: ReactNode) => (
@@ -176,12 +197,15 @@ export function QuoteMenu({
 
   return (
     <>
-      <ExtrasMenu items={items} label={t("quotes.card.menu")} title={t("quotes.card.menu")} surface={surface} dataAttrs={{ "data-quote-menu": quote.id }} />
+      <ActionMenu label={t("quotes.card.menu")} title={t("quotes.card.menu")} surface={surface} dataAttrs={{ "data-post-menu": surface, "data-quote-menu": quote.id }}>
+        {(close, { sheet }) => <QuoteMenuRows quote={quote} surface={surface} close={close} sheet={sheet} open={setDialog} />}
+      </ActionMenu>
       {dialog === "share" && stop(<ShareModal target={{ contentType: "quote", quote }} onClose={() => setDialog(null)} />)}
       {dialog === "stats" &&
         stop(<StatisticsModal target={{ contentType: "quote", contentId: quote.id, likeCount: quote.likeCount, commentCount: quote.commentCount }} onClose={() => setDialog(null)} />)}
       {dialog === "edit" && stop(<QuoteEditNoteDialog quote={quote} onClose={() => setDialog(null)} onSaved={(note) => onNoteChange?.(note)} />)}
       {dialog === "delete" && stop(<QuoteDeleteDialog quote={quote} onClose={() => setDialog(null)} onDeleted={onDeleted} />)}
+      {dialog === "block" && stop(<BlockDialog author={quote.author} onClose={() => setDialog(null)} />)}
     </>
   );
 }

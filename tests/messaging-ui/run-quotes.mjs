@@ -9,7 +9,7 @@ import { createDb, installMock, ME, U } from "./mock.mjs";
 import { setupSpaces } from "./mock-spaces.mjs";
 import { installDetailData, svg } from "./detail-fixtures.mjs";
 
-const PORT = 4198;
+const PORT = 4344;
 const BASE = `http://localhost:${PORT}/promptly`;
 const server = await serve(PORT);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
@@ -346,6 +346,32 @@ await scenario("9d. Telefon: alıntı kartının ⋮ menüsü alttan açılan ka
   await page.locator("[data-post-menu-sheet]").waitFor();
   await page.getByRole("menuitem", { name: "Notu düzenle" }).waitFor();
 }, { viewport: { width: 390, height: 844 } });
+
+await scenario("9e. Başkasının alıntısının ⋮ menüsü normal gönderininkiyle aynı satırlar (docs/history/499-*): Paylaş · İstatistik · Takip et · Sessize al · Engelle · Şikayet et; kendi alıntısında kişi satırları yok", async ({ page }) => {
+  await openNewest(page);
+  const other = bobQuote(page);
+  await other.locator(`[data-quote-menu="${Q_BOB}"] button[aria-haspopup=menu]`).click();
+  for (const name of [/^Paylaş/, /İstatistik/, /Takip et/, /Sessize al/, /Engelle/, /Şikayet et/]) {
+    await page.getByRole("menuitem", { name }).first().waitFor();
+  }
+  await page.keyboard.press("Escape");
+  const mine = page.locator("main article").filter({ hasText: "Kendi notum" }).first();
+  await mine.locator(`[data-quote-menu="${Q_ME}"] button[aria-haspopup=menu]`).click();
+  await page.getByRole("menuitem", { name: "Notu düzenle" }).waitFor();
+  for (const name of [/Takip et/, /Sessize al/, /Engelle/, /Şikayet et/]) assert.equal(await page.getByRole("menuitem", { name }).count(), 0);
+});
+
+await scenario("9f. Alıntının Paylaş penceresi normal gönderininki gibi: üstte kişi ızgarası ('mesaj olarak gönder' bağlantısı shareQuoteId taşır), bağlantıyı kopyala", async ({ page }) => {
+  await page.goto(`${BASE}/quotes/local?id=${Q_BOB}`);
+  await page.locator(`[data-quote-page="${Q_BOB}"]`).waitFor();
+  await page.locator("[data-detail-actions]").getByRole("button", { name: "Paylaş" }).first().click();
+  const modal = page.locator('[data-share-modal="quote"]');
+  await modal.waitFor();
+  const more = modal.locator("[data-share-people-more]");
+  await more.waitFor();
+  assert.match((await more.getAttribute("href")) ?? "", new RegExp(`shareQuoteId=${Q_BOB}`));
+  await modal.locator("[data-share-copy]").waitFor();
+});
 
 await scenario("10. Orijinalde 'N kez alıntılandı': prompt sayfasındaki meta kartında görünür; 0 ise çizilmez", async ({ page, state }) => {
   state.promptQuoteCount = 3;

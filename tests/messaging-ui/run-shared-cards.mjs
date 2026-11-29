@@ -182,6 +182,26 @@ await scenario("4d. Yanıt çubuğu Skill ve Space paylaşım bloklarında da ha
   },
 });
 
+await scenario("4e. Alıntı paylaşım bloğu (docs/history/499-*): balonda ham başlık + bağlantı değil KART çizilir (okunamayan alıntı 'gizli ya da kaldırılmış' kartı), yanıt çubuğu BAŞLIK yazar", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CONV}`);
+  await page.locator("[data-message-id]").first().waitFor();
+  await page.locator("[data-shared-card]").first().waitFor();
+  const bubble = page.locator("[data-message-id]").first();
+  assert.doesNotMatch(await bubble.textContent(), /https?:/, "ham alıntı bağlantısı balonda görünmez");
+  assert.match(await bubble.locator("[data-shared-card]").first().textContent(), /Alıntı/, "kart türü: Alıntı");
+  await bubble.hover();
+  await bubble.getByRole("button", { name: "Mesaj seçenekleri" }).click();
+  await page.getByRole("menuitem", { name: "Yanıtla", exact: true }).click();
+  const bar = page.locator("[data-reply-bar]");
+  await bar.getByText("Karanlık Tema").waitFor();
+  assert.doesNotMatch(await bar.textContent(), /https?:/, "the raw quote share block is never shown");
+}, {
+  setup: (db) => {
+    db.addConv(CONV, U.bob, { texts: [] });
+    db.addMessage(CONV, U.bob.id, shareBody("quotes", "Karanlık Tema", "a0000000-0000-4000-8000-0000000000a1"));
+  },
+});
+
 await scenario("5. Gönderilen yanıtın alıntısı (balon üstü) görsel varsa küçük görselle gelir; yoksa yalnız metin", async ({ page }) => {
   await openThread(page);
   await replyTo(page, "bob düz metin");

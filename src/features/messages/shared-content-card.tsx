@@ -18,6 +18,9 @@ import { SaveButton } from "@/features/prompts/save-button";
 import { SpaceCoverArt } from "@/features/spaces/space-visuals";
 import { fetchSpace, type Space } from "@/lib/supabase/spaces";
 import { fetchSkillById } from "@/lib/supabase/skills";
+import { fetchQuoteById, type Quote } from "@/lib/supabase/quotes";
+import { quoteHref } from "@/lib/quotes";
+import { Quote as QuoteIcon } from "@/components/icons/quote";
 import { GraduationCap } from "@/components/icons/graduation-cap";
 import { cn } from "@/lib/utils";
 import { spaceHref } from "@/lib/spaces";
@@ -264,6 +267,29 @@ export function SharedSkillCard({ skillId }: { skillId: string }) {
       ownerName={value?.creator.displayName}
       description={value?.summary}
       openLabel={t("messages.openSkill")}
+    />
+  );
+}
+
+/**
+ * A message's shared-quote card (docs/history/499-*) — found by id from the plain-text share block (`quote-share-format.ts`). The card shows the QUOTE (its author,
+ * the quoted content's title and picture, the note); a quote the viewer cannot read (deleted, content hidden, blocked) is the "hidden or removed" card.
+ */
+export function SharedQuoteCard({ quoteId }: { quoteId: string }) {
+  const { t } = useTranslation();
+  const { value: quote, settled } = useSharedItem<Quote>(null, () => fetchQuoteById(quoteId), quoteId);
+  const summary = quote?.content ? summarizeContent(quote.content) : null;
+  return (
+    <SharedCard
+      state={settled && !quote ? "hidden" : quote ? "ready" : "loading"}
+      href={quoteHref(quoteId)}
+      icon={QuoteIcon}
+      typeLabel={t("quotes.badge")}
+      ownerName={quote?.author.displayName}
+      thumbnail={summary?.media[0]}
+      title={summary?.title ?? quote?.skill?.title}
+      description={quote?.note ?? summary?.description}
+      openLabel={t("quotes.card.open")}
     />
   );
 }

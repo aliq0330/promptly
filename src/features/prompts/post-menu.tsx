@@ -556,7 +556,7 @@ function PostMenuRows({
 }
 
 /** "Engelle" onayı: engelleme geri alınabilir ama etkisi büyüktür (takip, görünürlük, etkileşim kesilir). */
-function BlockDialog({ author, onClose }: { author: UserProfile; onClose: () => void }) {
+export function BlockDialog({ author, onClose }: { author: UserProfile; onClose: () => void }) {
   const { t } = useTranslation();
   const block = useBlockState(author);
   const [busy, setBusy] = useState(false);
