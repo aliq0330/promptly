@@ -546,6 +546,30 @@ await scenario("30. Topluluk ile görünüm eşitliği (docs/history/490-*): ban
   assert.equal(await info.getByText("Kanalda ara").count(), 0, "karo adı Topluluk ile aynı");
 }, { setup: twoChannels() });
 
+await scenario("31. Ekip bilgisi sırası Topluluk bilgisiyle aynı (docs/history/492-*): Bildirimler → Kanallar → Üyeler → Fotoğraflar → Medya → Sabit/Yıldızlı; yinelenen 'Ekip sayfasını aç' bandı yok; sahipte devretme uyarısı", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}&panel=info`);
+  const info = page.locator("[data-team-info]");
+  await info.waitFor();
+  const order = await info.evaluate((root) => {
+    const y = (sel) => { const el = root.querySelector(sel); return el ? el.getBoundingClientRect().top + root.scrollTop : null; };
+    return ["[data-info-facts]", "[data-notify-card='team']", "[data-info-add-channel]", "[data-info-members-link]", "[data-info-row='pinned'], [data-testid='pinned']"].map(y);
+  });
+  assert.ok(order.every((v) => v !== null), `tüm bölümler çizili ${JSON.stringify(order)}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "bölüm sırası yukarıdan aşağıya Topluluk'la aynı");
+  assert.equal(await info.locator("[data-info-open-team]").count(), 0, "yinelenen 'Ekip sayfasını aç' bandı kalktı");
+  await info.locator("[data-info-owner-note]").waitFor();
+  assert.equal(await info.locator("[data-info-leave]").count(), 0, "sahip ayrılamaz");
+  await info.getByText("Üyelere git ve devret").waitFor();
+}, { setup: twoChannels() });
+
+await scenario("31b. Ekip bilgisi (üye): 'Ekipten ayrıl' satırı + açıklama paragrafı (Topluluk'taki gibi)", async ({ page }) => {
+  await page.goto(`${BASE}/messages/local?id=${CH_GENERAL}&panel=info`);
+  const info = page.locator("[data-team-info]");
+  await info.locator("[data-info-leave]").waitFor();
+  await info.getByText("Ekibin projelerine ve kanallarına erişimin kapanır").waitFor();
+  assert.equal(await info.locator("[data-info-owner-note]").count(), 0);
+}, { role: "member", setup: twoChannels("member") });
+
 // --- Faz 1: mockup ile birebir sayfalar (docs/history/355-*) ---
 const member = (id, name, username, role, extra = {}) => ({ user_id: id, username, display_name: name, avatar_url: null, role, joined_at: "2026-10-01T00:00:00Z", guest_org: null, guest_until: null, group_ids: null, group_names: ["Tasarım"], ...extra });
 
