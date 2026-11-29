@@ -465,6 +465,9 @@ for (const [w, cols] of [[1440, 4], [820, 4], [390, 0]]) {
     await page.goto(`${BASE}/communities/local?id=${id(7)}`);
     const strip = page.getByTestId("community-strip");
     await strip.waitFor();
+    // Şerit odaları ve en yakın etkinliği ayrı isteklerle yükler: ikisi de gelmeden sayılmaz (yarış).
+    await strip.locator("[data-strip-room]").nth(2).waitFor();
+    await strip.locator("[data-feed-next-event]").waitFor();
     assert.equal(await strip.locator("[data-strip-room]").count(), 3, "en çok 3 oda");
     assert.equal(await strip.getByText("Arşiv odası").count(), 0, "arşivdeki oda yok");
     assert.equal(await strip.locator("[data-feed-next-event]").count(), 1, "en yakın etkinlik");
@@ -534,7 +537,7 @@ await scenario("26b. Topluluk sayfası: başlık kompakt, akış ızgarası (+ x
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE}/communities/local?id=${id(1)}&tab=manage&section=settings`);
   await page.getByRole("heading", { name: "Topluluk ayarları" }).waitFor();
-  const cards = await page.getByRole("tabpanel").locator("div.rounded-lg.shadow-card").count();
+  const cards = await page.getByTestId("community-settings-page").locator(".card").count();
   assert.ok(cards >= 2, "settings are grouped into separate cards");
   assert.equal(await overflowFree(page), true);
 }, { setup: (db) => { db.addCommunity(id(1), { name: "Sahibi Olduğum", myRole: "owner", members: [[U.bob, "owner"]], rules: "1. Saygılı ol\n2. Kaynağı belirt" }); for (let i = 1; i <= 5; i += 1) db.addPost(id(1), { title: `Düzen gönderisi ${i}` }); } });
@@ -669,7 +672,7 @@ await scenario("28. Telefon: bant + kaydırmalı sekmeler; 'Akış' gönderileri
   assert.ok(await overflowFree(page));
   await page.getByRole("tab", { name: "Yönetim" }).click();
   await page.getByTestId("community-manage-list").waitFor();
-  await page.locator("[data-phone-section=settings]").click();
+  await page.getByTestId("community-manage-list").locator(".row .t").filter({ hasText: /^Topluluk ayarları$/ }).click();
   await page.waitForFunction(() => location.search.includes("section=settings"));
   await page.getByRole("heading", { name: "Topluluk ayarları" }).waitFor();
   assert.ok(await overflowFree(page));

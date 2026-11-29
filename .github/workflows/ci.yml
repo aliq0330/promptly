@@ -110,3 +110,26 @@ jobs:
         # Paketler paralel koşar (her birinin kendi portu var, docs/history/412-*); en uzun paketler başta, iş dengesi için. Sonuçlar bu sırayla yazılır.
         run: |
           tests/messaging-ui/run-parallel.sh run-detail-pages run-skills-social run-comment-extras run-feed-filters run-skills-package run-shared-cards run-home-motion run-collab-collections run-safety run-search-notifications run-telegram-settings run-save-collections run-chat-load run-run-modal run-first-run run-extension-card run-live-toasts run-live-notify-extras run-variable-define run-calls run-create-pages run-card-art run-media-player run-prompt-compare
+
+  ui-teams:
+    # Topluluk · grup sohbeti · oda · ekip · çevrimiçi durum arayüz paketleri (docs/history/494-*). `ui` ile AYNI bilgilendirici kesit ama AYRI iş: iki Chromium aynı anda
+    # koşunca bu paketlerde tıklama takılmaları görüldüğü için burada paketler SIRAYLA (UI_JOBS=1) koşar. Henüz bilgilendirici: kırmızı olması birleştirmeyi engellemez.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Build (dummy Supabase URL, network is mocked)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy
+      - name: Run UI suites
+        run: |
+          UI_JOBS=1 tests/messaging-ui/run-parallel.sh run-communities run-team-projects run-team-hub run-groups run-rooms run-team-chat-hub run-team-board run-chat-library run-presence
