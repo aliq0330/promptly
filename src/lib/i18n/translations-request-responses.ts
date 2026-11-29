@@ -1,0 +1,86 @@
+/**
+ * İstek yanıtları (docs/history/497-*): sıralama, "Üste çıkar", karşılaştırmaya ekleme, istek sahibinin seçim ekranı ve seçilen yanıt kartı.
+ * `translations.ts` bu nesneyi açar. İsim kuralı: `rr.*`; sunucu hata kodları `error.*`.
+ */
+export const requestResponseTranslations = {
+  "rr.sort.aria": { tr: "Yanıt sırası", en: "Reply order" },
+  "rr.sort.community": { tr: "Topluluk sırası", en: "Community order" },
+  "rr.sort.newest": { tr: "En yeni", en: "Newest" },
+  "rr.sort.copied": { tr: "En çok kopyalanan", en: "Most copied" },
+
+  "rr.boost.info": {
+    tr: "Bu yanıt isteği en iyi karşılıyorsa üste çıkar; en çok oy alan yanıt yukarı çıkar. İstek sahibinin seçtiği yanıt her zaman en üsttedir.",
+    en: "If this reply fits the request best, boost it; the most-boosted reply rises to the top. The reply the requester picked always stays first.",
+  },
+  "rr.boost.rights": { tr: "Üste çıkarma hakkın: {{used}} / {{total}} kullanıldı", en: "Boosts used: {{used}} / {{total}}" },
+  "rr.boost.label": { tr: "Üste çıkar", en: "Boost" },
+  "rr.boost.aria": { tr: "Üste çıkar, {{count}} oy", en: "Boost, {{count}} votes" },
+  "rr.boost.ariaOn": { tr: "Üste çıkarıldı, {{count}} oy. Geri almak için bas.", en: "Boosted, {{count}} votes. Press to undo." },
+  "rr.boost.noRights": { tr: "Üste çıkarma hakkın bitti. Önce bir oyunu geri çek.", en: "You are out of boosts. Undo one first." },
+  "rr.boost.votes": { tr: "{{count}} oy", en: "{{count}} votes" },
+  "rr.boost.failed": { tr: "Üste çıkarma kaydedilemedi.", en: "The boost could not be saved." },
+
+  "rr.compare.add": { tr: "Karşılaştırmaya ekle", en: "Add to compare" },
+  "rr.compare.addShort": { tr: "Karşılaştır", en: "Compare" },
+  "rr.compare.added": { tr: "Karşılaştırmada", en: "In compare" },
+  "rr.compare.addedShort": { tr: "Eklendi", en: "Added" },
+  "rr.compare.full": { tr: "En çok {{max}} yanıt karşılaştırılabilir. Önce birini çıkar.", en: "You can compare up to {{max}} replies. Remove one first." },
+  "rr.compare.trayAria": { tr: "Karşılaştırma seçimi", en: "Compare selection" },
+  "rr.compare.trayTitle": { tr: "{{count}} yanıt karşılaştırmada", en: "{{count}} replies in compare" },
+  "rr.compare.trayMore": { tr: "Bir yanıt daha ekle", en: "Add one more reply" },
+  "rr.compare.trayReady": { tr: "Karşılaştırmaya hazır", en: "Ready to compare" },
+  "rr.compare.clear": { tr: "Temizle", en: "Clear" },
+  "rr.compare.open": { tr: "Karşılaştır", en: "Compare" },
+  "rr.compare.remove": { tr: "{{title}} yanıtını karşılaştırmadan çıkar", en: "Remove “{{title}}” from compare" },
+
+  "rr.pick.bannerTitle": { tr: "Sana en uygun yanıtı seç", en: "Pick the reply that fits you best" },
+  "rr.pick.bannerBody": {
+    tr: "Seçtiğin yanıt en üstte görünür ve yazarına haber gider. Fikrini sonra değiştirebilirsin.",
+    en: "The reply you pick moves to the top and its author is notified. You can change your mind later.",
+  },
+  "rr.pick.none": { tr: "Henüz seçmedin", en: "Nothing picked yet" },
+  "rr.pick.button": { tr: "Bunu seç", en: "Pick this" },
+  "rr.pick.change": { tr: "Bununla değiştir", en: "Switch to this" },
+  "rr.pick.dialogTitle": { tr: "Bu yanıtı seç", en: "Pick this reply" },
+  "rr.pick.dialogTitleChange": { tr: "Seçimi bu yanıtla değiştir", en: "Switch your pick to this reply" },
+  "rr.pick.effectTop": { tr: "Yanıt, istek sayfasında en üste çıkar.", en: "The reply moves to the top of the request page." },
+  "rr.pick.effectNotify": { tr: "{{name}} adlı yazara bildirim gider.", en: "{{name}} is notified." },
+  "rr.pick.effectClosed": { tr: "İstek yeni yanıt kabul etmez; seçimi kaldırarak yeniden açabilirsin.", en: "The request stops taking new replies; remove your pick to reopen it." },
+  "rr.pick.noteLabel": { tr: "Not", en: "Note" },
+  "rr.pick.noteOptional": { tr: "isteğe bağlı", en: "optional" },
+  "rr.pick.notePlaceholder": { tr: "Neden bu yanıtı seçtin? Not, seçilen yanıtın altında herkese görünür.", en: "Why this reply? The note is shown to everyone under the picked reply." },
+  "rr.pick.noteCount": { tr: "{{count}} / {{max}}", en: "{{count}} / {{max}}" },
+  "rr.pick.confirm": { tr: "Bu yanıtı seç", en: "Pick this reply" },
+  "rr.pick.confirmChange": { tr: "Seçimi değiştir", en: "Switch pick" },
+  "rr.pick.saveNote": { tr: "Notu kaydet", en: "Save note" },
+  "rr.pick.noteDialogTitle": { tr: "Seçim notunu düzenle", en: "Edit the pick note" },
+
+  "rr.selected.title": { tr: "Seçilen yanıt", en: "Picked reply" },
+  "rr.selected.badgeOwner": { tr: "Senin seçimin", en: "Your pick" },
+  "rr.selected.badge": { tr: "İsteyen seçti", en: "Picked by the requester" },
+  "rr.selected.note": { tr: "İstek sahibinin notu", en: "Requester's note" },
+  "rr.selected.doneTitle": { tr: "Yanıtını seçtin", en: "You picked a reply" },
+  "rr.selected.doneBody": { tr: "İstek yeni yanıt kabul etmiyor. Yeniden açmak için seçimi kaldır.", en: "The request no longer takes new replies. Remove your pick to reopen it." },
+  "rr.selected.menu": { tr: "Seçim menüsü", en: "Pick menu" },
+  "rr.selected.editNote": { tr: "Notu düzenle", en: "Edit note" },
+  "rr.selected.remove": { tr: "Seçimi kaldır", en: "Remove pick" },
+  "rr.selected.removeTitle": { tr: "Seçimi kaldır?", en: "Remove your pick?" },
+  "rr.selected.removeBody": {
+    tr: "Yanıt seçili olmaktan çıkar ve (sen kapatmadıysan) istek yeniden yanıt kabul eder. Yazara haber gider.",
+    en: "The reply is no longer picked and (unless you closed it) the request takes replies again. The author is notified.",
+  },
+
+  "rr.others": { tr: "Diğer yanıtlar", en: "Other replies" },
+  "rr.row.copies": { tr: "{{count}} kopya", en: "{{count}} copies" },
+  "rr.row.likes": { tr: "{{count}} beğeni", en: "{{count}} likes" },
+  "rr.row.noPreview": { tr: "Önizleme yok", en: "No preview" },
+
+  "cmp.fromRequest": { tr: "İsteğe dön", en: "Back to the request" },
+  "cmp.pickThis": { tr: "Bunu seç", en: "Pick this" },
+  "cmp.pickedThis": { tr: "Seçilen yanıt", en: "Picked reply" },
+
+  "error.boostLimit": { tr: "Bu istekte üste çıkarma hakkın bitti. Önce bir oyunu geri çek.", en: "You are out of boosts on this request. Undo one first." },
+  "error.selfBoost": { tr: "Kendi yanıtını üste çıkaramazsın.", en: "You can't boost your own reply." },
+  "error.requestOwnerBoost": { tr: "İstek sahibi yanıtları üste çıkaramaz; bir yanıt seçebilir.", en: "The requester can't boost replies; pick one instead." },
+  "error.selectionNoteTooLong": { tr: "Not en çok 300 karakter olabilir.", en: "The note can be at most 300 characters." },
+} as const;

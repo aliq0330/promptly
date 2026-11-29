@@ -276,6 +276,8 @@ export interface PromptRequest {
    * author (RLS-enforced).
    */
   selectedResponsePromptId?: string;
+  /** İstek sahibinin seçtiği yanıta bıraktığı kısa herkese açık not (`prompt_requests.selection_note`, docs/history/497-*); seçim yoksa yok. */
+  selectionNote?: string;
   /**
    * `prompt_requests.deleted_at` — set only when the author tried to
    * delete a request that had at least one real response (a `Prompt` with

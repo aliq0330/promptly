@@ -333,6 +333,19 @@ test("adres: varsayılanlar, derin bağlantı (?prompt=) ve geçersiz değerler"
   assert.deepEqual(parsed.slots[1], { promptId: ID2, version: null });
 });
 
+test("adres: istek bağlamı (?req=) yalnız geçerli kimlikle taşınır ve gidiş-dönüş korunur (docs/history/497-*)", () => {
+  const REQ = "33333333-3333-4333-8333-333333333333";
+  const withReq = parseCompareParams((n) => new URLSearchParams({ a: ID1, b: ID2, req: REQ }).get(n));
+  assert.equal(withReq.requestId, REQ);
+  assert.equal("requestId" in parseCompareParams((n) => new URLSearchParams({ a: ID1, req: "nope" }).get(n)), false, "geçersiz kimlik alanı hiç eklemez");
+  assert.equal(parseCompareParams(() => null).requestId, undefined);
+  const href = compareHref({ tab: "outputs", slots: [{ promptId: ID1, version: null }, { promptId: ID2, version: null }], requestId: REQ });
+  assert.equal(href, `/prompts/compare?tab=outputs&a=${ID1}&b=${ID2}&req=${REQ}`);
+  const back = parseCompareParams((n) => new URL(href, "http://x").searchParams.get(n));
+  assert.equal(back.requestId, REQ);
+  assert.equal(back.tab, "outputs");
+});
+
 test("adres: gidiş-dönüş, sürüm sekmesinde B aynı prompt ise yinelenmez", () => {
   const state = { tab: "versions" as const, mode: "unified" as const, slots: [{ promptId: ID1, version: 1 }, { promptId: ID1, version: 3 }], comparisonId: null };
   const query = serializeCompareState(state);
