@@ -7,8 +7,8 @@ import { createDb, installMock, ME, U } from "./mock.mjs";
 import { setupCommunities } from "./mock-communities.mjs";
 import { installDetailData, ID } from "./detail-fixtures.mjs";
 
-const BASE = "http://localhost:4181/promptly";
-const server = await serve(4181);
+const BASE = "http://localhost:4342/promptly";
+const server = await serve(4342);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
 const results = [];
 const ONLY = process.env.ONLY ?? "";
@@ -250,7 +250,7 @@ await scenario("15. Kişi bilgisi: 'Medya ve bağlantılar' + 'Paylaşılan içe
   const photo = db.addMessage(CONV, U.bob.id, null);
   photo.attachments = [{ path: `${U.bob.id}/a.jpg`, width: 10, height: 10, mime: "image/jpeg" }, { path: `${U.bob.id}/b.jpg`, width: 10, height: 10, mime: "image/jpeg" }];
   db.addMessage(CONV, U.bob.id, "Bak: https://example.com/makale");
-  db.addMessage(CONV, ME, `Harika akış\nhttp://localhost:4181/promptly/workflows/local?id=${ID.workflow}`);
+  db.addMessage(CONV, ME, `Harika akış\nhttp://localhost:4342/promptly/workflows/local?id=${ID.workflow}`);
   const hidden = db.addMessage(CONV, U.bob.id, null);
   hidden.attachments = [{ path: `${U.bob.id}/gizli.jpg`, width: 10, height: 10, mime: "image/jpeg" }];
   hidden.deleted_at = new Date().toISOString();

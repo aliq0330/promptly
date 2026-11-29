@@ -26,15 +26,16 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, set
   finally { await context.close(); }
 }
 
-// Bölüm menüsü (docs/history/231-*, 232-*): sekmeler artık tek "Akış ▾ / Gönderiler ▾" menüsünün seçenekleridir.
-const SECTION_OPTION = "[data-section-option]";
+// Topluluk sayfası sekmeleri altı çizgili `Tabs`'tır (docs/history/379-*); eski "bölüm menüsü" YOK.
 const optMatcher = (name) => (name instanceof RegExp ? name : new RegExp("^" + String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-const menuIsOpen = async (page) => (await page.locator(SECTION_OPTION).count()) > 0;
-const menuOpen = async (page) => { if (!(await menuIsOpen(page))) { await page.locator("[data-section-menu]").first().click(); await page.locator(SECTION_OPTION).first().waitFor(); } };
-const menuClose = async (page) => { if (await menuIsOpen(page)) { await page.keyboard.press("Escape"); await page.locator(SECTION_OPTION).first().waitFor({ state: "detached" }).catch(() => undefined); } };
-const menuOption = (page, name) => page.locator(SECTION_OPTION).filter({ hasText: optMatcher(name) }).first();
-const optionText = async (page, name) => { await menuOpen(page); const text = await menuOption(page, name).innerText(); await menuClose(page); return text; };
-const tabIsActive = async (page, name) => { await menuOpen(page); const active = (await menuOption(page, name).getAttribute("aria-checked")) === "true"; await menuClose(page); return active; };
+const tabEl = (page, name) => page.getByRole("tab", { name: optMatcher(name) }).first();
+const optionText = async (page, name) => tabEl(page, name).innerText();
+const tabIsActive = async (page, name) => (await tabEl(page, name).getAttribute("aria-selected")) === "true";
+// Yönetim (docs/history/482-*): kök = bölüm listesi, satır `?section=` alt sayfasını açar.
+const manageList = (page) => page.getByTestId("community-manage-list");
+const manageNames = async (page) => { await manageList(page).waitFor(); return (await manageList(page).locator(".row .t").allInnerTexts()).map((t) => t.trim()); };
+const settingsPage = (page) => page.getByTestId("community-settings-page");
+const openVisibility = async (page) => { await settingsPage(page).locator(".row").filter({ hasText: "Görünürlük" }).first().click(); return page.getByTestId("community-visibility-page"); };
 
 const dlg = (page) => page.getByRole("dialog").last();
 const calls = (db, table, method) => db.calls.filter((c) => c.table === table && (!method || c.method === method));
@@ -105,7 +106,7 @@ await scenario("4. Moderatör: katılım istekleri topluluk sayfasında (Üyeler
   await page.waitForURL(/communities\/local\/?\?id=.*tab=members.*section=requests/);
   const items = page.locator("ul[aria-label='Bekleyen katılım istekleri'] li");
   await items.first().waitFor();
-  assert.deepEqual(await tabNames(page, 0), ["Üyeler", "Katılım istekleri"]);
+  assert.deepEqual(await tabNames(page, 1), ["Üyeler", "Katılım istekleri"]);
   assert.equal(await items.count(), 2);
   await page.getByText("Topluluğa girmek istiyorum").waitFor();
   await page.getByRole("button", { name: "Erin isteğini kabul et" }).dblclick();
@@ -124,10 +125,12 @@ await scenario("4. Moderatör: katılım istekleri topluluk sayfasında (Üyeler
 // 5
 await scenario("5. Admin (topluluk Yönet → Ayarlar): kapalı→açık onay metni birebir; sonuç özeti ve güncel üye sayısı", async ({ page, db }) => {
   await openCommunity(page, "manage", "settings");
-  await page.getByRole("radio", { name: /^Herkese açık/ }).click();
-  const confirm = dlg(page);
-  await confirm.getByText("Topluluğu herkese açık yaptığında, güvenlik kurallarına uygun tüm bekleyen katılım istekleri otomatik olarak kabul edilecek ve uygun kullanıcılar topluluğa katılacak").waitFor();
-  await confirm.getByRole("button", { name: "Herkese açık yap" }).dblclick();
+  const visibility = await openVisibility(page);
+  // Gerçek ağ gecikmesi: ikinci tık yanıt gelmeden ulaşır (anlık taklit yanıtta ikinci tık sonuç penceresinin arka planına düşerdi).
+  await page.route("**/rpc/set_chat_group_visibility", async (route) => { await new Promise((resolve) => setTimeout(resolve, 400)); await route.fallback(); });
+  await visibility.getByRole("radio", { name: /^Herkese açık/ }).click();
+  await visibility.getByText("Topluluğu herkese açık yaptığında, güvenlik kurallarına uygun tüm bekleyen katılım istekleri otomatik olarak kabul edilecek ve uygun kullanıcılar topluluğa katılacak", { exact: false }).waitFor();
+  await visibility.getByRole("button", { name: "Kaydet", exact: true }).dblclick();
   const result = dlg(page);
   await result.getByRole("heading", { name: "Topluluk herkese açık yapıldı" }).waitFor();
   await result.getByText("Kabul edilen başvuru: 1").waitFor();
@@ -148,10 +151,11 @@ await scenario("5. Admin (topluluk Yönet → Ayarlar): kapalı→açık onay me
 // 6
 await scenario("6. Görünürlük değişikliği başarısızsa başarı gösterilmez, topluluk eski durumda kalır", async ({ page, db }) => {
   await openCommunity(page, "manage", "settings");
-  await page.getByRole("radio", { name: /^Herkese açık/ }).click();
-  await dlg(page).getByRole("heading", { name: "Topluluk herkese açık yapılsın mı?" }).waitFor();
-  await dlg(page).getByRole("button", { name: "Herkese açık yap" }).click();
-  await dlg(page).getByRole("alert").getByText("Bu işlem için yetkin yok.").waitFor();
+  const visibility = await openVisibility(page);
+  await visibility.getByRole("radio", { name: /^Herkese açık/ }).click();
+  await visibility.getByText("Topluluğu herkese açık yaptığında", { exact: false }).waitFor();
+  await visibility.getByRole("button", { name: "Kaydet", exact: true }).click();
+  await visibility.getByText("Bu işlem için yetkin yok.").waitFor();
   assert.equal(await page.getByRole("heading", { name: "Topluluk herkese açık yapıldı" }).count(), 0);
   assert.equal(db.groups[0].visibility, "restricted");
 }, { setup: (db) => { seed(db, { myRole: "admin", visibility: "restricted" }); db.rpc.set_chat_group_visibility = () => ({ status: 400, body: { code: "P0001", message: "forbidden", details: "", hint: "" } }); } });
@@ -328,50 +332,47 @@ await scenario("19c. Sohbet bilgi penceresindeki üye listesi salt okunur: owner
 }, { setup: (db) => seed(db, { myRole: "owner" }) });
 
 // 20
-await scenario("20. Davetler (Üyeler → Davet): takip ettiklerim'de üyeler görünmez, aramada 'Zaten üye' yazar ve seçilemez; gönderim; bağlantı yalnızca bir kez gösterilir", async ({ page, db }) => {
+await scenario("20. Davetler (Üyeler → Davet): kullanıcı adıyla davet; zaten üye olan 'davet edildi' DENMEZ (neden yazar); gönderim; bekleyen davet; bağlantı yalnızca bir kez gösterilir", async ({ page, db }) => {
   await openCommunity(page, "members", "invites");
-  assert.deepEqual(await tabNames(page, 0), ["Üyeler", "Katılım istekleri", "Davet"]);
-  await page.getByRole("checkbox", { name: /Amy/ }).waitFor();
-  assert.equal(await page.getByRole("checkbox", { name: /Dave/ }).count(), 0, "members never appear in the followed list");
-  await page.getByPlaceholder("Kullanıcı adı veya isimle ara").fill("dave");
-  const dave = page.getByRole("checkbox", { name: /Dave/ });
-  await dave.waitFor();
-  await dave.getByText("Zaten üye").waitFor();
-  assert.equal(await dave.isDisabled(), true, "a member can't be selected");
-  await page.getByPlaceholder("Kullanıcı adı veya isimle ara").fill("");
-  await page.getByRole("checkbox", { name: /Amy/ }).click();
-  await page.getByRole("button", { name: "Davet gönder (1)" }).dblclick();
-  await page.getByText("1 davet gönderildi, 0 kişi atlandı.").waitFor();
-  assert.equal(calls(db, "rpc/invite_to_chat_group").length, 1);
-  assert.deepEqual(calls(db, "rpc/invite_to_chat_group")[0].body.p_user_ids, [U.amy.id]);
-  await page.getByText("Bekleyen davetler (1)").waitFor();
-  await page.getByRole("button", { name: "Bağlantı oluştur" }).click();
-  const input = page.getByRole("textbox", { name: "Davet bağlantıları" });
+  assert.deepEqual(await tabNames(page, 1), ["Üyeler", "Katılım istekleri", "Davet"]);
+  const field = page.getByLabel("Kullanıcı adı");
+  await field.fill("@dave");
+  await page.getByRole("button", { name: "Davet et" }).click();
+  await page.getByText("zaten üye", { exact: false }).waitFor();
+  assert.equal(await page.getByText("davet edildi.", { exact: false }).count(), 0, "a member is never reported as invited");
+  await field.fill("@amy");
+  await page.getByRole("button", { name: "Davet et" }).dblclick();
+  await page.getByText("@amy davet edildi.").waitFor();
+  const invites = calls(db, "rpc/invite_to_chat_group");
+  assert.deepEqual(invites.at(-1).body.p_user_ids, [U.amy.id]);
+  await page.getByText(/Bekleyen davetler · 1/i).waitFor();
+  await page.getByRole("button", { name: "Yeni bağlantı oluştur" }).click();
+  await dlg(page).getByRole("button", { name: "Bağlantı oluştur" }).click();
+  const input = dlg(page).getByRole("textbox").first();
   await input.waitFor();
   assert.match(await input.inputValue(), /\/communities\/join#ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210_-xyzab$/);
-  await page.getByText("Bu bağlantı yalnızca şimdi gösterilir").waitFor();
+  await dlg(page).getByText("Bağlantı yalnızca şimdi görünür", { exact: false }).waitFor();
 }, { setup: (db) => { seed(db, { myRole: "admin" }); db.follow(U.alice, U.amy); db.follow(U.alice, U.dave); } });
 
 // 21
-await scenario("21. Topluluk ayarları (Yönet → Ayarlar): yalnızca değişen alanlar gönderilir; boş ad kaydedilemez; sohbet ayarları burada DEĞİL; sahip silme için topluluk adını yazmalı", async ({ page, db }) => {
+await scenario("21. Topluluk ayarları (Yönet → Ayarlar): yalnızca değişen alanlar gönderilir; boş ad kaydedilemez; sahip silme için topluluk adını yazmalı", async ({ page, db }) => {
   await openCommunity(page, "manage", "settings");
-  const basic = page.locator("section[aria-labelledby='settings-basic-title']");
-  const save = basic.getByRole("button", { name: "Kaydet", exact: true });
+  const save = settingsPage(page).getByRole("button", { name: "Kaydet", exact: true });
   assert.equal(await save.isDisabled(), true, "nothing changed yet");
-  assert.equal(await basic.getByText("Kim mesaj yazabilir", { exact: true }).count(), 0, "who-can-post is a CHAT setting, not a community setting");
-  await basic.getByText(/Sohbetle ilgili ayarlar/).waitFor();
-  await basic.getByRole("link", { name: "Sohbet ayarlarını aç" }).waitFor();
+  await settingsPage(page).getByRole("button", { name: "Düzenle" }).first().click();
   await page.getByLabel("Topluluk adı").fill("   ");
   await page.getByText("Topluluk adı boş olamaz.").waitFor();
   await save.click({ force: true });
   assert.equal(calls(db, "rpc/update_chat_group").length, 0, "invalid name never reaches the server");
+  await settingsPage(page).getByRole("button", { name: "Düzenle" }).first().click();
   await page.getByLabel("Topluluk adı").fill("Yeni Ad");
   await save.click();
-  await page.getByText("Topluluk ayarları kaydedildi.").waitFor();
+  await page.getByText("Ayarlar kaydedildi.", { exact: true }).waitFor();
   const patch = calls(db, "rpc/update_chat_group")[0].body.p_patch;
   assert.deepEqual(Object.keys(patch).sort(), ["name"]);
+  await openCommunity(page, "manage", "danger");
   await page.getByRole("button", { name: "Topluluğu sil" }).click();
-  await dlg(page).getByRole("heading", { name: "Topluluk silinsin mi?" }).waitFor();
+  await dlg(page).getByText("Topluluk silinsin mi?").waitFor();
   const confirmBtn = dlg(page).getByRole("button", { name: "Topluluğu sil" });
   assert.equal(await confirmBtn.isDisabled(), true, "needs the group name typed");
   await dlg(page).getByLabel(/Onaylamak için topluluk adını yaz/).fill("Yeni Ad");
@@ -408,24 +409,29 @@ await scenario("23. Owner · sohbet ayarları: geçmiş görünürlüğü + üye
   assert.equal(db.groups[0].history_visible, true);
 }, { setup: (db) => seed(db, { myRole: "owner" }) });
 
-await scenario("23c. Owner · topluluk yetkileri (Yönet → Ayarlar): rol yetkileri burada; yalnızca değişenler kaydedilir; varsayılana dön", async ({ page, db }) => {
-  await openCommunity(page, "manage", "settings");
-  await page.getByRole("heading", { name: "Yönetici ve moderatör yetkileri" }).waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Yeni üyeler önceki mesajları görsün mü?" }).count(), 0, "history visibility is a CHAT setting");
-  const save = page.getByRole("button", { name: "Sahip ayarlarını kaydet" });
-  assert.equal(await save.isDisabled(), true, "nothing changed yet");
-  await page.getByRole("switch", { name: "Moderatör: Topluluk ayarlarını düzenleme" }).click();
-  await page.getByRole("switch", { name: "Yönetici: Üye yasaklama" }).click();
-  assert.equal(await page.getByRole("switch", { name: /Moderatör: Rol atama/ }).count(), 0, "moderators can't be given role assignment");
-  await save.dblclick();
+await scenario("23c. Owner · topluluk yetkileri (Yönet → Yetkiler): rol yetkileri burada; yalnızca değişenler kaydedilir; varsayılana dön", async ({ page, db }) => {
+  await openCommunity(page, "manage", "permissions");
+  const perms = page.getByTestId("community-permissions-page");
+  await perms.getByRole("radio", { name: "Yönetici" }).waitFor();
+  assert.equal(await perms.getByText("Yeni üyeler önceki mesajları görsün mü?").count(), 0, "history visibility is a CHAT setting");
+  const save = perms.getByRole("button", { name: "Kaydet", exact: true });
+  assert.equal(await save.last().isDisabled(), true, "nothing changed yet");
+  await perms.getByRole("radio", { name: "Moderatör" }).click();
+  await perms.getByRole("switch", { name: "Topluluk ayarlarını düzenleme" }).click();
+  assert.equal(await perms.getByRole("switch", { name: /Rol atama/ }).count(), 0, "moderators can't be given role assignment");
+  await perms.getByRole("radio", { name: "Yönetici" }).click();
+  await perms.getByRole("switch", { name: "Üye yasaklama" }).click();
+  await save.last().dblclick();
   await page.getByText("Sahip ayarları kaydedildi.").waitFor();
   const sent = calls(db, "rpc/update_chat_group_owner_settings");
   assert.equal(sent.length, 1, "double click sends one request");
   assert.deepEqual(sent[0].body.p_patch, { role_permissions: { admin: { ban_members: false }, moderator: { edit_settings: true } } });
   assert.equal(db.groups[0].role_permissions.moderator.edit_settings, true);
   assert.equal(db.groups[0].role_permissions.moderator.manage_requests, true, "untouched flags are kept");
-  await page.getByRole("button", { name: "Varsayılan yetkilere dön" }).click();
-  await save.click();
+  await perms.getByText("Varsayılan yetkilere dön", { exact: true }).click();
+  await perms.getByRole("radio", { name: "Moderatör" }).click();
+  await perms.getByText("Varsayılan yetkilere dön", { exact: true }).click();
+  await save.last().click();
   await page.waitForTimeout(300);
   assert.equal(calls(db, "rpc/update_chat_group_owner_settings").length, 2);
   assert.equal(db.groups[0].role_permissions.admin.ban_members, true);
@@ -434,8 +440,12 @@ await scenario("23c. Owner · topluluk yetkileri (Yönet → Ayarlar): rol yetki
 
 await scenario("23b. Owner değilse sahip ayarları ve tehlikeli bölge görünmez (admin): ne topluluk sayfasında ne sohbet penceresinde", async ({ page }) => {
   await openCommunity(page, "manage", "settings");
-  await page.getByLabel("Topluluk adı").waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Yönetici ve moderatör yetkileri" }).count(), 0);
+  await settingsPage(page).getByText("Topluluk adı", { exact: true }).waitFor();
+  // Sahip bölümleri (Yetkiler, Kapat veya sil) admin için yoktur: adresle gidilse de bölüm listesine düşer.
+  await openCommunity(page, "manage", "permissions");
+  const names = await manageNames(page);
+  assert.ok(!names.includes("Yetkiler") && !names.includes("Kapat veya sil"), `owner-only rows are hidden (${names})`);
+  await openCommunity(page, "manage", "danger");
   assert.equal(await page.getByRole("button", { name: "Topluluğu sil" }).count(), 0);
   await openThread(page); await openInfo(page);
   await dlg(page).getByRole("button", { name: "Sohbet ayarları" }).click();
@@ -446,13 +456,12 @@ await scenario("23b. Owner değilse sahip ayarları ve tehlikeli bölge görünm
 // 24
 await scenario("24. Yetkiye göre: moderatöre ayar yetkisi verilince topluluk Ayarlar'ı (görünürlük ve sahip bölümleri yok) ve sohbet penceresinde 'Sohbet ayarları' (yalnız kim yazabilir) açılır", async ({ page }) => {
   await openCommunity(page, "manage");
-  // Yönetim bölümleri ikinci menüdür (docs/history/235-*).
-  await page.locator("[data-section-menu]").nth(1).click();
-  assert.deepEqual((await page.getByRole("radiogroup", { name: "Yönetim bölümleri" }).getByRole("radio").allInnerTexts()).map((t) => t.split("\n")[0].trim()), ["Ayarlar", "Moderasyon"]);
-  await page.getByRole("radio", { name: "Ayarlar" }).click();
-  await page.getByLabel("Topluluk adı").waitFor();
-  assert.equal(await page.getByRole("radio", { name: /^Herkese açık/ }).count(), 0, "no visibility without that permission");
-  assert.equal(await page.getByRole("heading", { name: "Yönetici ve moderatör yetkileri" }).count(), 0);
+  const names = await manageNames(page);
+  assert.ok(names.includes("Topluluk ayarları") && names.includes("Moderasyon"), `settings + moderation rows (${names})`);
+  assert.ok(!names.includes("Yetkiler") && !names.includes("Kapat veya sil"), "owner-only rows are hidden");
+  await page.locator(".row .t").filter({ hasText: /^Topluluk ayarları$/ }).click();
+  await settingsPage(page).getByText("Topluluk adı", { exact: true }).waitFor();
+  assert.equal(await settingsPage(page).locator(".row").filter({ hasText: "Görünürlük" }).count(), 0, "no visibility without that permission");
   await openThread(page); await openInfo(page);
   await dlg(page).getByRole("button", { name: "Sohbet ayarları" }).click();
   await dlg(page).locator("#chat-posting-title").waitFor();
@@ -523,15 +532,17 @@ await scenario("27. Topluluk ↔ sohbet geçişi: başlıktaki 'Sohbeti aç' soh
   assert.equal(await tabIsActive(page, "Akış"), true);
 }, { setup: (db) => seed(db, { myRole: "member", visibility: "restricted" }) });
 
-await scenario("28. Hakkında: kişiye özel tercihler (topluluk bildirim düzeyi + sohbeti sessize al + ayrıl) topluluk sayfasında; sessize alma bilgi penceresiyle AYNI durumu değiştirir", async ({ page, db }) => {
-  await openCommunity(page, "about");
-  await page.getByRole("radiogroup", { name: "Topluluk bildirimleri" }).waitFor();
-  await page.getByRole("switch", { name: /Topluluğu sessize al/ }).click();
-  await page.getByText("Topluluk sessize alındı.").waitFor();
+await scenario("28. Tercihlerim: topluluk bildirim düzeyi + tüm sohbetleri sessize al topluluk sayfasındadır; sessize alma bilgi penceresiyle AYNI durumu değiştirir", async ({ page, db }) => {
+  await openCommunity(page, "about", "prefs");
+  const prefs = page.getByTestId("community-prefs-page");
+  await prefs.getByRole("radiogroup", { name: "Topluluk bildirimleri" }).waitFor();
+  await prefs.getByRole("radiogroup", { name: "Tüm topluluk sohbetleri" }).getByRole("radio", { name: "Sessiz" }).click();
+  for (let i = 0; i < 30 && !db.member(G, ME).muted_at; i += 1) await page.waitForTimeout(100);
   assert.ok(db.member(G, ME).muted_at, "mute is stored on MY membership row");
   await openThread(page); await openInfo(page);
-  await dlg(page).getByRole("button", { name: "Sesi aç" }).waitFor();
-  assert.equal(await dlg(page).getByRole("button", { name: "Sesi aç" }).getAttribute("aria-pressed"), "true", "the chat panel reflects the same mute");
+  const chats = dlg(page).locator("[data-notify-card='community'] [data-segmented='community-notify-chats']");
+  await chats.waitFor();
+  assert.equal(await chats.locator("[data-segment='none']").getAttribute("aria-checked"), "true", "the chat panel reflects the same mute");
 }, { setup: (db) => seed(db, { myRole: "member" }) });
 
 await browser.close(); server.close();

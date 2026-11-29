@@ -6,8 +6,8 @@ import { createDb, installMock, ME, U } from "./mock.mjs";
 import { setupCommunities } from "./mock-communities.mjs";
 import { setupRooms } from "./mock-rooms.mjs";
 
-const BASE = "http://localhost:4179/promptly";
-const server = await serve(4179);
+const BASE = "http://localhost:4340/promptly";
+const server = await serve(4340);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
 const results = [];
 const G = "d0000000-0000-4000-8000-0000000000a1"; // topluluk ("Tasarım Atölyesi")
@@ -67,11 +67,11 @@ const messageTexts = async (page) => page.locator("[data-chat-scroll]").innerTex
 // 1
 await scenario("1. Mesajlar çipleri: Tümü · Kişisel · Topluluk · Ekip süzer (ekip kanalı = gerçek ekip, docs/history/353-*); türde sohbet yoksa boş durum", async ({ page }) => {
   await page.goto(`${BASE}/messages`);
-  await page.locator("[data-kind-chips]:visible").waitFor();
+  await page.locator("[data-segmented='kind-chips']:visible").waitFor();
   const rows = () => page.locator("[data-conversation-row]:visible");
   await rows().first().waitFor();
   assert.equal(await rows().count(), 3, "Tümü: üç sohbet");
-  assert.equal(await page.locator("[data-kind-chip='all']:visible").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("[data-kind-chip='all']:visible").getAttribute("aria-checked"), "true");
   await page.locator("[data-kind-chip='community']:visible").click();
   assert.equal(await rows().count(), 2);
   await rows().filter({ hasText: "Tasarım Atölyesi" }).first().waitFor();
@@ -523,8 +523,8 @@ await scenario("13. Sohbet sabitleme: seçim modu → Sabitle; satır başa çı
 // 14
 await scenario("14. İngilizce: çipler, bilgi sayfasındaki Odalar bölümü, oda bilgisi ve form İngilizce", async ({ page }) => {
   await page.goto(`${BASE}/messages`);
-  await page.locator("[data-kind-chips]:visible").waitFor();
-  for (const label of ["All", "Personal", "Community"]) await page.locator("[data-kind-chips]:visible").getByRole("button", { name: label, exact: true }).waitFor();
+  await page.locator("[data-segmented='kind-chips']:visible").waitFor();
+  for (const label of ["All", "Personal", "Community"]) await page.locator("[data-segmented='kind-chips']:visible").getByRole("radio", { name: label, exact: true }).waitFor();
   await openInfo(page);
   await page.getByRole("heading", { name: "Rooms", exact: true }).waitFor();
   await page.locator("[data-info-add-room]").getByText("Add room").waitFor();

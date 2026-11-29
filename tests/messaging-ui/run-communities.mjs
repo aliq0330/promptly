@@ -45,10 +45,17 @@ const optionText = async (page, name) => tabEl(page, name).innerText();
 const tabIsActive = async (page, name) => (await tabEl(page, name).getAttribute("aria-selected")) === "true";
 const tabNames = async (page) => (await page.getByRole("tablist").first().getByRole("tab").allInnerTexts()).map((t) => t.split("\n")[0].replace(/\d+$/, "").trim());
 
-// Yönetim bölümleri (Özet · Ayarlar · Duyurular · Moderasyon · İşlem geçmişi) topluluk menüsünün ALTINDAKİ ikinci menüdür (docs/history/235-*).
-const manageMenu = (page) => page.locator("[data-section-menu]").first();
-const pickManage = async (page, name) => { await manageMenu(page).click(); await page.getByRole("radio", { name: new RegExp("^" + String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click(); };
-const manageNames = async (page) => { await manageMenu(page).click(); const names = (await page.getByRole("radiogroup", { name: /Yönetim bölümleri|Management sections/ }).getByRole("radio").allInnerTexts()).map((t) => t.split("\n")[0].replace(/\d+$/, "").trim()); await page.keyboard.press("Escape"); await page.mouse.click(5, 5); return names; };
+// Yönetim (docs/history/482-*): kök = bölüm LİSTESİ (`community-manage-list`), satır `?section=` alt sayfasını açar; eski "bölüm menüsü" (radyolar) YOK.
+const manageList = (page) => page.getByTestId("community-manage-list");
+const manageMenu = manageList;
+const escapeRe = (name) => new RegExp("^" + String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$");
+const ensureManageList = async (page) => { if (!(await manageList(page).isVisible().catch(() => false))) await page.locator("[data-sx-back]").first().click(); await manageList(page).waitFor(); };
+const pickManage = async (page, name) => { await ensureManageList(page); await manageList(page).locator(".row .t").filter({ hasText: escapeRe(name) }).click(); };
+const manageNames = async (page) => { await manageList(page).waitFor(); return (await manageList(page).locator(".row .t").allInnerTexts()).map((t) => t.trim()); };
+/** Topluluk ayarları sayfasının altındaki Kaydet (alt sayfalar kapalıyken). */
+const saveSettings = (page) => page.getByTestId("community-settings-page").getByRole("button", { name: "Kaydet", exact: true });
+/** Ayarlar sayfasında bir satırın sağındaki seçici düğmesini açar (Konu · Amaç) ve seçeneği seçip "Seç"e basar. */
+const pickSetting = async (page, current, option) => { await page.getByTestId("community-settings-page").getByRole("button", { name: current, exact: true }).click(); await dlg(page).getByRole("radio", { name: new RegExp("^" + option) }).click(); await dlg(page).getByRole("button", { name: "Seç", exact: true }).click(); };
 const dlg = (page) => page.getByRole("dialog").last();
 const calls = (db, table, method) => db.calls.filter((c) => c.table === table && (!method || c.method === method));
 const open = async (page, id, tab) => { await page.goto(`${BASE}/communities/local?id=${id}${tab ? `&tab=${tab}` : ""}`); await page.locator("h1").first().waitFor(); await page.waitForTimeout(250); };
@@ -250,8 +257,9 @@ await scenario("10. Üye: Yönetim sekmesi yok; durum 'Üyesin' görünür", asy
 
 await scenario("10b. Moderatör: Yönet yalnız yetkisi olan bölüm (moderasyon); katılım istekleri Üyeler sekmesinde (sayaçlı)", async ({ page }) => {
   await open(page, C1, "manage");
-  await manageMenu(page).waitFor();
-  assert.deepEqual(await manageNames(page), ["Moderasyon"]);
+  const names = await manageNames(page);
+  assert.ok(names.includes("Moderasyon"), `moderatör Moderasyon satırını görür (${names})`);
+  for (const hidden of ["Topluluk ayarları", "Duyurular", "İşlem geçmişi", "Kapat veya sil"]) assert.ok(!names.includes(hidden), `moderatör "${hidden}" satırını görmez`);
   assert.equal(await page.getByRole("tab", { name: /Katılım istekleri/ }).count(), 0, "requests are not under Manage any more");
   await pickTab(page, /Üyeler/);
   await page.getByRole("tab", { name: /Katılım istekleri/ }).waitFor();
@@ -316,7 +324,7 @@ await scenario("12. Kapatılmış topluluk: salt-okunur uyarısı; akışta payl
   await page.locator("header, [data-community-actions]").getByText("Kapatıldı", { exact: true }).waitFor();
   await pickTab(page, "Akış");
   assert.equal(await page.getByRole("button", { name: "Gönderi oluştur" }).count(), 0);
-  await page.goto(`${BASE}/communities/local?id=${C1}&tab=manage&section=settings`);
+  await page.goto(`${BASE}/communities/local?id=${C1}&tab=manage&section=danger`);
   await page.getByRole("button", { name: "Yeniden aç" }).click();
   await dlg(page).getByRole("button", { name: "Yeniden aç" }).click();
   await page.getByText("Topluluk yeniden açıldı.").waitFor();
@@ -336,21 +344,21 @@ await scenario("13. Akış: sabit + normal gönderi; içerik kartı ve not gör�
 await scenario("13b. Paylaş: yalnız KENDİ herkese açık içerikler listelenir (özel olan yok); seçip paylaşınca tek istek; aynı içerik tekrar paylaşılamaz", async ({ page, db }) => {
   await open(page, C1, "feed");
   await page.getByRole("button", { name: "Gönderi oluştur" }).click();
-  await dlg(page).getByRole("button", { name: /Var olan içeriği alıntıla/ }).click();
   const d = dlg(page);
   await d.getByText("Açık Prompt").waitFor();
   assert.equal(await d.getByText("Özel Prompt").count(), 0, "private content is never offered");
-  await d.getByRole("radio").first().check();
-  await d.getByLabel(/Not/).fill("Denemeni bekliyorum");
-  await d.getByRole("button", { name: "Paylaş", exact: true }).dblclick();
+  // Var olan içerik doğrudan listelenir; "Seç" ikinci pencerede (Not + Paylaş) açar (docs/history/338-*).
+  await d.getByRole("button", { name: "Seç", exact: true }).first().click();
+  const form = dlg(page);
+  await form.getByLabel(/Not/).fill("Denemeni bekliyorum");
+  await form.getByRole("button", { name: "Paylaş", exact: true }).dblclick();
   await page.getByText("İçerik toplulukta paylaşıldı.").waitFor();
   const shared = calls(db, "share_to_community", "RPC");
   assert.equal(shared.length, 1);
   assert.equal(shared[0].body.p_content_type, "prompt");
   assert.equal(shared[0].body.p_note, "Denemeni bekliyorum");
   await page.getByRole("button", { name: "Gönderi oluştur" }).click();
-  await dlg(page).getByRole("button", { name: /Var olan içeriği alıntıla/ }).click();
-  await dlg(page).getByRole("radio").first().check();
+  await dlg(page).getByRole("button", { name: "Seç", exact: true }).first().click();
   await dlg(page).getByRole("button", { name: "Paylaş", exact: true }).click();
   await dlg(page).getByText("Bu içerik bu toplulukta zaten paylaşılmış.").waitFor();
 }, { setup: (db) => { seed(db, { myRole: "member" }); db.ownContent.prompt.push({ id: "aaaaaaaa-0000-4000-8000-000000000001", title: "Açık Prompt", visibility: "public" }, { id: "aaaaaaaa-0000-4000-8000-000000000002", title: "Özel Prompt", visibility: "private" }); } });
@@ -535,7 +543,7 @@ await scenario("16b. Bildirim tercihi: Tümü / Yalnızca önemli / Sessiz kendi
 await scenario("16c. Ayrılma: onay ister, çift tık tek istek, topluluklar sayfasına döner", async ({ page, db }) => {
   await open(page, C1, "about&section=prefs");
   await page.getByTestId("community-prefs-page").getByText("Topluluktan ayrıl").first().click();
-  await page.getByRole("button", { name: "Topluluktan ayrıl" }).last().dblclick();
+  await page.getByTestId("community-leave-page").getByRole("button", { name: "Topluluktan ayrıl" }).dblclick();
   await page.waitForURL(/\/communities\/?$/);
   assert.equal(calls(db, "rpc/leave_chat_group").length, 1);
   assert.equal(db.member(C1, ME), undefined);
@@ -583,14 +591,15 @@ await scenario("17b. Yönetim · Moderasyon kuyruğu: reddet / içeriği kaldır
 
 await scenario("17c. Yönetim · Ayarlar: yalnızca değişen alanlar gönderilir; kapatma onaylıdır; geçmiş sekmesi işlemleri listeler", async ({ page, db }) => {
   await open(page, C1, "manage");
-  await pickManage(page, "Ayarlar");
-  await page.getByLabel("Amaç").selectOption("learning");
-  await page.getByLabel("Konu").selectOption("design");
-  await page.getByRole("tabpanel").getByRole("button", { name: "Kaydet", exact: true }).first().click();
+  await pickManage(page, "Topluluk ayarları");
+  await pickSetting(page, "Belirtilmedi", "Tasarım");
+  await pickSetting(page, "Görsel", "Öğrenme");
+  await saveSettings(page).click();
   await page.getByText("Ayarlar kaydedildi.").waitFor();
   assert.deepEqual(calls(db, "update_community", "RPC")[0].body.p_patch, { category: "learning", domain: "design" });
-  await page.getByRole("button", { name: "Topluluğu kapat" }).click();
-  await dlg(page).getByText("Tüm üyelere bildirim gider.").waitFor();
+  await pickManage(page, "Kapat veya sil");
+  await page.getByRole("button", { name: "Topluluğu kapat" }).first().click();
+  await dlg(page).getByText("Tüm üyelere bildirim gider.", { exact: false }).waitFor();
   await dlg(page).getByRole("button", { name: "Topluluğu kapat" }).click();
   await page.getByText("Topluluk kapatıldı.").waitFor();
   assert.equal(calls(db, "close_community", "RPC").length, 1);
@@ -600,14 +609,16 @@ await scenario("17c. Yönetim · Ayarlar: yalnızca değişen alanlar gönderili
 
 await scenario("17d. Yönetim · Kurallar: owner kural metnini ve kabul zorunluluğunu değiştirir (edit_rules); metin boşken kabul zorunlu kaydedilemez", async ({ page, db }) => {
   await open(page, C1, "manage");
-  await pickManage(page, "Ayarlar");
-  await page.getByLabel("Topluluk kuralları").fill("");
-  await page.getByLabel(/Katılmadan önce kuralları kabul etmek/).check();
-  await page.getByRole("tabpanel").getByRole("button", { name: "Kaydet", exact: true }).first().click();
+  await pickManage(page, "Topluluk ayarları");
+  // Kurallar ayrı alt sayfadadır (kural metni + "Katılmadan önce kabul zorunlu" anahtarı + Kaydet).
+  await page.getByTestId("community-settings-page").getByText("Topluluk kuralları", { exact: true }).click();
+  const rules = dlg(page);
+  await rules.getByRole("switch", { name: /Katılmadan önce kabul zorunlu/ }).click();
+  await rules.getByRole("button", { name: "Kaydet", exact: true }).last().click();
   await page.getByText(/kabul zorunluysa kural metni boş bırakılamaz/).waitFor();
   assert.equal(calls(db, "update_community", "RPC").length, 0);
-  await page.getByLabel("Topluluk kuralları").fill("Yeni kural");
-  await page.getByRole("tabpanel").getByRole("button", { name: "Kaydet", exact: true }).first().click();
+  await dlg(page).getByRole("textbox", { name: "Topluluk kuralları" }).fill("Yeni kural");
+  await dlg(page).getByRole("button", { name: "Kaydet", exact: true }).last().click();
   await page.getByText("Ayarlar kaydedildi.").waitFor();
   assert.deepEqual(calls(db, "update_community", "RPC")[0].body.p_patch, { rules: "Yeni kural", rules_required: true });
 }, { setup: (db) => seed(db, { myRole: "owner" }) });
@@ -700,7 +711,8 @@ await scenario("21. Birebir sohbet etkilenmez: profil menüsü, engelle/şikayet
 await scenario("22. İngilizce: Topluluklar sayfası, detay sekmeleri, rapor/duyuru/etkinlik metinleri çevrilmiş", async ({ page }) => {
   await page.goto(`${BASE}/communities?tab=posts`);
   await page.getByRole("heading", { name: "Communities", level: 1 }).waitFor();
-  assert.deepEqual(await tabNames(page), ["My communities", "Posts", "Discover", "Managed", "Invitations & join requests"]); // seed: owner → Managed tab visible
+  await waitTab(page, "Managed"); // seed: owner → Managed tab visible (yönetilen topluluklar sonradan yüklenir)
+  assert.deepEqual(await tabNames(page), ["My communities", "Posts", "Discover", "Managed", "Invitations & join requests"]);
   await page.goto(`${BASE}/communities/all`);
   await page.getByPlaceholder("Search communities, topics or tags…").waitFor();
   await open(page, C1);
@@ -713,7 +725,8 @@ await scenario("22. İngilizce: Topluluklar sayfası, detay sekmeleri, rapor/duy
   await dlg(page).getByLabel("Time zone").waitFor();
   await dlg(page).getByRole("button", { name: "Cancel" }).click();
   await pickTab(page, "About & rules");
-  await page.getByRole("heading", { name: "Community notifications" }).waitFor();
+  await page.getByText("Your preferences", { exact: true }).click();
+  await page.getByTestId("community-prefs-page").getByText("Community notifications", { exact: true }).waitFor();
   await page.getByText("Important only").waitFor();
 }, { lang: "en", setup: (db) => seed(db, { myRole: "owner" }) });
 
@@ -886,24 +899,26 @@ await scenario("27. Oluştur: iki görünürlük seçeneği (Herkese açık · K
   assert.equal(calls(db, "create_community", "RPC")[0].body.p_visibility, "restricted");
 });
 
-await scenario("27b. Yönetim · Ayarlar: görünürlük seçicisi mevcut düzeyi vurgular; başka düzey seçmek ETKİSİNİ anlatan onay penceresi açar; vazgeçince değişmez; onaylayınca uygulanır", async ({ page, db }) => {
+await scenario("27b. Yönetim · Ayarlar: görünürlük seçicisi mevcut düzeyi vurgular; başka düzey seçmek ETKİSİNİ anlatan notu gösterir; vazgeçince değişmez; kaydedince uygulanır", async ({ page, db }) => {
   await open(page, C1, "manage");
-  await pickManage(page, "Ayarlar");
-  const publicRadio = page.getByRole("radio", { name: /^Herkese açık/ });
-  assert.equal(await publicRadio.isChecked(), true, "current level is selected");
-  await page.getByText("Şu anki", { exact: true }).waitFor();
-  await page.getByRole("radio", { name: /^Kapalı/ }).click();
-  await dlg(page).getByText("Gönderiler, duyurular ve etkinlikler hemen yalnızca üyelere açılır", { exact: false }).waitFor();
-  await dlg(page).getByText("Mevcut üyeler topluluktan çıkarılmaz", { exact: false }).waitFor();
-  await dlg(page).getByRole("button", { name: "Vazgeç" }).click();
+  await pickManage(page, "Topluluk ayarları");
+  const openVisibility = async () => { await page.getByTestId("community-settings-page").locator(".row").filter({ hasText: "Görünürlük" }).first().click(); return page.getByTestId("community-visibility-page"); };
+  let v = await openVisibility();
+  assert.equal(await v.getByRole("radio", { name: /^Herkese açık/ }).isChecked(), true, "current level is selected");
+  await v.getByText(/Şu anki/i).waitFor();
+  await v.getByRole("radio", { name: /^Kapalı/ }).click();
+  await v.getByText("Gönderiler, duyurular ve etkinlikler hemen yalnızca üyelere açılır", { exact: false }).waitFor();
+  await v.getByText("Mevcut üyeler topluluktan çıkarılmaz", { exact: false }).waitFor();
+  await v.getByRole("button", { name: "Vazgeç" }).click();
   assert.equal(calls(db, "rpc/set_chat_group_visibility").length, 0, "cancel changes nothing");
-  assert.equal(await publicRadio.isChecked(), true);
-  await page.getByRole("radio", { name: /^Kapalı/ }).click();
-  await dlg(page).getByRole("button", { name: "Kapalı yap" }).click();
+  v = await openVisibility();
+  assert.equal(await v.getByRole("radio", { name: /^Herkese açık/ }).isChecked(), true, "after cancel the level is unchanged");
+  await v.getByRole("radio", { name: /^Kapalı/ }).click();
+  await v.getByRole("button", { name: "Kaydet", exact: true }).click();
   await page.getByText("Topluluk kapalı yapıldı.").waitFor();
   assert.equal(calls(db, "rpc/set_chat_group_visibility")[0].body.p_visibility, "restricted");
-  await page.getByRole("radio", { name: /^Kapalı/ }).waitFor();
-  assert.equal(await page.getByRole("radio", { name: /^Kapalı/ }).isChecked(), true);
+  v = await openVisibility();
+  assert.equal(await v.getByRole("radio", { name: /^Kapalı/ }).isChecked(), true);
 }, { setup: (db) => seed(db, { myRole: "owner" }) });
 
 await scenario("28. İngilizce: Katıl / İstek gönder / Katıldın menüsü, görünürlük adları, öneriler", async ({ page }) => {
@@ -1060,8 +1075,11 @@ await scenario("32. Sekme yeniden görünür olunca topluluk sessizce yenilenir:
 console.log("");
 // 33 — kapak (docs/history/191-*): Otomatik · Renk · Fotoğraf; fotoğraf ağır olsa da reddedilmez, otomatik küçülür
 const cover = (page) => page.locator("[data-community-cover]").first();
-/** "Temel ayarlar" bölümünün kendi Kaydet düğmesi (Ayarlar sekmesinde bir de topluluk ayarlarının Kaydet'i var). */
-const saveBasic = (page) => page.locator('section[aria-labelledby="settings-basic-title"]').getByRole("button", { name: "Kaydet", exact: true });
+/** Ayarlar sayfasının altındaki Kaydet (görsel/kapak seçimleri taslağa yazılır, bu düğme kaydeder). */
+const saveBasic = (page) => saveSettings(page);
+/** "Topluluk görseli" alt sayfası: avatar + Kapak türü (Otomatik · Renk · Fotoğraf) orada; "Seç" taslağa döner. */
+const openImagePage = async (page) => { await page.getByTestId("community-settings-page").getByRole("button", { name: "Değiştir", exact: true }).click(); await page.getByTestId("community-image-page").waitFor(); };
+const closeImagePage = async (page) => { await page.getByTestId("community-image-page").getByRole("button", { name: "Seç", exact: true }).click(); await page.getByTestId("community-image-page").waitFor({ state: "hidden" }); };
 /** Sayfada gürültülü (sıkıştırılması zor) AĞIR bir JPEG üretip dosya seçiciye verir. 4000×3000 gürültü ≈ 12 MB (eski 8 MB sınırının çok üstü). */
 async function pickHeavyPhoto(page, selector, { fakeBytes } = {}) {
   return page.evaluate(async ({ selector, fakeBytes }) => {
@@ -1091,19 +1109,23 @@ async function pickHeavyPhoto(page, selector, { fakeBytes } = {}) {
 await scenario("33. Kapak · Renk: varsayılan Otomatik; renk seçilip kaydedilince şerit o renk olur (kapak fotoğrafı temizlenir); Otomatik'e dönünce renk kalkar", async ({ page, db }) => {
   await open(page, C1, "manage");
   assert.equal(await cover(page).getAttribute("data-community-cover"), "auto", "nothing chosen → automatic (follows the community picture)");
-  await pickManage(page, "Ayarlar");
+  await pickManage(page, "Topluluk ayarları");
+  await openImagePage(page);
   const group = page.getByRole("radiogroup", { name: "Kapak türü" });
   assert.equal(await group.getByRole("radio", { name: "Otomatik" }).getAttribute("aria-checked"), "true");
   await group.getByRole("radio", { name: "Renk" }).click();
   await page.locator('[data-cover-swatch="#e4572e"]').click();
+  await closeImagePage(page);
   await saveBasic(page).click();
-  await page.getByText("Topluluk ayarları kaydedildi.", { exact: false }).waitFor();
+  await page.getByText("Ayarlar kaydedildi.", { exact: true }).waitFor();
   const patch = calls(db, "rpc/update_chat_group").at(-1).body.p_patch;
   assert.equal(patch.cover_color, "#e4572e");
   assert.equal(patch.cover_url, null, "choosing a colour clears the photo");
   await page.waitForFunction(() => document.querySelector("[data-community-cover]")?.getAttribute("data-community-cover") === "color");
   assert.equal(await cover(page).evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(228, 87, 46)");
+  await openImagePage(page);
   await page.getByRole("radiogroup", { name: "Kapak türü" }).getByRole("radio", { name: "Otomatik" }).click();
+  await closeImagePage(page);
   await saveBasic(page).click();
   await page.waitForFunction(() => document.querySelector("[data-community-cover]")?.getAttribute("data-community-cover") === "auto");
   const back = calls(db, "rpc/update_chat_group").at(-1).body.p_patch;
@@ -1112,16 +1134,20 @@ await scenario("33. Kapak · Renk: varsayılan Otomatik; renk seçilip kaydedili
 
 await scenario("33b. Kapak · Fotoğraf: ağır (8 MB üstü) fotoğraf reddedilmez; ≤ ~1 MB'a küçülüp özel bucket'a yüklenir, adresi kaydedilir ve şerit fotoğraf olur", async ({ page, db }) => {
   await open(page, C1, "manage");
-  await pickManage(page, "Ayarlar");
+  await pickManage(page, "Topluluk ayarları");
+  await openImagePage(page);
   await page.getByRole("radiogroup", { name: "Kapak türü" }).getByRole("radio", { name: "Fotoğraf" }).click();
+  await closeImagePage(page);
   await saveBasic(page).click();
   await page.getByText("Bir fotoğraf seç ya da başka bir kapak türü kullan.").waitFor();
   assert.equal(calls(db, "rpc/update_chat_group").length, 0, "photo mode without a photo cannot be saved");
+  await openImagePage(page);
   const source = await pickHeavyPhoto(page, "[data-cover-picker] input[type=file]");
   assert.ok(source > 8 * 1024 * 1024, `the test photo is heavy (${source} bytes)`);
   assert.equal(await page.getByText("çok büyük", { exact: false }).count(), 0, "a heavy photo is not turned away");
+  await closeImagePage(page);
   await saveBasic(page).click();
-  await page.getByText("Topluluk ayarları kaydedildi.", { exact: false }).waitFor();
+  await page.getByText("Ayarlar kaydedildi.", { exact: true }).waitFor();
   const up = db.calls.filter((c) => c.method === "UPLOAD" && c.table.startsWith("community-avatars/"));
   assert.equal(up.length, 1, "one cover upload");
   assert.match(up[0].table, /\/cover-[0-9a-f-]+\.jpg$/);
@@ -1137,17 +1163,19 @@ await scenario("33b. Kapak · Fotoğraf: ağır (8 MB üstü) fotoğraf reddedil
 
 await scenario("33c. Topluluk görseli: ağır fotoğraf artık '8 MB' diye reddedilmez, ≤ ~200 KB kareye küçülüp yüklenir ve kaydedilir; 40 MB üstü dosya anlaşılır bir mesajla reddedilir", async ({ page, db }) => {
   await open(page, C1, "manage");
-  await pickManage(page, "Ayarlar");
-  const AVATAR_INPUT = 'section[aria-labelledby="settings-basic-title"] input[type=file]';
-  await page.locator(AVATAR_INPUT).waitFor({ state: "attached" });
+  await pickManage(page, "Topluluk ayarları");
+  await openImagePage(page);
+  const AVATAR_INPUT = '[data-testid="community-image-page"] input[type=file]';
+  await page.locator(AVATAR_INPUT).first().waitFor({ state: "attached" });
   const tooBig = await pickHeavyPhoto(page, AVATAR_INPUT, { fakeBytes: 41 * 1024 * 1024 });
   assert.ok(tooBig > 40 * 1024 * 1024);
   await page.getByText("en fazla 40 MB", { exact: false }).waitFor();
   assert.equal(calls(db, "rpc/update_chat_group").length, 0);
   const source = await pickHeavyPhoto(page, AVATAR_INPUT);
   assert.ok(source > 8 * 1024 * 1024);
+  await closeImagePage(page);
   await saveBasic(page).click();
-  await page.getByText("Topluluk ayarları kaydedildi.", { exact: false }).waitFor();
+  await page.getByText("Ayarlar kaydedildi.", { exact: true }).waitFor();
   const up = db.calls.filter((c) => c.method === "UPLOAD" && c.table.startsWith("community-avatars/"));
   assert.equal(up.length, 1);
   assert.match(up[0].table, /\/group-[0-9a-f-]+\.jpg$/);

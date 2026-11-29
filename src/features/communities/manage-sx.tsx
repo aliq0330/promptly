@@ -1,6 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { CircleCheck } from "@/components/icons/circle-check";
+import { DialogShell } from "@/components/ui/dialog-shell";
+import { Modal } from "@/components/ui/modal";
 import { useStorageSrc } from "@/components/ui/storage-media";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { OptionGroup } from "@/components/ui/option-group";
@@ -13,12 +16,14 @@ import {
   capabilitiesFor,
   DEFAULT_ROLE_PERMISSIONS,
   clampMemberLimit,
+  countSkippedByReason,
   GROUP_DESCRIPTION_MAX,
   GROUP_MEMBER_LIMIT_MAX,
   GROUP_MEMBER_LIMIT_MIN,
   GROUP_NAME_MAX,
   validateGroupDescription,
   validateGroupName,
+  type VisibilityChangeResult,
 } from "@/lib/chat-groups";
 import { imageSourceProblem } from "@/lib/image-processing";
 import { COMMUNITY_COVER_COLORS, COMMUNITY_RULES_MAX, coverModeOf, normalizeCoverColor, communityHref, CATEGORY_LABEL_KEYS, COMMUNITY_PURPOSES, type CoverMode } from "@/lib/communities";
@@ -134,6 +139,8 @@ export function useSettingsDraft(group: ChatGroup, onChanged: () => void | Promi
 
   async function submit(): Promise<boolean> {
     setTouched(true);
+    // Fotoğraf kapağı seçili ama fotoğraf yok: hata yalnız "Topluluk görseli" alt sayfasında görünür; sessizce hiçbir şey olmasın diye ayrıca bildirilir.
+    if (!coverValid) onToast(t("groups.cover.photoRequired"));
     if (!user || !valid || changeCount === 0) return false;
     const done = await save.run(async () => {
       const next: UpdateChatGroupPatch = { ...groupPatch };
@@ -203,6 +210,7 @@ export function CommunitySettingsPage({ group, onChanged, onToast, sub, setSub, 
   const domainLabel = d.domain ? t(DOMAIN_LABEL_KEYS[d.domain]) : t("communities.create.domainNone");
   const purposeLabel = t(CATEGORY_LABEL_KEYS[d.category]);
   const dirty = d.changeCount > 0;
+  const shownVisibilityResult = useVisibilityResultState();
 
   const footer = (
     <SxFoot meta={dirty ? t("ay.changes", { count: d.changeCount }) : undefined}>
@@ -325,6 +333,9 @@ export function CommunitySettingsPage({ group, onChanged, onToast, sub, setSub, 
         testId="community-purpose-picker"
       />
       <VisibilityPage group={group} open={sub === "visibility"} onClose={() => setSub(null)} onChanged={onChanged} onToast={onToast} />
+      {shownVisibilityResult && shownVisibilityResult.groupId === group.id && (
+        <VisibilityResultDialog result={shownVisibilityResult.result} onClose={() => { publishVisibilityResult(null); void onChanged(); }} />
+      )}
       <RulesPage group={group} open={sub === "rules"} onClose={() => setSub(null)} d={d} />
       <ImagePage group={group} open={sub === "image"} onClose={() => setSub(null)} d={d} parent={parent} />
     </>
@@ -373,20 +384,19 @@ function VisibilityInner({ group, open, onClose, onChanged, onToast }: { group: 
   async function apply() {
     const result = await action.run(() => setChatGroupVisibility(group.id, target));
     if (!result) return;
-    await onChanged();
-    onToast(
-      !result.changed
-        ? t("groups.settings.visibilityUnchangedToast")
-        : result.visibility === "public"
-          ? `${t("groups.settings.resultTitle")} · ${t("groups.settings.resultAccepted", { count: result.acceptedCount })}`
-          : result.visibility === "restricted"
-            ? t("groups.settings.visibilityRestrictedToast")
-            : t("groups.settings.visibilityPrivateToast"),
-    );
+    // Kapalı → herkese açık: kaç başvuru kabul edildi, hangileri NEDEN kabul edilemedi (bekleyen kalır) açıkça raporlanır (docs/history/176-*, 493-*).
+    // Topluluk yeniden yüklenince sayfa bileşenleri yeniden kurulabilir; bu yüzden sonuç penceresi KAPANINCA yüklenir.
+    if (result.changed && result.visibility === "public") {
+      publishVisibilityResult({ groupId: group.id, result });
+    } else {
+      await onChanged();
+      onToast(!result.changed ? t("groups.settings.visibilityUnchangedToast") : result.visibility === "restricted" ? t("groups.settings.visibilityRestrictedToast") : t("groups.settings.visibilityPrivateToast"));
+    }
     onClose();
   }
 
   return (
+    <>
     <SxSub
       open={open}
       onClose={onClose}
@@ -420,6 +430,64 @@ function VisibilityInner({ group, open, onClose, onChanged, onToast }: { group: 
         {action.error && <span className="dgt"> {action.error}</span>}
       </SxNote>
     </SxSub>
+    </>
+  );
+}
+
+/**
+ * Görünürlük sonucu bileşen durumunda DEĞİL küçük bir modül deposunda tutulur: kayıt sonrası sayfa yeniden kurulsa da pencere kaybolmaz,
+ * kullanıcı kapatana kadar durur (kabul edilen/edilemeyen başvurular sessizce gözden kaçmaz).
+ */
+let visibilityResultState: { groupId: string; result: VisibilityChangeResult } | null = null;
+const visibilityResultListeners = new Set<() => void>();
+function publishVisibilityResult(next: { groupId: string; result: VisibilityChangeResult } | null) {
+  visibilityResultState = next;
+  visibilityResultListeners.forEach((listener) => listener());
+}
+function useVisibilityResultState() {
+  return useSyncExternalStore(
+    (listener) => {
+      visibilityResultListeners.add(listener);
+      return () => visibilityResultListeners.delete(listener);
+    },
+    () => visibilityResultState,
+    () => null,
+  );
+}
+
+/** Kapalı → herkese açık geçişinin sonucu: kaç istek kabul edildi, hangileri neden kabul EDİLEMEDİ (kabul edilemeyenler bekleyen olarak kalır). */
+function VisibilityResultDialog({ result, onClose }: { result: VisibilityChangeResult; onClose: () => void }) {
+  const { t } = useTranslation();
+  const reasons = countSkippedByReason(result);
+  return (
+    <Modal onClose={onClose} labelledBy="visibility-result-title" overLayers>
+      <DialogShell className="w-full max-w-sm space-y-4 rounded-lg card-flat p-5 shadow-pop">
+        <h2 id="visibility-result-title" className="flex items-center gap-2 text-body font-semibold text-text">
+          <CircleCheck size={20} className="text-success" aria-hidden /> {t("groups.settings.resultTitle")}
+        </h2>
+        <ul className="space-y-1.5 text-small text-text-secondary">
+          <li>{t("groups.settings.resultAccepted", { count: result.acceptedCount })}</li>
+          {result.alreadyMemberCount > 0 && <li>{t("groups.settings.resultAlreadyMember", { count: result.alreadyMemberCount })}</li>}
+          <li>{t("groups.settings.resultMembers", { count: result.memberCount })}</li>
+        </ul>
+        {result.skippedCount > 0 && (
+          <div role="status" className="space-y-1.5 rounded-md bg-warning-soft px-3 py-2.5 text-small text-text">
+            <p className="font-medium">{t("groups.settings.resultSkipped", { count: result.skippedCount })}</p>
+            <ul className="list-disc pl-5 text-text-secondary">
+              {reasons.member_limit > 0 && <li>{t("groups.settings.resultSkipMemberLimit", { count: reasons.member_limit })}</li>}
+              {reasons.blocked > 0 && <li>{t("groups.settings.resultSkipBlocked", { count: reasons.blocked })}</li>}
+              {reasons.banned > 0 && <li>{t("groups.settings.resultSkipBanned", { count: reasons.banned })}</li>}
+            </ul>
+            <p className="text-caption text-text-muted">{t("groups.settings.resultSkippedHelp", { count: result.pendingRemaining })}</p>
+          </div>
+        )}
+        <div className="flex justify-end">
+          <SxBtn tone="pri" onClick={onClose}>
+            {t("common.done")}
+          </SxBtn>
+        </div>
+      </DialogShell>
+    </Modal>
   );
 }
 
