@@ -103,41 +103,58 @@ export function StoryTray({ communityId, canAdd = true, className }: { community
   const groups: ViewerGroup[] = ordered.map((item) => ({ key: item.author.id, authorId: item.author.id, storyIds: item.storyIds, mode: "active" }));
   const isUnseen = (item: StoryTrayItem) => item.unseenCount > 0 && item.storyIds.some((id) => !seenIds.has(id));
 
+  // Kendi halkam: hikâyem varsa açar, artı rozeti yenisini başlatır (paylaşma hakkı yoksa yalnız açar). `label` = altındaki "Hikâyen" yazısı
+  // (boş durum satırında başlık yanında durduğu için orada gösterilmez).
+  const ownCell = (label: boolean) => (
+    <div className="relative flex w-[68px] shrink-0 flex-col items-center gap-1.5 text-center">
+      {own ? (
+        <button type="button" onClick={() => openStories({ groups, startGroupIndex: 0 })} aria-label={t("stories.tray.openOwn")} className="group rounded-full">
+          <Ring state="own">
+            <Avatar src={profile?.avatarUrl ?? own.author.avatarUrl} alt={profile?.displayName ?? own.author.displayName} size={56} />
+          </Ring>
+        </button>
+      ) : (
+        <Link href={createHref} aria-label={t("stories.tray.addFirst")} className="group rounded-full">
+          <Ring state="none">
+            <Avatar src={profile?.avatarUrl ?? null} alt={profile?.displayName ?? user.email ?? ""} size={56} />
+          </Ring>
+        </Link>
+      )}
+      {canAdd && (
+        <Link
+          href={createHref}
+          aria-label={t("stories.tray.add")}
+          title={t("stories.tray.add")}
+          className="absolute -right-1.5 top-10 flex h-9 w-9 items-center justify-center rounded-full"
+        >
+          {/* Görünen rozet 24px; dokunma alanı 36px. */}
+          <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground">
+            <Plus size={16} aria-hidden />
+          </span>
+        </Link>
+      )}
+      {label && <span className="w-full truncate text-caption text-text-secondary">{t("stories.tray.yours")}</span>}
+    </div>
+  );
+  const canShowOwn = Boolean(own) || canAdd;
+  // docs/history/499-*: Ana Sayfa'da takip edilenlerin hikâyesi yokken şerit tek satırdır — solda kendi halkan, yanında başlık + açıklama
+  // (eskiden halkanın altında ayrı bir cümle satırıydı). Topluluk sayfasında şerit eskisi gibi kalır.
+  const emptyRow = items !== null && others.length === 0 && !communityId && canShowOwn;
+  const statusShown = offline || (failed && !fromCache);
+
   return (
     <nav aria-label={communityId ? t("stories.tray.communityLabel") : t("stories.tray.label")} data-story-tray className={cn("space-y-2", className)}>
-      <ScrollRow className="-mx-3 gap-4 px-3 sm:mx-0 sm:px-0">
-        {/* Kendi halkam: hikâyem varsa açar, artı rozeti yenisini başlatır (paylaşma hakkı yoksa yalnız açar). */}
-        {(own || canAdd) && (
-          <div className="relative flex w-[68px] shrink-0 flex-col items-center gap-1.5 text-center">
-            {own ? (
-              <button type="button" onClick={() => openStories({ groups, startGroupIndex: 0 })} aria-label={t("stories.tray.openOwn")} className="group rounded-full">
-                <Ring state="own">
-                  <Avatar src={profile?.avatarUrl ?? own.author.avatarUrl} alt={profile?.displayName ?? own.author.displayName} size={56} />
-                </Ring>
-              </button>
-            ) : (
-              <Link href={createHref} aria-label={t("stories.tray.addFirst")} className="group rounded-full">
-                <Ring state="none">
-                  <Avatar src={profile?.avatarUrl ?? null} alt={profile?.displayName ?? user.email ?? ""} size={56} />
-                </Ring>
-              </Link>
-            )}
-            {canAdd && (
-              <Link
-                href={createHref}
-                aria-label={t("stories.tray.add")}
-                title={t("stories.tray.add")}
-                className="absolute -right-1.5 top-10 flex h-9 w-9 items-center justify-center rounded-full"
-              >
-                {/* Görünen rozet 24px; dokunma alanı 36px. */}
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground">
-                  <Plus size={16} aria-hidden />
-                </span>
-              </Link>
-            )}
-            <span className="w-full truncate text-caption text-text-secondary">{t("stories.tray.yours")}</span>
+      {emptyRow ? (
+        <div data-story-empty-row className="flex items-center gap-3">
+          {ownCell(false)}
+          <div className="min-w-0">
+            <p className="text-body font-semibold text-text">{own ? t("stories.tray.yours") : t("stories.tray.shareTitle")}</p>
+            {!statusShown && <p className="mt-0.5 text-small text-text-muted">{t("stories.tray.empty")}</p>}
           </div>
-        )}
+        </div>
+      ) : (
+      <ScrollRow className="-mx-3 gap-4 px-3 sm:mx-0 sm:px-0">
+        {canShowOwn && ownCell(true)}
 
         {items === null
           ? Array.from({ length: 4 }, (_, index) => (
@@ -174,6 +191,7 @@ export function StoryTray({ communityId, canAdd = true, className }: { community
               );
             })}
       </ScrollRow>
+      )}
 
       {offline ? (
         <p className="flex items-center gap-1.5 text-caption text-text-muted" role="status">
@@ -186,7 +204,7 @@ export function StoryTray({ communityId, canAdd = true, className }: { community
             <RefreshCw size={12} aria-hidden /> {t("common.retry")}
           </button>
         </p>
-      ) : items !== null && others.length === 0 ? (
+      ) : items !== null && others.length === 0 && (communityId || !canShowOwn) ? (
         <p className="text-caption text-text-muted">{communityId ? t("stories.tray.communityEmpty") : t("stories.tray.empty")}</p>
       ) : null}
     </nav>

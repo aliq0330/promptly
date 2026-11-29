@@ -7,6 +7,7 @@ export const storyTranslations = {
   "stories.tray.label": { tr: "Hikâyeler", en: "Stories" },
   "stories.tray.communityLabel": { tr: "Topluluk hikâyeleri", en: "Community stories" },
   "stories.tray.yours": { tr: "Hikâyen", en: "Your story" },
+  "stories.tray.shareTitle": { tr: "Hikâyeni paylaş", en: "Share your story" },
   "stories.tray.add": { tr: "Hikâye ekle", en: "Add a story" },
   "stories.tray.addFirst": { tr: "İlk hikâyeni paylaş", en: "Share your first story" },
   "stories.tray.openOwn": { tr: "Hikâyeni aç", en: "Open your story" },
