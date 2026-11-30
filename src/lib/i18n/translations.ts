@@ -2233,6 +2233,8 @@ export const translations = {
   "messages.attach.title": { tr: "Ekle", en: "Add" },
   "messages.attach.photo": { tr: "Fotoğraf yükle", en: "Upload a photo" },
   "messages.attach.photoHint": { tr: "Galeriden seç ya da kamerayla çek", en: "Pick from your gallery or take one" },
+  "messages.attach.photoTile": { tr: "Fotoğraf", en: "Photo" },
+  "messages.attach.importTile": { tr: "İçe aktar", en: "Import" },
   "messages.attach.import": { tr: "Prompt içe aktar", en: "Import prompts" },
   "messages.attach.importHint": { tr: "JSON, Markdown veya CSV dosyasından", en: "From a JSON, Markdown or CSV file" },
   "messages.attach.imported": { tr: "Promptlar özel taslak olarak eklendi.", en: "Prompts were added as private drafts." },

@@ -11,7 +11,7 @@ import { X } from "@/components/icons/x";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { ALLOWED_IMAGE_MIME } from "@/lib/supabase/message-images";
-import { ChatAttachSheet, type ChatLibraryType } from "./chat-attach";
+import { ChatAttachPanel, type ChatLibraryType } from "./chat-attach";
 import { GifPicker } from "@/features/gif/gif-picker";
 import type { GifItem } from "@/lib/giphy";
 import { ComposerEmojiPicker, useIsWideComposer } from "./composer-emoji-picker";
@@ -80,8 +80,8 @@ export function useImageDrop(onFiles: (files: File[]) => void, enabled: boolean)
 }
 
 /**
- * The message composer (docs/history/268-*): `[+] [ text … 😊 ] [↑]`. "+" opens the attach sheet (photo · import a prompt file · share from the
- * library); photos are only STAGED here (preview strip above the input) — nothing is uploaded or
+ * The message composer (docs/history/268-*, floating bar: docs/history/505-*): one detached bar `[+] [ text … ] [😊] [↑]`. "+" (→ "×") opens a grid ABOVE the bar
+ * (photo · GIF · import a prompt file · share from the library); photos are only STAGED here (preview strip above the input) — nothing is uploaded or
  * sent until the user presses Send. Enter sends on desktop (Shift+Enter =
  * new line); on touch devices Enter stays a newline. Banners (blocked /
  * replying / sharing) come in through `banners` so this component doesn't
@@ -146,12 +146,29 @@ export function MessageComposer({
   const listAnchorRef = useRef<{ el: HTMLElement; fromBottom: number } | null>(null);
   const emojiPanel = emojiOpen && !wide;
 
-  const toggleEmoji = useCallback((open: boolean) => {
+  /** Panel (emoji paneli ya da "+" ızgarası) açılıp kapanırken liste kısalır/uzar: görünen uç yerinde kalsın diye listenin alt mesafesi saklanır. */
+  const rememberListAnchor = useCallback(() => {
     const list = formRef.current?.parentElement?.querySelector<HTMLElement>("[data-chat-scroll]");
     listAnchorRef.current = list ? { el: list, fromBottom: list.scrollHeight - list.scrollTop - list.clientHeight } : null;
-    setEmojiOpen(open);
   }, []);
+  const toggleEmoji = useCallback(
+    (open: boolean) => {
+      rememberListAnchor();
+      setEmojiOpen(open);
+      if (open) setAttachOpen(false);
+    },
+    [rememberListAnchor],
+  );
   const closeEmoji = useCallback(() => toggleEmoji(false), [toggleEmoji]);
+  const toggleAttach = useCallback(
+    (open: boolean) => {
+      rememberListAnchor();
+      setAttachOpen(open);
+      if (open) setEmojiOpen(false);
+    },
+    [rememberListAnchor],
+  );
+  const closeAttach = useCallback(() => toggleAttach(false), [toggleAttach]);
 
   // Keep the visible end of the thread in place while the phone panel takes/returns space under the input.
   useLayoutEffect(() => {
@@ -159,7 +176,7 @@ export function MessageComposer({
     listAnchorRef.current = null;
     if (!anchor) return;
     anchor.el.scrollTop = anchor.el.scrollHeight - anchor.el.clientHeight - anchor.fromBottom;
-  }, [emojiPanel]);
+  }, [emojiPanel, attachOpen]);
 
   // Grow with the content up to ~5 lines, then scroll inside.
   useEffect(() => {
@@ -249,7 +266,8 @@ export function MessageComposer({
   }
 
   const iconButton =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-text-muted transition-colors hover:bg-surface-soft hover:text-text focus-visible:outline-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50";
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-text-muted transition-colors hover:bg-surface-soft hover:text-text focus-visible:outline-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50";
+  const attachShown = attachOpen && hasSheet;
 
   return (
     <form
@@ -299,85 +317,119 @@ export function MessageComposer({
           </button>
         </p>
       )}
-      <div className="flex items-end gap-2">
+      {attachShown && (
+        <ChatAttachPanel
+          onClose={closeAttach}
+          onPhoto={() => {
+            closeAttach();
+            fileInputRef.current?.click();
+          }}
+          onGif={
+            onPickGif
+              ? () => {
+                  closeAttach();
+                  setGifOpen(true);
+                }
+              : undefined
+          }
+          onImport={
+            onImport
+              ? () => {
+                  closeAttach();
+                  onImport();
+                }
+              : undefined
+          }
+          onPickType={
+            onPickLibrary
+              ? (type) => {
+                  closeAttach();
+                  onPickLibrary(type);
+                }
+              : undefined
+          }
+        />
+      )}
+      <div
+        className={cn(
+          "relative flex items-end gap-1 rounded-xl card-inset border-border p-1.5 shadow-md transition-[border-color,box-shadow] duration-200 ease-soft focus-within:border-focus focus-within:shadow-focus",
+          disabled && "opacity-50",
+        )}
+      >
         <button
           type="button"
-          onClick={() => (hasSheet ? setAttachOpen(true) : fileInputRef.current?.click())}
+          onClick={() => {
+            if (!hasSheet) fileInputRef.current?.click();
+            else toggleAttach(!attachOpen);
+          }}
           disabled={disabled}
-          aria-label={t("messages.attach.title")}
-          title={t("messages.attach.title")}
-          aria-haspopup={hasSheet ? "dialog" : undefined}
+          aria-label={attachShown ? t("common.close") : t("messages.attach.title")}
+          title={attachShown ? t("common.close") : t("messages.attach.title")}
+          aria-expanded={hasSheet ? attachShown : undefined}
           data-composer-plus
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-surface text-text transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-surface text-text transition-colors hover:bg-surface-soft focus-visible:outline-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
         >
-          <Plus size={24} aria-hidden />
+          {attachShown ? <X size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
         </button>
-        <div
-          className={cn(
-            "relative flex min-w-0 flex-1 items-end gap-0.5 rounded-xl bg-surface px-4 py-1.5 pr-2 transition-shadow duration-200 ease-soft focus-within:ring-2 focus-within:ring-primary/40",
-            disabled && "opacity-50",
-          )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = imageFilesFrom(event.target.files);
+            event.target.value = "";
+            if (files.length > 0) onAddFiles(files);
+          }}
+        />
+        <textarea
+          ref={textareaRef}
+          value={draft}
+          rows={1}
+          onChange={(event) => {
+            onDraftChange(event.target.value);
+            rememberSelection();
+          }}
+          onSelect={rememberSelection}
+          onKeyUp={rememberSelection}
+          onClick={rememberSelection}
+          onBlur={rememberSelection}
+          // Phones: tapping the input while the emoji panel is open brings the keyboard back in its place.
+          onFocus={() => {
+            if (emojiPanel) closeEmoji();
+          }}
+          onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          disabled={disabled}
+          enterKeyHint="enter"
+          maxLength={4000}
+          className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-[9px] text-body leading-[1.4] text-text placeholder:text-text-muted focus:outline-none disabled:cursor-not-allowed"
+        />
+        <button
+          type="button"
+          // Keep focus where it is: on a phone a focused input would bring the keyboard over the panel.
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={handleEmojiButton}
+          disabled={disabled}
+          aria-label={emojiPanel ? t("messages.showKeyboard") : t("messages.addEmoji")}
+          title={emojiPanel ? t("messages.showKeyboard") : t("messages.addEmoji")}
+          aria-haspopup={wide ? "dialog" : undefined}
+          aria-expanded={emojiOpen}
+          data-composer-emoji
+          className={iconButton}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            hidden
-            onChange={(event) => {
-              const files = imageFilesFrom(event.target.files);
-              event.target.value = "";
-              if (files.length > 0) onAddFiles(files);
-            }}
-          />
-          <textarea
-            ref={textareaRef}
-            value={draft}
-            rows={1}
-            onChange={(event) => {
-              onDraftChange(event.target.value);
-              rememberSelection();
-            }}
-            onSelect={rememberSelection}
-            onKeyUp={rememberSelection}
-            onClick={rememberSelection}
-            onBlur={rememberSelection}
-            // Phones: tapping the input while the emoji panel is open brings the keyboard back in its place.
-            onFocus={() => {
-              if (emojiPanel) closeEmoji();
-            }}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            disabled={disabled}
-            enterKeyHint="enter"
-            maxLength={4000}
-            className="max-h-32 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-[9px] text-body leading-[1.4] text-text placeholder:text-text-muted focus:outline-none disabled:cursor-not-allowed"
-          />
-          <button
-            type="button"
-            // Keep focus where it is: on a phone a focused input would bring the keyboard over the panel.
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={handleEmojiButton}
-            disabled={disabled}
-            aria-label={emojiPanel ? t("messages.showKeyboard") : t("messages.addEmoji")}
-            title={emojiPanel ? t("messages.showKeyboard") : t("messages.addEmoji")}
-            aria-haspopup={wide ? "dialog" : undefined}
-            aria-expanded={emojiOpen}
-            data-composer-emoji
-            className={iconButton}
-          >
-            {emojiPanel ? <Keyboard size={20} aria-hidden /> : <Smile size={20} aria-hidden />}
-          </button>
-          {emojiOpen && wide && <ComposerEmojiPicker variant="popover" onPick={insertEmoji} onClose={closeEmoji} containerRef={formRef} />}
-        </div>
+          {emojiPanel ? <Keyboard size={20} aria-hidden /> : <Smile size={20} aria-hidden />}
+        </button>
+        {emojiOpen && wide && <ComposerEmojiPicker variant="popover" onPick={insertEmoji} onClose={closeEmoji} containerRef={formRef} />}
         <button
           type="submit"
           disabled={!canSend || disabled}
           aria-label={t("messages.sendMessageAria")}
           title={t("common.send")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground transition-[opacity,background-color] duration-200 ease-soft hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground transition-[opacity,background-color] duration-200 ease-soft hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50"
         >
           {isSending ? <Loader2 size={20} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <SendArrowIcon size={24} seq={sendSeq} />}
         </button>
@@ -389,39 +441,6 @@ export function MessageComposer({
         <p role="alert" className="mt-2 text-caption text-danger">
           {error}
         </p>
-      )}
-      {attachOpen && hasSheet && (
-        <ChatAttachSheet
-          onClose={() => setAttachOpen(false)}
-          onPhoto={() => {
-            setAttachOpen(false);
-            fileInputRef.current?.click();
-          }}
-          onGif={
-            onPickGif
-              ? () => {
-                  setAttachOpen(false);
-                  setGifOpen(true);
-                }
-              : undefined
-          }
-          onImport={
-            onImport
-              ? () => {
-                  setAttachOpen(false);
-                  onImport();
-                }
-              : undefined
-          }
-          onPickType={
-            onPickLibrary
-              ? (type) => {
-                  setAttachOpen(false);
-                  onPickLibrary(type);
-                }
-              : undefined
-          }
-        />
       )}
       {gifOpen && onPickGif && (
         <GifPicker

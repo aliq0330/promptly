@@ -1941,6 +1941,8 @@ const dictionary: Record<string, string> = {
   "messages.attach.title": "Ekle",
   "messages.attach.photo": "Fotoğraf yükle",
   "messages.attach.photoHint": "Galeriden seç ya da kamerayla çek",
+  "messages.attach.photoTile": "Fotoğraf",
+  "messages.attach.importTile": "İçe aktar",
   "messages.attach.import": "Prompt içe aktar",
   "messages.attach.importHint": "JSON, Markdown veya CSV dosyasından",
   "messages.attach.imported": "Promptlar özel taslak olarak eklendi.",
