@@ -1,0 +1,343 @@
+<title>Modal kaydırma çözümleri</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Düzen: üstte neden-bu-oluyor özeti, altında aynı alt kartın beş canlı telefonu (mevcut + 4 çözüm). Telefonlar Promptly'nin koyu temasıyla sabittir. */
+  :root {
+    --bg: #f6f5f3;
+    --surface: #ffffff;
+    --fg: #232323;
+    --muted: #666460;
+    --line: #e3e0db;
+    --accent: #b23b00;
+    --accent-soft: #fff0e8;
+    --good: #14703f;
+    --good-soft: #e4f4ea;
+    --bad: #b3261e;
+    --bad-soft: #fbe9e7;
+    --ph-bg: #121212;
+    --ph-surface: #1c1c1c;
+    --ph-raised: #262626;
+    --ph-line: #343434;
+    --ph-fg: #f2f2f2;
+    --ph-muted: #a3a3a3;
+    --ph-primary: #ff7a38;
+    --ph-primary-soft: #3a2316;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151515; --surface: #1f1f1f; --fg: #ededed; --muted: #a3a09a; --line: #333333;
+      --accent: #ff8a4f; --accent-soft: #3a2316; --good: #5fcf8e; --good-soft: #17301f; --bad: #ff8a80; --bad-soft: #3a1b18;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151515; --surface: #1f1f1f; --fg: #ededed; --muted: #a3a09a; --line: #333333;
+    --accent: #ff8a4f; --accent-soft: #3a2316; --good: #5fcf8e; --good-soft: #17301f; --bad: #ff8a80; --bad-soft: #3a1b18;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding-block: 28px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0; }
+  .lead { color: var(--muted); max-width: 62ch; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .causes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 10px; }
+  .cause { min-width: 0; }
+  .cause b { display: block; font-size: 13px; color: var(--accent); margin-bottom: 2px; }
+  .cause span { color: var(--muted); font-size: 14px; }
+  code { font: 12.5px/1 ui-monospace, "SF Mono", Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+  .note { margin-top: 12px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card.rec { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .tag.rec { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .card h3 { font-size: 18px; margin: 0; line-height: 1.25; }
+  .how { color: var(--muted); font-size: 14px; }
+
+  .stage { display: flex; justify-content: center; padding: 6px 0; }
+  .phone { position: relative; width: 264px; height: 468px; border-radius: 36px; border: 6px solid #0a0a0a; background: var(--ph-bg); overflow: hidden; color: var(--ph-fg); font-size: 12px; line-height: 1.35; flex: none; }
+  .bg { position: absolute; inset: 0; padding: 14px 14px 0; }
+  .bg .bar { display: flex; align-items: center; gap: 10px; height: 34px; opacity: .55; }
+  .bg .bar i { width: 14px; height: 14px; border-radius: 3px; background: var(--ph-muted); }
+  .bg .bar em { font-style: normal; font-weight: 600; flex: 1; }
+  .bg .bar u { text-decoration: none; background: var(--ph-primary); color: #1a0d05; font-weight: 600; padding: 4px 10px; border-radius: 8px; }
+  .bg .files { margin-top: 12px; border: 1px solid var(--ph-line); border-radius: 12px; padding: 10px; opacity: .45; }
+  .bg .files b { display: block; margin-bottom: 8px; }
+  .bg .files div { height: 30px; border-radius: 8px; background: var(--ph-primary-soft); }
+  .scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .55); transition: background-color .22s; }
+
+  .sheet { position: absolute; left: 8px; right: 8px; bottom: 12px; height: 72%; background: var(--ph-surface); border: 1px solid var(--ph-line); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .sheet.dragging { cursor: grabbing; }
+  .grab { flex: none; position: relative; }
+  .grab .handle { display: block; width: 34px; height: 4px; border-radius: 99px; background: #555; margin: 6px auto 0; }
+  .grab .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 10px; border-bottom: 1px solid var(--ph-line); }
+  .grab .head strong { font-size: 15px; }
+  .grab .head span { font-size: 16px; color: var(--ph-muted); }
+  .body { flex: 1; min-height: 0; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 6px; }
+  .body label { font-weight: 600; font-size: 13px; margin-top: 4px; }
+  .chips { display: flex; gap: 7px; overflow-x: hidden; margin: 0 -14px; padding: 2px 14px; scrollbar-width: none; }
+  .chips span { flex: none; border: 1px solid var(--ph-line); background: var(--ph-raised); border-radius: 10px; padding: 7px 12px; font-weight: 500; }
+  .chips span.on { background: var(--ph-primary-soft); border-color: var(--ph-primary); color: var(--ph-primary); }
+  .hint { color: var(--ph-muted); font-size: 11px; }
+  .input { border: 1px solid var(--ph-line); background: var(--ph-bg); border-radius: 10px; padding: 9px 12px; color: var(--ph-muted); font-size: 13px; }
+  .foot { flex: none; border-top: 1px solid var(--ph-line); padding: 10px 14px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+  .foot .ghost { color: var(--ph-muted); font-weight: 600; }
+  .foot .go { background: var(--ph-primary); color: #1a0d05; font-weight: 700; padding: 8px 12px; border-radius: 10px; }
+  .zone { position: absolute; inset: 0 0 auto 0; height: 0; border: 1.5px dashed var(--ph-primary); border-radius: 12px; pointer-events: none; display: none; }
+  .phone[data-mode="C"] .zone { display: block; }
+  .zone-label { position: absolute; right: 8px; top: 7px; font-size: 10px; color: var(--ph-primary); background: var(--ph-primary-soft); padding: 1px 6px; border-radius: 5px; }
+  .closed { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--ph-bg); }
+  .phone.is-closed .closed { display: flex; }
+  .closed b { color: var(--ph-muted); font-weight: 600; }
+  .closed button { background: var(--ph-primary); color: #1a0d05; border: 0; font: inherit; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+
+  .status { min-height: 44px; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .status.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .status.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .counts { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:focus-visible, .closed button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ul.pm { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+  ul.pm li { padding-left: 20px; position: relative; color: var(--fg); }
+  ul.pm li::before { position: absolute; left: 0; font-weight: 700; }
+  ul.pm li.p::before { content: "+"; color: var(--good); }
+  ul.pm li.m::before { content: "–"; color: var(--bad); }
+  .eff { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { .scrim, .sheet { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Modalda yatay kaydırma, kartı kapatmasın</h1>
+    <p class="lead">Aşağıdaki beş telefon aynı «Yeni dosya» kartıdır. İlki bugünkü davranış, diğerleri dört çözüm. Çip şeridini sola sağa kaydırırken parmağını hafif aşağı kaydır: mevcut davranışta kart kapanır. Elle denemek istemezsen «Çapraz kaydır» düğmesi gerçek bir parmak hareketini taklit eder.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="why">
+    <h2 id="why">Neden kapanıyor?</h2>
+    <div class="causes">
+      <div class="cause"><b>1 · Yalnız dikey hareket izleniyor</b><span><code>useSheetDismiss</code> (modal.tsx) hareketin yönüne bakmaz. Parmak şeritte 8 px aşağı kayınca kart parmağı izlemeye başlar ve şerit kaymayı bırakır.</span></div>
+      <div class="cause"><b>2 · Fırlatma tek örnekten hesaplanıyor</b><span>Bırakırken hız son dokunma örneğinden alınır. Çok kısa bir aşağı kayma bile «hızlı fırlatma» sayılır ve kart kapanır.</span></div>
+    </div>
+    <p class="note">Safari'nin kenardan geri kaydırması değil: bu pencere adrese bağlı olmadığı için geri hareketi onu kapatmaz. Sorun kartın kendi sürükleme kodundadır.</p>
+  </section>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="panel">
+    <h2>Hepsinde ortak küçük iyileştirme</h2>
+    <p class="how">Hız son ~100 ms'den hesaplanır ve fırlatmayla kapanmak için en az 48 px aşağı gitmiş olmak gerekir. Bu telefonlardaki A–D seçeneklerinde zaten açık; yalnız bunun tek başına yetmediğini görmek için ilk telefon eski davranışı korur. Seçtiğin çözüm saf bir fonksiyon (<code>lib/sheet-gesture.ts</code>) olarak yazılıp birim testle korunur, <code>modal.tsx</code> yalnız onu çağırır.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var OPTIONS = [
+    { id: "base", tag: "Mevcut davranış", tagClass: "bad", title: "Bugün böyle",
+      how: "Kart yalnız aşağı doğru kaç piksel gittiğine bakar. Yatay kaydırma sırasında 8 px aşağı kayarsa kart sürüklenir, bırakınca fırlatma sayılabilir.",
+      pros: [], cons: ["Çip şeridi kaydırılırken kart kapanabiliyor", "Hız son tek örnekten hesaplanıyor"], eff: "Referans: değişiklik yok." },
+    { id: "A", tag: "A", title: "Yön kilidi",
+      how: "Hareketin ilk birkaç pikselinde yön seçilir. Yatay ağırlıklıysa kart hiç sürüklenmez ve hareket bitene kadar yatay kalır. Dikeyse eskisi gibi çalışır.",
+      pros: ["Her yatay kaydırılan yerde çalışır (şerit, tablo, kod bloğu)", "Kartı her yerden aşağı çekme alışkanlığı korunur"], cons: ["Çok çapraz bir hareket şeritte kapatmaya dönüşebilir"], eff: "Kod: modal.tsx içinde yaklaşık 15 satır + saf fonksiyon." },
+    { id: "B", tag: "B", title: "Şeritte kapatma yok",
+      how: "Yatay kaydırılabilen bir şeridin üzerinde başlayan dokunma kartı hiç sürüklemez. Kart yalnız şerit dışındaki boşluktan kapanır.",
+      pros: ["En basit kural, hata yapmaz", "Şerit üzerinde yanlış kapanma imkânsız"], cons: ["Parmak şeritteyse kartı aşağı çekip kapatamazsın", "Şeridi olan kartlarda sürükleme alanı daralır"], eff: "Kod: ~8 satır, şerit algısı için <code>ScrollRow</code> işareti." },
+    { id: "C", tag: "C", title: "Yalnız tutamaç ve başlık",
+      how: "Kapatma sürüklemesi yalnız üstteki tutamaçtan ve başlık satırından başlar (iOS'un kendi alt sayfalarındaki gibi). İçerikte sürükleme yok.",
+      pros: ["İçerik alanında hiçbir çakışma kalmaz", "Alışılmış sistem davranışı"], cons: ["Bugün kartın her yerinden çekilebiliyor, bu alışkanlık gider", "Uzun formlarda küçük hedef"], eff: "Kod: ~10 satır; tüm alt kartları etkiler." },
+    { id: "D", tag: "D · önerilen", tagClass: "rec", rec: true, title: "Yön kilidi + şeritte sıkı eşik",
+      how: "A gibi yön kilitlenir. Ek olarak yatay şerit üzerinde dikey sürükleme için daha net bir aşağı hareket (24 px ve yataydan belirgin fazla) gerekir. Şerit dışında eşik normaldir.",
+      pros: ["Şeritte kaydırma bozulmaz, yine de şeritten aşağı çekip kapatabilirsin", "Kartın her yerinden kapatma alışkanlığı korunur"], cons: ["İki eşik değeri var; gerçek cihazda ince ayar gerekebilir"], eff: "Kod: A ile aynı boyutta + tek ek koşul." }
+  ];
+
+  var CHIPS = ["rules/", "references/", "assets/", "examples/", "scripts/", "tools/", "Diğer klasör"];
+
+  function sheetHTML() {
+    return '<div class="grab"><span class="handle"></span><div class="head"><strong>Yeni dosya</strong><span>✕</span></div><div class="zone"><span class="zone-label">kapatma bölgesi</span></div></div>' +
+      '<div class="body"><label>Klasör</label><div class="chips">' +
+      CHIPS.map(function (c, i) { return '<span' + (i === 0 ? ' class="on"' : '') + '>' + c + '</span>'; }).join("") +
+      '</div><div class="hint">Kurallar</div><label>Dosya adı</label><div class="input">style.md</div><div class="hint">Uzantı yazmazsan .md eklenir. Konum: rules/</div></div>' +
+      '<div class="foot"><span class="ghost">Vazgeç</span><span class="go">Oluştur ve aç</span></div>';
+  }
+
+  function cardHTML(o) {
+    return '<article class="card' + (o.rec ? ' rec' : '') + '" data-mode="' + o.id + '">' +
+      '<span class="tag ' + (o.tagClass || '') + '">' + o.tag + '</span>' +
+      '<h3>' + o.title + '</h3><p class="how">' + o.how + '</p>' +
+      '<div class="stage"><div class="phone" data-mode="' + o.id + '">' +
+      '<div class="bg"><div class="bar"><i></i><em>Yeni beceri</em><u>Paylaş</u></div><div class="files"><b>Beceri dosyaları</b><div></div></div></div>' +
+      '<div class="scrim"></div><div class="sheet">' + sheetHTML() + '</div>' +
+      '<div class="closed"><b>Kart kapandı</b><button type="button">Yeniden aç</button></div></div></div>' +
+      '<div class="status" role="status" aria-live="polite">Şeridi kaydırmayı dene</div>' +
+      '<div class="counts"></div>' +
+      '<div class="actions"><button class="btn" data-sim="diag" type="button">Çapraz kaydır</button><button class="btn" data-sim="down" type="button">Aşağı çek (kapat)</button></div>' +
+      '<ul class="pm">' + o.pros.map(function (t) { return '<li class="p">' + t + '</li>'; }).join("") + o.cons.map(function (t) { return '<li class="m">' + t + '</li>'; }).join("") + '</ul>' +
+      '<div class="eff">' + o.eff + '</div></article>';
+  }
+
+  document.getElementById("grid").innerHTML = OPTIONS.map(cardHTML).join("");
+
+  // Karar fonksiyonu: hareketin ilk anlamlı örneğinden yönü seçer. 'x' = yatay (kart yerinde), 'y' = kart sürüklenir, null = henüz belli değil.
+  function decide(mode, dx, dy, st) {
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    if (mode === "base") return ay > 8 ? "y" : null;
+    if (Math.max(ax, ay) <= 8) return null;
+    if (mode === "A") return ax > ay ? "x" : "y";
+    if (mode === "B") return st.onRow ? "x" : (ay > 8 ? "y" : "x");
+    if (mode === "C") return st.inGrab ? (ay >= ax ? "y" : "x") : "x";
+    if (mode === "D") {
+      if (st.onRow) {
+        if (ay > 24 && ay > 2.5 * ax) return "y";
+        return ax > 8 ? "x" : null;
+      }
+      return ay > 1.5 * ax ? "y" : "x";
+    }
+    return null;
+  }
+
+  function setup(card) {
+    var mode = card.dataset.mode;
+    var phone = card.querySelector(".phone"), sheet = card.querySelector(".sheet"), scrim = card.querySelector(".scrim");
+    var row = card.querySelector(".chips"), grab = card.querySelector(".grab"), zone = card.querySelector(".zone");
+    var status = card.querySelector(".status"), counts = card.querySelector(".counts");
+    var n = { closed: 0, scrolled: 0, wrongClose: 0 };
+    var st = null, samples = [], busy = false;
+
+    function paintCounts() { counts.textContent = "Şerit kaydırıldı: " + n.scrolled + " · Kapandı: " + n.closed + " · Yatay hareketle yanlış kapanma: " + n.wrongClose; }
+    function say(text, kind) { status.textContent = text; status.className = "status" + (kind ? " " + kind : ""); }
+    function sizeZone() { zone.style.height = grab.offsetHeight + "px"; }
+    sizeZone();
+    paintCounts();
+
+    function setDrag(dy) {
+      sheet.style.transform = "translateY(" + dy + "px)";
+      var p = Math.min(1, dy / 260);
+      scrim.style.backgroundColor = "rgb(0 0 0 / " + (0.55 * (1 - p)).toFixed(3) + ")";
+    }
+    function spring() {
+      sheet.style.transition = "transform .22s cubic-bezier(.22,.8,.24,1)";
+      scrim.style.transition = "background-color .22s";
+      setDrag(0);
+      scrim.style.backgroundColor = "";
+      setTimeout(function () { sheet.style.transition = ""; scrim.style.transition = ""; }, 240);
+    }
+    function close() {
+      sheet.style.transition = "transform .22s ease-in";
+      sheet.style.transform = "translateY(120%)";
+      scrim.style.backgroundColor = "transparent";
+      setTimeout(function () { phone.classList.add("is-closed"); }, 230);
+    }
+    function reopen() {
+      phone.classList.remove("is-closed");
+      sheet.style.transition = "none"; sheet.style.transform = ""; scrim.style.backgroundColor = ""; scrim.style.transition = "";
+      row.scrollLeft = 0;
+      say("Şeridi kaydırmayı dene");
+    }
+    card.querySelector(".closed button").addEventListener("click", reopen);
+
+    function down(x, y, target, t) {
+      if (phone.classList.contains("is-closed")) return;
+      st = { x0: x, y0: y, lx: x, ly: y, t: t, axis: null, dy: 0, onRow: !!target.closest(".chips"), inGrab: !!target.closest(".grab"), startScroll: row.scrollLeft };
+      samples = [{ y: y, t: t }];
+      sheet.style.transition = "none";
+      sheet.classList.add("dragging");
+    }
+    function move(x, y, t) {
+      if (!st) return;
+      var dx = x - st.x0, dy = y - st.y0;
+      if (st.axis === null) st.axis = decide(mode, dx, dy, st);
+      var live = mode === "base" && st.axis === null && st.onRow; // eski davranış: sürükleme başlamadıkça şerit kayar
+      if ((st.axis === "x" || live) && st.onRow) row.scrollLeft -= x - st.lx;
+      if (st.axis === "y") { st.dy = Math.max(0, dy); setDrag(st.dy); }
+      samples.push({ y: y, t: t });
+      st.lx = x; st.ly = y; st.dx = dx; st.dyRaw = dy;
+    }
+    function velocity() {
+      if (mode === "base") { // eski: yalnız son örnek
+        var a = samples[samples.length - 2], b = samples[samples.length - 1];
+        return a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;
+      }
+      var last = samples[samples.length - 1], from = last;
+      for (var i = samples.length - 1; i >= 0; i--) { if (last.t - samples[i].t > 100) break; from = samples[i]; }
+      return last.t > from.t ? (last.y - from.y) / (last.t - from.t) : 0;
+    }
+    function up() {
+      if (!st) return;
+      sheet.classList.remove("dragging");
+      var s = st; st = null;
+      var intentX = Math.abs(s.dx || 0) > Math.abs(s.dyRaw || 0);
+      if (s.axis === "y") {
+        var v = velocity();
+        var shut = s.dy > 110 || (mode === "base" ? v > 0.6 : (v > 0.6 && s.dy > 48));
+        if (shut) {
+          n.closed++;
+          if (intentX) { n.wrongClose++; say("Yatay kaydırma kartı kapattı (hata)", "bad"); }
+          else say("Kart kapandı (aşağı çekme)", "good");
+          paintCounts(); close();
+        } else {
+          if (intentX) say("Kart sürüklendi, geri yaylandı; şerit kaymadı", "bad");
+          else say("Kart geri yaylandı", null);
+          paintCounts(); spring();
+        }
+      } else if (s.axis === "x" && s.onRow && row.scrollLeft !== s.startScroll) {
+        n.scrolled++; say("Şerit kaydırıldı, kart yerinde", "good"); paintCounts(); sheet.style.transition = "";
+      } else if (s.axis === "x") {
+        say("Yatay hareket, kart yerinde"); sheet.style.transition = "";
+      } else {
+        say("Hareket algılanmadı"); sheet.style.transition = "";
+      }
+    }
+
+    // Gerçek işaretçi (fare / parmak)
+    sheet.addEventListener("pointerdown", function (e) { if (busy) return; try { sheet.setPointerCapture(e.pointerId); } catch (_) {} down(e.clientX, e.clientY, e.target, e.timeStamp); });
+    sheet.addEventListener("pointermove", function (e) { move(e.clientX, e.clientY, e.timeStamp); });
+    sheet.addEventListener("pointerup", up);
+    sheet.addEventListener("pointercancel", up);
+
+    // Taklit: aynı denetleyiciyi zaman damgalı örneklerle besler.
+    function simulate(kind) {
+      if (busy || phone.classList.contains("is-closed")) return;
+      busy = true; row.scrollLeft = 0; sheet.style.transform = "";
+      var steps = [], t = 0, x, y, target;
+      var rr = row.getBoundingClientRect(), gr = grab.getBoundingClientRect();
+      if (kind === "diag") {
+        target = row; x = rr.left + rr.width * 0.8; y = rr.top + rr.height / 2;
+        steps.push({ x: x, y: y, t: 0, down: true });
+        var i; for (i = 1; i <= 12; i++) { t += 16; steps.push({ x: x - i * 11, y: y + (i === 1 ? 10 : 10 + i * 0.4), t: t }); }
+        t += 5; steps.push({ x: x - 12 * 11 - 8, y: y + 10 + 12 * 0.4 + 3.4, t: t }); // son örnek: kısa aralıkta küçük aşağı kayma
+      } else {
+        target = grab; x = gr.left + gr.width / 2; y = gr.top + 12;
+        steps.push({ x: x, y: y, t: 0, down: true });
+        for (var j = 1; j <= 12; j++) { t += 16; steps.push({ x: x + j * 0.5, y: y + j * 20, t: t }); }
+      }
+      var k = 0, base = performance.now();
+      (function tick(now) {
+        var elapsed = now - base;
+        while (k < steps.length && steps[k].t <= elapsed) {
+          var s = steps[k++];
+          if (s.down) down(s.x, s.y, target, s.t); else move(s.x, s.y, s.t);
+        }
+        if (k < steps.length) requestAnimationFrame(tick);
+        else { up(); busy = false; }
+      })(base);
+    }
+    card.querySelectorAll("[data-sim]").forEach(function (b) {
+      b.addEventListener("click", function () { simulate(b.dataset.sim); });
+    });
+  }
+
+  document.querySelectorAll("#grid .card").forEach(setup);
+})();
+</script>
