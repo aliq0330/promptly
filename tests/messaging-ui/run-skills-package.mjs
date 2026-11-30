@@ -277,7 +277,8 @@ await scenario("2. Dosya gezgini: ağaç (role=tree) ilk dosyası SKILL.md, SKIL
 await scenario("3. Ad yokken dosya yüklenmez ('önce ad ver'); ad verilince taslak kendiliğinden oluşur ve dosya Storage'a yazılır", async ({ page, world }) => {
   await openEditor(page);
   await uploadFiles(page, "rules", { name: "Stil Kuralları.md", mimeType: "text/markdown", buffer: enc("# Stil\n\nKüçük fonksiyonlar.") });
-  await page.locator('[data-skill-uploads] li[data-upload-status="error"], #skill-title[aria-invalid="true"]').first().waitFor();
+  // Yalnız hata satırını bekle: kuyruğa alma dosya okunduktan SONRA olur; "ad alanı geçersiz" işaretini beklemek yüklü makinede ikinci yüklemenin birinciyle yarışmasına yol açıyordu.
+  await page.locator('[data-skill-uploads] li[data-upload-status="error"]').first().waitFor();
   assert.equal(world.uploads.length, 0, "ad yokken hiçbir şey yüklenmez");
   assert.equal(world.skills.filter((s) => s.author_id === ALICE).length, 2, "taslak açılmadı");
   await page.locator("#skill-title").fill("Kod Gözden Geçirici");
