@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FOCUSABLE_SELECTOR, tabTarget } from "@/lib/modal-focus";
 import { TEXT_ENTRY_SELECTOR } from "@/lib/keyboard-open";
 import { useKeyboardViewport } from "@/lib/use-keyboard-viewport";
+import { isHorizontalScroller, shouldDismiss, windowedVelocity, type DragSample } from "@/lib/sheet-gesture";
 import { Portal } from "./portal";
 
 /**
@@ -45,7 +46,8 @@ export function unlockBodyScroll() {
  * varyantında yalnız `< sm` (ortalanmış pencerede sürükleme yoktur). Sürükleme yalnızca içerik en üstteyken (kaydırılabilir bir ata
  * `scrollTop > 0` ise kaydırma kazanır) ve aşağı yönde başlar; kart parmağı izler, arka plan solar. Eşik (yükseklik/hız) aşılırsa kart
  * aşağı kayarak kapanır ve `onClose` çağrılır, aksi hâlde yaylanarak yerine döner. Textarea/select/aralık kaydırıcısı ve `data-no-sheet-drag`
- * üzerinden başlayan hareket sürükleme sayılmaz (metin seçimi/değer ayarı bozulmasın).
+ * üzerinden başlayan hareket sürükleme sayılmaz (metin seçimi/değer ayarı bozulmasın). Yatay kaydırılan bir şerit (çip satırı, tablo)
+ * üzerinde başlayan dokunma da kartı sürüklemez: şeritte parmak hafif aşağı kayınca kart kapanıyordu (kurallar saf `lib/sheet-gesture.ts`).
  *
  * Kart telefonda yerden kopuk durur (altta %5 boşluk, `Modal` içinde `floatWrap`): %75'te üstte %20, %90'da üstte %5 boşluk kalır.
  * Üç basamak: kart %75 yükseklikte açılır; içeriği buna sığmayıp kırpılıyorsa yukarı sürükleyince %90'a genişler (`--sheet-snap`), %90'dayken
@@ -70,8 +72,8 @@ function useSheetDismiss(mode: "dialog" | "sheet" | "side", onCloseRef: React.Mu
     let closing = false;
     let startY = 0;
     let lastY = 0;
-    let lastT = 0;
     let velocity = 0;
+    let samples: DragSample[] = [];
     let height = 1;
     // Üç hareket: `dismiss` (ilk yükseklikte aşağı → kapanır), `expand` (ilk yükseklikte yukarı → %90), `shrink` (%90'dayken aşağı → ilk yükseklik).
     let gesture: "dismiss" | "expand" | "shrink" | null = null;
@@ -115,6 +117,7 @@ function useSheetDismiss(mode: "dialog" | "sheet" | "side", onCloseRef: React.Mu
       let el = target as HTMLElement | null;
       if (el?.closest?.("textarea, select, input[type=range], [data-no-sheet-drag]")) return true;
       while (el) {
+        if (isHorizontalScroller({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, overflowX: getComputedStyle(el).overflowX })) return true;
         if (el.scrollHeight > el.clientHeight + 1 && el.scrollTop > 0) {
           const overflowY = getComputedStyle(el).overflowY;
           if (overflowY === "auto" || overflowY === "scroll") return true;
@@ -150,8 +153,8 @@ function useSheetDismiss(mode: "dialog" | "sheet" | "side", onCloseRef: React.Mu
       gesture = null;
       skipDrag = blocked(event.target);
       startY = lastY = event.touches[0].clientY;
-      lastT = event.timeStamp;
       velocity = 0;
+      samples = [{ y: startY, t: event.timeStamp }];
       height = sheet.getBoundingClientRect().height || 1;
       startHeight = height;
       // Yalnız içeriği ilk yüksekliğe sığmayıp kırpılan kart genişleyebilir (kısa bir onay penceresi boşuna uzamaz).
@@ -176,10 +179,9 @@ function useSheetDismiss(mode: "dialog" | "sheet" | "side", onCloseRef: React.Mu
         overlay.style.transition = "none";
       }
       event.preventDefault();
-      const dt = event.timeStamp - lastT;
-      if (dt > 0) velocity = (y - lastY) / dt;
+      samples.push({ y, t: event.timeStamp });
+      velocity = windowedVelocity(samples);
       lastY = y;
-      lastT = event.timeStamp;
       if (gesture === "expand") {
         setSnap(Math.min(snapPx(SHEET_TALL), Math.max(snapPx(SHEET_BASE), startHeight + (startY - y))));
         return;
@@ -211,7 +213,7 @@ function useSheetDismiss(mode: "dialog" | "sheet" | "side", onCloseRef: React.Mu
         return;
       }
       const dy = Math.max(0, lastY - startY);
-      if (dy > Math.min(140, height * 0.3) || velocity > 0.6) {
+      if (shouldDismiss(dy, height, velocity)) {
         closing = true;
         sheet.style.transition = "transform 220ms cubic-bezier(0.4, 0, 1, 1)";
         // Kart yerden kopuk durur (alttan %5 boşluk): tam çıkması için o boşluğu da aşmalı.

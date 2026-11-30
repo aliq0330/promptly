@@ -55,6 +55,7 @@ export function FeedGrid({
   layout = "grid",
   itemNote,
   flip = false,
+  dividers = false,
   interest,
   creatorStrips,
   featured,
@@ -68,6 +69,8 @@ export function FeedGrid({
   interest?: InterestFeedback;
   /** "Takip edilecek kişiler" (docs/history/285-*): a strip of people to follow after the 12th post and every 30th. Ana Sayfa, signed in only. */
   creatorStrips?: CreatorStrips;
+  /** A line under every post, the same `border-b border-border` the profile's rows have (Sana özel). Featured cards and strips stay without. */
+  dividers?: boolean;
   /** When the list is re-ordered (same posts, new ranking) the cards glide to their new places (FLIP). */
   flip?: boolean;
   /** "home" = Ana Sayfa's column next to its right rail (two columns at most); "grid" = the full-width lists (up to three). */
@@ -116,14 +119,16 @@ export function FeedGrid({
               <Fragment key={feedItemKey(item)}>
                 <div data-flip-key={feedItemKey(item)} className={CONTENT_GRID_ITEM_CLASS}>
                   <Reveal index={index}>
-                    {itemNote?.(item)}
-                    {interest ? (
-                      <InterestCardFrame interest={interest} item={item} index={index}>
-                        {card(item)}
-                      </InterestCardFrame>
-                    ) : (
-                      card(item)
-                    )}
+                    <div className={dividers ? "border-b border-border pb-4" : undefined}>
+                      {itemNote?.(item)}
+                      {interest ? (
+                        <InterestCardFrame interest={interest} item={item} index={index}>
+                          {card(item)}
+                        </InterestCardFrame>
+                      ) : (
+                        card(item)
+                      )}
+                    </div>
                   </Reveal>
                 </div>
                 {/* Full-width break inside the columns (column-span): the cards before and after it stay mounted. The wrapper is there from the
