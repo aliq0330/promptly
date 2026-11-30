@@ -300,6 +300,9 @@ await scenario("12. Yetki: yerel içerikte not/başvuru menüsü yok; başvuruda
 
 // 13 — oluşturma ekranı topluluk bağlamı (docs/history/244-*: tek sayfa form, formun sonunda "Kim görsün?" bölümü)
 const openPublish = async (page) => {
+  // İstek formu da adımlıdır (docs/history/505-*): "Kim görsün?" bir adımdır, önce açılır.
+  const step = page.locator('[data-compose-step="publish"]');
+  if ((await step.count()) > 0 && (await step.getAttribute("data-step-active")) === null) await page.locator('[data-compose-step-summary="publish"]').click();
   await page.locator("[data-publish-panel]").waitFor();
   await page.locator("[data-publish-panel]").scrollIntoViewIfNeeded();
 };

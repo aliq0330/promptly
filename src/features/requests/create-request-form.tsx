@@ -24,8 +24,11 @@ import { requestHref } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
-import { ComposeAudienceLine, ComposeSection, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
-import { revealComposeField } from "@/features/content/compose-steps";
+import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
+import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
+import { Globe } from "@/components/icons/globe";
+import { Lock } from "@/components/icons/lock";
+import { Users } from "@/components/icons/users";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { ContentTypePicker, SuggestedTagsRow } from "@/features/content/compose-fields";
 import { PublishPanel, type PublishPanelHandle, type PublishProblem } from "@/features/content/publish-panel";
@@ -388,6 +391,64 @@ export function CreateRequestForm() {
   const showDescriptionError = descriptionTouched && Boolean(descriptionError);
   const publishLabel = isSubmitting ? (isSaveMode ? t("common.saving") : t("prompt.publishing")) : isSaveMode ? t("common.save") : t("common.share");
 
+  // Adımlı düzen (docs/history/505-*): her adımın durumu ve kapalıyken görünen tek satırlık özeti formun o anki değerlerinden.
+  const toolLabel = resolveToolRefs(tools)[0]?.label;
+  const detailParts = [toolLabel, categoryPath, tagPicker.accepted.length > 0 ? t("cs.tagCount", { count: tagPicker.accepted.length }) : ""].filter(Boolean);
+  const audienceLabel =
+    team && !isEditMode
+      ? t("tf.create.destination")
+      : communityId
+        ? (communityName ?? t("compose.aCommunity"))
+        : visibility === "private"
+          ? t("publish.private")
+          : t("publish.public");
+  const audienceIcon = communityId || (team && !isEditMode) ? Users : visibility === "private" ? Lock : Globe;
+  const firstDirectionLine = creativeDirection.trim().split("\n")[0] ?? "";
+  const steps: ComposeStepMeta[] = [
+    {
+      id: "ask",
+      title: t("cs.request.whatLooking"),
+      summary: title.trim() || undefined,
+      state: !titleError && !descriptionError ? "done" : "missing",
+      required: true,
+      intro: t("cs.request.introAsk"),
+    },
+    {
+      id: "direction",
+      title: t("cs.request.stepDirection"),
+      summary: firstDirectionLine || t("cs.none"),
+      state: creativeDirection.trim() ? "done" : "optional",
+      intro: t("cs.request.introDirection"),
+    },
+    {
+      id: "references",
+      title: t("cs.request.references"),
+      summary: images.length > 0 ? t("cs.request.refCount", { count: images.length, max: REFERENCE_MAX }) : t("cs.none"),
+      state: images.length > 0 ? "done" : "optional",
+      intro: t("cs.request.introRefs", { count: REFERENCE_MAX }),
+    },
+    {
+      id: "preferences",
+      title: t("cs.request.preferences"),
+      summary: detailParts.length > 0 ? detailParts.join(" · ") : t("cs.detailsSummary"),
+      state: detailParts.length > 0 ? "done" : "optional",
+      intro: t("cs.request.introPrefs"),
+    },
+    {
+      id: "publish",
+      title: t("publish.whoSees"),
+      summary: audienceLabel,
+      state: "done",
+      intro: t("cs.prompt.introPublish"),
+    },
+  ];
+  const checklist: ComposeChecklistItem[] = [
+    { key: "title", label: t("cs.check.titleType"), state: titleError ? "missing" : "ok" },
+    { key: "description", label: t("cs.check.description"), state: descriptionError ? "missing" : "ok" },
+    { key: "direction", label: t("cs.request.check.direction"), state: creativeDirection.trim() ? "ok" : "todo" },
+    { key: "references", label: t("cs.request.check.references"), state: images.length > 0 ? "ok" : "todo" },
+  ];
+
   /** "+ Stil" gibi çipler yöne yeni bir başlıklı satır ekler ve imleci satırın sonuna koyar (metin kullanıcınındır, üzerine yazılmaz). */
   function addDirectionLine(label: string) {
     const line = `${label}: `;
@@ -411,10 +472,35 @@ export function CreateRequestForm() {
       publishDisabled={isSubmitting}
       publishDimmed={problems.length > 0}
       onSaveDraft={canSaveDraft && !communityId ? () => void handleSaveDraft() : undefined}
+      steps={steps}
       problems={problems}
+      checklist={checklist}
+      audience={{ label: audienceLabel, icon: audienceIcon }}
       phoneActionBar
-      previewButton={false}
-      preview={{ card: <RequestCard request={previewRequest} /> }}
+      preview={{
+        card: <RequestCard request={previewRequest} />,
+        detail: (
+          <ComposeDetailPreview
+            typeLabel={[t("request.title"), toolLabel].filter(Boolean).join(" · ")}
+            title={title.trim() || t("request.untitledRequest")}
+            author={{ name: ownProfile?.displayName ?? t("prompt.previewAuthorName"), avatarUrl: ownProfile?.avatarUrl ?? null }}
+            images={images.map((item) => item.url)}
+            description={description.trim() || undefined}
+            tags={tagPicker.accepted.map((entry) => entry.tag.label)}
+            extra={
+              <>
+                {creativeDirection.trim() && (
+                  <div className="rounded-md bg-surface-soft p-3">
+                    <p className="mb-1 text-caption font-semibold text-text-muted">{t("cs.request.stepDirection")}</p>
+                    <p className="whitespace-pre-wrap break-words text-small text-text">{creativeDirection}</p>
+                  </div>
+                )}
+                <span className="inline-flex h-9 items-center rounded-sm bg-primary px-4 text-small font-semibold text-primary-foreground">{t("request.reply")}</span>
+              </>
+            }
+          />
+        ),
+      }}
     >
       <form
         onSubmit={(event) => {
@@ -428,7 +514,7 @@ export function CreateRequestForm() {
           <ComposeAudienceLine profile={ownProfile} label={communityName ?? t("compose.aCommunity")} onClick={() => revealComposeField("compose-publish")} />
         )}
 
-        <section className="space-y-5" data-request-intro="">
+        <ComposeStep id="ask">
           <FormField
             label={t("cs.request.whatLooking")}
             labelClassName="font-display text-h2 font-bold text-text"
@@ -472,9 +558,10 @@ export function CreateRequestForm() {
             />
             <p className="text-right text-caption text-text-muted">{`${description.length}/${DESCRIPTION_MAX}`}</p>
           </FormField>
-        </section>
+        </ComposeStep>
 
-        <section className="space-y-3 rounded-lg border border-border-strong bg-surface p-4 shadow-card sm:p-5" data-request-direction="">
+        <ComposeStep id="direction">
+          <div className="space-y-3 rounded-md border border-primary bg-primary-soft p-4" data-request-direction="">
           <div className="space-y-0.5">
             <label htmlFor="request-direction" className="block text-h3 font-bold text-text">
               {t("cs.request.directionTitle")}
@@ -503,19 +590,16 @@ export function CreateRequestForm() {
               </button>
             ))}
           </div>
-        </section>
+          </div>
+        </ComposeStep>
 
-        <section className="space-y-2" data-request-references="">
-          <p className="text-body font-semibold text-text">
-            {t("cs.request.references")} <span className="font-normal text-text-muted">· {t("cs.request.referencesMax", { count: REFERENCE_MAX })}</span>
-          </p>
-          <MultiImagePicker items={images} onChange={setImages} max={REFERENCE_MAX} />
-        </section>
+        <ComposeStep id="references">
+          <FormField label={t("cs.request.references")} optional hint={t("cs.request.referencesMax", { count: REFERENCE_MAX })}>
+            <MultiImagePicker items={images} onChange={setImages} max={REFERENCE_MAX} />
+          </FormField>
+        </ComposeStep>
 
-        <section className="space-y-3" data-request-preferences="">
-          <p className="text-body font-semibold text-text">
-            {t("cs.request.preferences")} <span className="font-normal text-text-muted">· {t("cs.optional")}</span>
-          </p>
+        <ComposeStep id="preferences">
           <FormDisclosure id="tool" label={t("formSection.tool")} value={resolveToolRefs(tools)[0]?.label}>
             <ToolPicker value={tools} onChange={setTools} contentType={contentType} category={category} />
           </FormDisclosure>
@@ -541,9 +625,9 @@ export function CreateRequestForm() {
             <TagPicker picker={tagPicker} />
           </FormDisclosure>
           <SuggestedTagsRow picker={tagPicker} />
-        </section>
+        </ComposeStep>
 
-        <ComposeSection title={t("publish.whoSees")} id="compose-publish">
+        <ComposeStep id="publish" anchorId="compose-publish">
           <PublishPanel
             ref={panelRef}
             onConfirm={() => void publish()}
@@ -578,7 +662,7 @@ export function CreateRequestForm() {
               </p>
             )}
           </PublishPanel>
-        </ComposeSection>
+        </ComposeStep>
       </form>
       {leave.dialog}
     </ComposeShell>
