@@ -1,7 +1,7 @@
 "use client";
 
 import { MultiImagePicker } from "@/features/content/multi-image-picker";
-import { ComposeSection, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
+import { FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
 import { ContentTypePicker } from "@/features/content/compose-fields";
 import type { ContentTypeId } from "@/lib/content-taxonomy";
 import type { MultiImageItem } from "@/lib/supabase/media-input";
@@ -21,8 +21,8 @@ export interface WorkflowMeta {
 export const EMPTY_META: WorkflowMeta = { title: "", description: "", media: [], contentType: "image", category: null, subcategory: null, tools: [] };
 
 /**
- * Workflow'un "Temel bilgiler" bölümü (docs/history/244-*): tür, ad, açıklama ve küçük kapak şeridi — Prompt / İstek / Hazır ayarla aynı etiketli
- * form düzeni. Kategori, Araç ve Etiketler editörün "İsteğe bağlı ayrıntılar" bölümündedir.
+ * Workflow'un "Temel bilgiler" adımının alanları (docs/history/244-*, 505-*): tür, ad, açıklama ve küçük kapak şeridi — Prompt / İstek / Hazır ayarla aynı etiketli
+ * form düzeni; adım kartını editör (`ComposeStep`) çizer. Kategori, Araç ve Etiketler editörün "İsteğe bağlı ayrıntılar" bölümündedir.
  */
 export function WorkflowMetaForm({
   meta,
@@ -36,7 +36,7 @@ export function WorkflowMetaForm({
   const { t } = useTranslation();
 
   return (
-    <ComposeSection title={t("formSection.basics")}>
+    <>
       <FormField label={t("compose.whatMaking")} required>
         <ContentTypePicker value={meta.contentType} onChange={(type) => onChange({ contentType: type, category: null, subcategory: null })} />
       </FormField>
@@ -65,6 +65,6 @@ export function WorkflowMetaForm({
       <FormField label={t("formSection.cover")} optional>
         <MultiImagePicker max={4} items={meta.media} onChange={(media) => onChange({ media })} hint="" />
       </FormField>
-    </ComposeSection>
+    </>
   );
 }

@@ -3,7 +3,6 @@
 import { TrashIcon } from "@/components/ui/motion-icons";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "@/components/icons/arrow-right";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { ChevronUp } from "@/components/icons/chevron-up";
 import { Copy } from "@/components/icons/copy";
@@ -249,58 +248,6 @@ export function IOPane({ step, steps, index, onChange }: PaneProps) {
   );
 }
 
-/** Duplicate / delete / move — the keyboard & touch route to reordering. */
-export function SettingsPane({
-  index,
-  count,
-  onDuplicate,
-  onDelete,
-  onMove,
-}: {
-  index: number;
-  count: number;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onMove: (delta: -1 | 1) => void;
-}) {
-  const { t } = useTranslation();
-  const [confirm, setConfirm] = useState(false);
-  return (
-    <div className="space-y-3">
-      <h3 className="text-small font-semibold text-text">{t("workflow.settingsHeading")}</h3>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => onMove(-1)}>
-          <ChevronUp size={16} />
-          {t("workflow.moveUp")}
-        </Button>
-        <Button type="button" variant="outline" size="sm" disabled={index === count - 1} onClick={() => onMove(1)}>
-          <ChevronDown size={16} />
-          {t("workflow.moveDown")}
-        </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onDuplicate}>
-          <Copy size={16} />
-          {t("workflow.duplicate")}
-        </Button>
-        <Button
-          type="button"
-          variant={confirm ? "danger" : "outline"}
-          size="sm"
-          onClick={() => {
-            if (confirm) {
-              setConfirm(false);
-              onDelete();
-            } else setConfirm(true);
-          }}
-          onBlur={() => setConfirm(false)}
-        >
-          <TrashIcon size={16} />
-          {confirm ? t("workflow.confirmDelete") : t("workflow.delete")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /** Geniş düzende adımın başlığındaki kompakt işlem satırı (Yukarı · Aşağı · Kopyala · Sil); `SettingsPane`le aynı işlemler, simge düğmeleri. */
 export function StepActions({
   index,
@@ -345,61 +292,6 @@ export function StepActions({
         <TrashIcon size={16} />
         {confirm && t("workflow.confirmDelete")}
       </Button>
-    </div>
-  );
-}
-
-/** "What does this step take, do and give?" at a glance. */
-export function StepPreview({ step, steps, index }: Omit<PaneProps, "onChange">) {
-  const { t, language } = useTranslation();
-  const meta = STEP_TYPE_META[step.stepType];
-  const Icon = meta.icon;
-  const isLast = index === steps.length - 1;
-  return (
-    <div className="space-y-3 rounded-lg card-soft p-3">
-      <p className="text-caption font-semibold text-text-muted">{t("workflow.previewHeading")}</p>
-      <p className="flex items-center gap-2 text-small font-semibold text-text">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-caption text-primary-foreground">{index + 1}</span>
-        <span className="truncate">{step.title || t("workflow.untitledStep")}</span>
-      </p>
-      <p className="flex items-center gap-1.5 text-caption text-text-secondary">
-        <Icon size={12} />
-        {t(meta.labelKey)}
-        {step.content && <span className="truncate text-text-muted">· {step.content.title}</span>}
-      </p>
-      {stepSubtitle(step, language) && <p className="text-caption text-text-muted">{stepSubtitle(step, language)}</p>}
-      <div className="grid grid-cols-2 gap-3 text-caption">
-        <div className="min-w-0">
-          <p className="mb-1 font-semibold text-text-muted">{t("workflow.inputLabel").toUpperCase()}</p>
-          {step.inputs.length === 0 ? (
-            <p className="text-text-muted">—</p>
-          ) : (
-            <ul className="space-y-0.5">
-              {step.inputs.map((input) => (
-                <li key={input.id} className="truncate text-text">
-                  • {input.label || "…"}
-                  {input.source && <ArrowRight size={12} className="ml-1 inline text-primary-text" aria-hidden />}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="mb-1 font-semibold text-text-muted">{t("workflow.outputLabel").toUpperCase()}</p>
-          {step.outputs.length === 0 ? (
-            <p className="text-text-muted">—</p>
-          ) : (
-            <ul className="space-y-0.5">
-              {step.outputs.map((output) => (
-                <li key={output.id} className="truncate text-text">
-                  • {output.label || "…"}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-      {!isLast && <p className="text-caption text-text-muted">{t("workflow.previewNextHint")}</p>}
     </div>
   );
 }

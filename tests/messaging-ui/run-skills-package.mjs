@@ -211,7 +211,21 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, lan
   }
 }
 
-const openEditor = (page, id = "") => page.goto(`${BASE}/skills/create${id ? `?edit=${id}` : ""}`);
+/**
+ * Editör adımlı düzendedir (docs/history/505-*: yalnız açık adımın gövdesi görünür). Bu paket her adımdaki alanlara (ad, talimat, dosya gezgini, ayrıntılar)
+ * dokunur; adım adım açıp kapamak senaryoları gürültüyle doldurur, bu yüzden kapalı adım gövdeleri görünür yapılır (içerik zaten bağlı kalır).
+ * Adım davranışının kendisi `run-create-destination.mjs` ve `run-create-steps.mjs`'tedir.
+ */
+const openEditor = async (page, id = "") => {
+  await page.goto(`${BASE}/skills/create${id ? `?edit=${id}` : ""}`);
+  await page.locator("[data-compose-step=basics]").waitFor();
+  // Tailwind'in `[hidden]{display:none!important}` kuralı `base` katmanındadır; katmanlı !important'ta önceki katman kazanır, bu yüzden kural AYNI katmana yazılır.
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("@layer base { [data-compose-step-body][hidden]{display:block!important} }");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
+};
 const openDetail = (page, id) => page.goto(`${BASE}/skills/local?id=${id}`);
 const disclosure = (page, id) => page.locator(`[data-form-row="${id}"]`);
 const leaf = (page, path) => page.locator(`[data-tree-leaf="${path}"]`);
@@ -236,7 +250,7 @@ await scenario("1. Mod anahtarı yok: dosya gezgini her zaman var; dosyasız Ski
   await page.locator("#skill-title").waitFor();
   assert.equal(await page.locator("[data-skill-package]").count(), 1, "dosya gezgini bölümü her zaman");
   assert.equal(await disclosure(page, "advanced").count(), 0, "Kolay/Gelişmiş anahtarı kalktı");
-  assert.equal(await page.getByRole("tab").count(), 0, "editörde sekme yok");
+  assert.equal(await page.locator("[data-compose-body] [role=tab]").count(), 0, "editör formunda sekme yok (sağ panelin önizleme sekmeleri ayrıdır)");
   await disclosure(page, "version").getByRole("button").first().click();
   await page.locator("#skill-version").waitFor();
   assert.equal(await page.locator("#skill-version").inputValue(), "1.0.0");
@@ -247,7 +261,7 @@ await scenario("2. Dosya gezgini: ağaç (role=tree) ilk dosyası SKILL.md, SKIL
   await page.locator("#skill-title").fill("Kod Gözden Geçirici");
   assert.equal(await page.locator("[data-skill-tree]").getAttribute("role"), "tree");
   assert.ok(await leaf(page, "SKILL.md").isVisible());
-  assert.ok(await page.locator("#skill-instructions").isVisible(), "SKILL.md gövdesi düzenleyicide");
+  assert.ok(await page.locator("#skill-instructions-file").isVisible(), "SKILL.md gövdesi düzenleyicide");
   assert.ok(await page.locator("[data-skill-frontmatter]").isVisible(), "üst bilgi satırları ürettiriliyor");
   assert.match(await page.locator("[data-skill-frontmatter]").innerText(), /name: kod-gozden-gecirici/);
   assert.ok(await page.locator("[data-skill-import-zip]").isVisible());
@@ -314,7 +328,9 @@ await scenario("6. Yeni metin dosyası: yazdıkça önizleme (Markdown güvenli)
   await newFile(page, "rules", "tarz");
   assert.equal(await page.locator("[data-skill-frame-path]").innerText().then((x) => x.trim()), "rules/tarz.md");
   await page.locator("[data-skill-editor-textarea]").fill('# Tarz\n\n<script>window.__xss=1</script>\n\n[kötü](javascript:window.__xss=2)\n\n**önemli** `kod`');
-  const preview = page.locator("[data-skill-editor-preview]");
+  // Adım sütununda çerçeve dar: önizleme "Düzenle | Önizleme" anahtarıyla açılır (docs/history/505-*).
+  await page.locator("[data-skill-preview-toggle]").getByRole("button", { name: "Önizleme" }).click();
+  const preview = page.locator("[data-skill-editor-preview]:visible");
   await preview.locator("h2").waitFor();
   assert.match(await preview.innerText(), /<script>window\.__xss=1<\/script>/, "ham HTML metin olarak görünür");
   assert.equal(await preview.locator("script").count(), 0);
@@ -569,14 +585,14 @@ await scenario("20. Telefon: taşma yok; ağaç ayrı kart değil, ☰ ile aynı
   await openEditor(page, S_DRAFT);
   await page.locator("#skill-title").waitFor();
   assert.equal(await page.locator("[data-skill-tree]").isVisible(), false, "ağaç ☰ ile açılır");
-  assert.ok(await page.locator("#skill-instructions").isVisible(), "kartta dosya görünümü (SKILL.md)");
+  assert.ok(await page.locator("#skill-instructions-file").isVisible(), "kartta dosya görünümü (SKILL.md)");
   await page.locator("[data-skill-tree-open]").click();
   await page.locator("[data-skill-tree]").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#skill-instructions").isVisible(), false, "ağaç dosya görünümünün yerini alır");
+  assert.equal(await page.locator("#skill-instructions-file").isVisible(), false, "ağaç dosya görünümünün yerini alır");
   await leaf(page, "rules/style.md").click();
   await page.locator("[data-skill-editor-textarea]").waitFor();
   assert.equal(await page.locator("[data-skill-tree]").isVisible(), false, "dosya seçilince ağaç kapanır");
-  assert.equal(await page.locator("[data-skill-editor-preview]").isVisible(), false, "önizleme telefonda yok");
+  assert.equal(await page.locator("[data-skill-editor-preview]:visible").count(), 0, "önizleme telefonda yok");
   await page.locator("[data-skill-tree-open]").click();
   await page.locator("[data-skill-tree-close]").click();
   assert.ok(await page.locator("[data-skill-editor-textarea]").isVisible(), "✕ ile dosya görünümü geri gelir");
@@ -594,14 +610,18 @@ await scenario("21. Masaüstü: dosya ağacı (role=tree) + düzenleyici + öniz
   await leaf(page, "rules/style.md").click();
   const textarea = page.locator("[data-skill-editor-textarea]");
   await textarea.waitFor();
-  assert.ok(await page.locator("[data-skill-editor-preview]").isVisible() && await textarea.isVisible() && await tree.isVisible(), "üç bölme birlikte");
+  assert.ok(await textarea.isVisible() && await tree.isVisible(), "ağaç + düzenleyici yan yana");
+  assert.equal(await page.locator("[data-skill-editor-preview]:visible").count(), 0, "adım sütununda önizleme anahtarla açılır (dar çerçeve)");
+  await page.locator("[data-skill-preview-toggle]").getByRole("button", { name: "Önizleme" }).click();
+  assert.ok((await page.locator("[data-skill-editor-preview]:visible").count()) === 1 && await tree.isVisible(), "önizleme düzenleyicinin yerini alır, ağaç kalır");
+  await page.locator("[data-skill-preview-toggle]").getByRole("button", { name: "Düzenle" }).click();
   await page.waitForFunction(() => document.querySelector("[data-skill-editor-textarea]")?.value.includes("Küçük fonksiyonlar"));
   await textarea.fill("# Stil\n\nDeğişti ama kaydedilmedi.");
   await leaf(page, "rules/ikinci.md").click();
   await page.waitForFunction(() => document.querySelector("[data-skill-editor-textarea]")?.value === "İkinci dosya");
   await leaf(page, "rules/style.md").click();
   await page.waitForFunction(() => document.querySelector("[data-skill-editor-textarea]")?.value.includes("Değişti ama kaydedilmedi."));
-  assert.equal(await page.getByRole("tab").count(), 0, "sekme yok");
+  assert.equal(await page.locator("[data-compose-body] [role=tab]").count(), 0, "sekme yok");
 });
 
 await scenario("22. Bağlı içerik: Skill'e bir Prompt bağlanır (Seç penceresi), kart görünür; kimliği yalnız taslak açıldıktan sonra yazılır", async ({ page, db, world }) => {
