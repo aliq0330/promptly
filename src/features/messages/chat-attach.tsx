@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { FileDown } from "@/components/icons/file-down";
 import { ImagePlus } from "@/components/icons/image-plus";
@@ -58,10 +58,11 @@ export function useChatShareable(userId: string, type: ChatLibraryType) {
 }
 
 /**
- * Composer'ın "+" düğmesinin açtığı alt sayfa: fotoğraf yükle · GIF · prompt içe aktar · kütüphaneden paylaş (tür seç → seçici).
- * `onGif` / `onImport` / `onPickType` yoksa ilgili satır çizilmez (ilk mesaj ekranı yalnız fotoğraf + GIF sunar).
+ * Composer'ın "+" düğmesinin yazma çubuğunun ÜSTÜNDE açtığı ızgara (docs/history/506-*, "yüzen çubuk"; alt sayfa kalktı): fotoğraf · GIF · prompt içe aktar,
+ * altında kütüphaneden paylaş (tür seçilince seçici açılır). Pencere DEĞİL satır içi bir paneldir — sohbet listesi kısalır, çubuk yerinde kalır.
+ * `onGif` / `onImport` / `onPickType` yoksa ilgili kutu çizilmez (ilk mesaj ekranı yalnız fotoğraf + GIF sunar). Esc ve panel dışına dokunmak kapatır.
  */
-export function ChatAttachSheet({
+export function ChatAttachPanel({
   onClose,
   onPhoto,
   onGif,
@@ -75,72 +76,87 @@ export function ChatAttachSheet({
   onPickType?: (type: ChatLibraryType) => void;
 }) {
   const { t } = useTranslation();
-  const rowClass =
-    "flex min-h-16 w-full items-center gap-4 rounded-xl px-2 text-left transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Element | null;
+      // "+" düğmesi kendi açıp kapatmasını yapar; panelin içi ve çubuk sayılmaz.
+      if (!target || ref.current?.contains(target) || target.closest("[data-composer-plus]")) return;
+      onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [onClose]);
+
+  const tileClass =
+    "flex w-full flex-col items-center gap-1.5 rounded-md px-0.5 py-1 text-caption font-medium text-text transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const boxBase = "flex h-12 w-12 items-center justify-center rounded-md";
   return (
-    <Modal onClose={onClose} labelledBy="chat-attach-title" variant="sheet">
-      <div data-chat-attach className="flex w-full max-w-lg flex-col overflow-y-auto rounded-t-lg border border-b-0 border-border-soft bg-surface px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 shadow-pop">
-        <h2 id="chat-attach-title" className="sr-only">
-          {t("messages.attach.title")}
-        </h2>
-        <button type="button" onClick={onPhoto} className={rowClass} data-attach-photo>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-text">
-            <ImagePlus size={24} aria-hidden />
-          </span>
-          <span className="flex flex-col">
-            <span className="text-body font-semibold text-text">{t("messages.attach.photo")}</span>
-            <span className="text-small text-text-muted">{t("messages.attach.photoHint")}</span>
-          </span>
-        </button>
-        {onGif && (
-          <button type="button" onClick={onGif} className={rowClass} data-attach-gif>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-text">
-              <span aria-hidden className="rounded-xs border-[1.75px] border-current px-[3px] py-[2px] text-caption font-semibold leading-none">
-                {t("gif.badge")}
-              </span>
+    <div
+      ref={ref}
+      data-chat-attach
+      role="group"
+      aria-label={t("messages.attach.title")}
+      className="mb-2 flex flex-col gap-1 rounded-xl card-flat p-2.5 animate-fade-in"
+    >
+      <ul className="grid grid-cols-5 gap-1">
+        <li>
+          <button type="button" onClick={onPhoto} data-attach-photo aria-label={t("messages.attach.photo")} title={t("messages.attach.photoHint")} className={tileClass}>
+            <span className={cn(boxBase, "border border-border-soft bg-background text-text")}>
+              <ImagePlus size={24} aria-hidden />
             </span>
-            <span className="flex flex-col">
-              <span className="text-body font-semibold text-text">{t("messages.attach.gif")}</span>
-              <span className="text-small text-text-muted">{t("messages.attach.gifHint")}</span>
-            </span>
+            {t("messages.attach.photoTile")}
           </button>
+        </li>
+        {onGif && (
+          <li>
+            <button type="button" onClick={onGif} data-attach-gif aria-label={t("messages.attach.gif")} title={t("messages.attach.gifHint")} className={tileClass}>
+              <span className={cn(boxBase, "border border-border-soft bg-background text-text")}>
+                <span aria-hidden className="rounded-xs border-[1.75px] border-current px-[3px] py-[2px] text-caption font-semibold leading-none">
+                  {t("gif.badge")}
+                </span>
+              </span>
+              {t("messages.attach.gif")}
+            </button>
+          </li>
         )}
         {onImport && (
-          <button type="button" onClick={onImport} className={rowClass} data-attach-import>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-text">
-              <FileDown size={24} aria-hidden />
-            </span>
-            <span className="flex flex-col">
-              <span className="text-body font-semibold text-text">{t("messages.attach.import")}</span>
-              <span className="text-small text-text-muted">{t("messages.attach.importHint")}</span>
-            </span>
-          </button>
+          <li>
+            <button type="button" onClick={onImport} data-attach-import aria-label={t("messages.attach.import")} title={t("messages.attach.importHint")} className={tileClass}>
+              <span className={cn(boxBase, "border border-border-soft bg-background text-text")}>
+                <FileDown size={24} aria-hidden />
+              </span>
+              {t("messages.attach.importTile")}
+            </button>
+          </li>
         )}
-        {onPickType && (
-          <>
-            <div className="mx-2 my-2 border-t border-border-soft" />
-            <p className="px-2 pb-3 pt-1 text-small font-semibold text-text-muted">{t("messages.library.title")}</p>
-            <ul className="grid grid-cols-5 gap-1 px-0.5">
-              {CHAT_LIBRARY_TYPES.map(({ type, icon: Icon }) => (
-                <li key={type}>
-                  <button
-                    type="button"
-                    onClick={() => onPickType(type)}
-                    data-attach-library={type}
-                    className="flex w-full flex-col items-center gap-2 rounded-xl px-1 py-1.5 text-text transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                  >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
-                      <Icon size={24} aria-hidden />
-                    </span>
-                    <span className="text-caption font-medium">{t(`communities.feed.type.${type}`)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-    </Modal>
+      </ul>
+      {onPickType && (
+        <>
+          <p className="px-1 pt-1.5 text-small font-semibold text-text-muted">{t("messages.library.title")}</p>
+          <ul className="grid grid-cols-5 gap-1">
+            {CHAT_LIBRARY_TYPES.map(({ type, icon: Icon }) => (
+              <li key={type}>
+                <button type="button" onClick={() => onPickType(type)} data-attach-library={type} className={tileClass}>
+                  <span className={cn(boxBase, "bg-primary-soft text-primary-text")}>
+                    <Icon size={24} aria-hidden />
+                  </span>
+                  {t(`communities.feed.type.${type}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 

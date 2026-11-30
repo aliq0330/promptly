@@ -294,7 +294,7 @@ await scenario("17. Ekip sohbeti (gömülü): '+' menüsünde Kütüphaneden pay
   await page.getByPlaceholder(/ara/i).first().waitFor();
   // "+" menüsü: kütüphaneden paylaş + içe aktar (dock'ta yoktu, ekip sohbetinde var)
   await page.locator("[data-composer-plus]").click();
-  await page.getByText("Prompt içe aktar").first().waitFor();
+  await page.getByText("İçe aktar", { exact: true }).first().waitFor();
   assert.ok((await page.getByText("Kütüphaneden").count()) >= 1, "Kütüphaneden paylaş seçenekleri");
 }, { setup: (db) => { db.addTeamChannel(CH_GENERAL, { name: "genel", members: [[U.bob, "member"]], texts: [[U.bob, "lansman afişi hazır"]] }); } });
 

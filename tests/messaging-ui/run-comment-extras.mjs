@@ -498,7 +498,7 @@ await scenario("14. Mesaj: '+' sayfasında GIF satırı; seçilen GIF kendi baş
   await page.locator("[data-composer-plus]").click();
   const sheet = page.locator("[data-chat-attach]");
   await sheet.locator("[data-attach-gif]").waitFor();
-  await sheet.getByText("GIPHY'de ara ve gönder").waitFor();
+  assert.equal(await sheet.locator("[data-attach-gif]").getAttribute("title"), "GIPHY'de ara ve gönder");
   await sheet.locator("[data-attach-gif]").click();
   await page.locator("[data-gif-picker] [data-gif-id='gif07']").click();
   await page.locator("[data-message-gif-badge]").waitFor();
@@ -530,7 +530,7 @@ await scenario("15. Mesaj: yazılmakta olan metin GIF gönderilince silinmez (ta
 await scenario("16. Mesaj (İngilizce): '+' sayfasındaki GIF satırı ve seçici çevrilidir", async ({ page }) => {
   await openThread(page);
   await page.locator("[data-composer-plus]").click();
-  await page.locator("[data-attach-gif]").getByText("Search GIPHY and send").waitFor();
+  assert.equal(await page.locator("[data-attach-gif]").getAttribute("title"), "Search GIPHY and send");
   await page.locator("[data-attach-gif]").click();
   await page.locator("[data-gif-picker]").getByRole("heading", { name: "Add a GIF" }).waitFor();
 }, { page: "none", setup: seedChat, lang: "en" });

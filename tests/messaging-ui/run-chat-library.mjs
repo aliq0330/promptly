@@ -62,13 +62,13 @@ const openLibrary = async (page, type) => { await plus(page).click(); await page
 const lastMessage = (db) => db.messages.at(-1);
 const send = async (page) => { await page.getByRole("button", { name: "Mesaj gönder" }).click(); };
 
-await scenario("1. '+' alt sayfası: Fotoğraf yükle · Prompt içe aktar · Kütüphaneden paylaş (Prompt · İstek · Workflow · Ayar paketi · Skill; Space paylaşılmaz — docs/history/459-*)", async ({ page }) => {
+await scenario("1. '+' ızgarası (yazma çubuğunun üstünde): Fotoğraf · GIF · İçe aktar · Kütüphaneden paylaş (Prompt · İstek · Workflow · Ayar paketi · Skill; Space paylaşılmaz — docs/history/459-*)", async ({ page }) => {
   await openThread(page);
   await plus(page).click();
   const sheet = page.locator("[data-chat-attach]");
   await sheet.waitFor();
-  await sheet.getByText("Fotoğraf yükle").waitFor();
-  await sheet.getByText("Prompt içe aktar").waitFor();
+  await sheet.getByText("Fotoğraf", { exact: true }).waitFor();
+  await sheet.getByText("İçe aktar", { exact: true }).waitFor();
   await sheet.getByText("Kütüphaneden paylaş").waitFor();
   assert.deepEqual(await sheet.locator("[data-attach-library]").evaluateAll((els) => els.map((el) => el.getAttribute("data-attach-library"))), ["prompt", "request", "workflow", "preset", "skill"]);
 }, { setup: seed });
@@ -220,8 +220,8 @@ await scenario("13. İngilizce: '+' menüsü, seçici ve Kişi bilgisi çevrilmi
   await openThread(page);
   await plus(page).click();
   const sheet = page.locator("[data-chat-attach]");
-  await sheet.getByText("Upload a photo").waitFor();
-  await sheet.getByText("Import prompts").waitFor();
+  await sheet.getByText("Photo", { exact: true }).waitFor();
+  await sheet.getByText("Import", { exact: true }).waitFor();
   await sheet.getByText("Share from your library").waitFor();
   await sheet.locator("[data-attach-library='preset']").click();
   const picker = page.locator("[data-chat-library]");

@@ -1941,6 +1941,8 @@ const dictionary: Record<string, string> = {
   "messages.attach.title": "Add",
   "messages.attach.photo": "Upload a photo",
   "messages.attach.photoHint": "Pick from your gallery or take one",
+  "messages.attach.photoTile": "Photo",
+  "messages.attach.importTile": "Import",
   "messages.attach.import": "Import prompts",
   "messages.attach.importHint": "From a JSON, Markdown or CSV file",
   "messages.attach.imported": "Prompts were added as private drafts.",
