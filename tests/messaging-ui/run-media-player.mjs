@@ -291,6 +291,19 @@ await scenario("10. Prompt detay sayfası (local): video promptun çıktısı ay
   assert.ok(box.width > 200 && box.height > 100, `player has a size ${JSON.stringify(box)}`);
 }, { path: PAGES.prompt });
 
+await scenario("11. Prompt detayı, telefon (390 px): video kapakla AYNI çerçevede tam genişlik, köşesiz, altında boşluk yok", async ({ page }) => {
+  const box = await player(page).boundingBox();
+  assert.ok(Math.abs(box.x) < 1 && Math.abs(box.width - 390) < 1, `edge to edge: ${JSON.stringify(box)}`);
+  // The frame's shape is the cover's (1280×720 = 16:9), so the video does not change size when it replaces the cover.
+  assert.ok(Math.abs(box.height - (390 * 9) / 16) < 2, `16:9 frame: ${box.height}`);
+  const radius = await player(page).evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+  const frameRadius = await player(page).evaluate((el) => getComputedStyle(el.parentElement).borderTopLeftRadius);
+  assert.equal(radius, "0px", "player square-cornered");
+  assert.equal(frameRadius, "0px", "frame square-cornered on phones");
+  const figure = await page.locator("figure:has([data-media-player])").boundingBox();
+  assert.ok(Math.abs(figure.height - box.height) < 1, `no gap under the video: figure ${figure.height} vs player ${box.height}`);
+}, { path: PAGES.prompt, viewport: { width: 390, height: 844 } });
+
 console.log("\n" + results.map(([s, n]) => `${s}  ${n}`).join("\n"));
 const failed = results.filter(([s]) => s === "FAIL").length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
