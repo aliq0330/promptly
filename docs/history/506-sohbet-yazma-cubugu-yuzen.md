@@ -1,4 +1,4 @@
-# 505 — Sohbet yazma çubuğu: yüzen çubuk + satır içi "+" ızgarası
+# 506 — Sohbet yazma çubuğu: yüzen çubuk + satır içi "+" ızgarası
 
 Kullanıcı mesaj yazma alanının "daha farklı" olmasını istedi; iki turda altı yön mockup'landı (A tek kart · B sade çizgi · C eylem şeridi · **D yüzen çubuk** ·
 E mod anahtarı · F balon yazma), **D** seçildi.

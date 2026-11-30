@@ -72,6 +72,7 @@ export const skillPackageTranslations = {
   "skill.pkg.folder.rootHint": { tr: "Paket kökündeki dosyalar (örn. README.md)", en: "Files at the package root (e.g. README.md)" },
   "skill.pkg.scriptsNotice": { tr: "Betikler Promptly'de çalıştırılmaz. Beceriyi indirenler onları çalıştırmadan önce incelemeli; bu yüzden pakette ve sayfada betik olarak işaretlenir.", en: "Scripts are never run on Promptly. People who download the Skill should review them before running; they're flagged as scripts in the package and on the page." },
   "skill.pkg.scriptBadge": { tr: "Betik", en: "Script" },
+  "skill.pkg.viewToggle": { tr: "Dosya görünümü", en: "File view" },
   "skill.pkg.upload": { tr: "Dosya yükle", en: "Upload files" },
   "skill.pkg.replace": { tr: "Dosyayı değiştir", en: "Replace file" },
   "skill.pkg.newFile": { tr: "Yeni metin dosyası", en: "New text file" },

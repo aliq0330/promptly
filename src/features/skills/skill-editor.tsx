@@ -10,7 +10,11 @@ import { Select } from "@/components/ui/field";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
-import { ComposeSection, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
+import { FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
+import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
+import { Globe } from "@/components/icons/globe";
+import { Lock } from "@/components/icons/lock";
+import { formatBytes } from "@/lib/skills/paths";
 import { PublishPanel, type PublishPanelHandle, type PublishProblem } from "@/features/content/publish-panel";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { announcePublished } from "@/lib/publish-celebration";
@@ -31,6 +35,7 @@ import { skillHref } from "@/lib/utils";
 import type { ContentVisibility, Skill, SkillCategory, SkillCompat, SkillLicense } from "@/types";
 import { SkillCard } from "./skill-card";
 import { SkillFilesWorkspace } from "./skill-files-workspace";
+import { SkillInstructionsPane } from "./skill-instructions-pane";
 import { SkillPublishDialog } from "./skill-publish-dialog";
 import { SkillRelationsSection } from "./skill-relations-section";
 import { SkillLinksEditor } from "./skill-links-section";
@@ -155,7 +160,7 @@ export function SkillEditor({ editId }: { editId: string | null }) {
       const fields = { ...fieldsRef.current, ...override };
       if (fields.title.trim().length < 3) {
         setAttempted(true);
-        document.getElementById("skill-title")?.focus();
+        revealComposeField("skill-title");
         return null;
       }
       if (!creating.current) {
@@ -243,12 +248,12 @@ export function SkillEditor({ editId }: { editId: string | null }) {
     setError(null);
     setAttempted(true);
     if (titleError) {
-      document.getElementById("skill-title")?.focus();
+      revealComposeField("skill-title");
       return false;
     }
     if (versionError) return false;
     if (slugError) {
-      document.getElementById("skill-slug")?.focus();
+      revealComposeField("skill-slug");
       return false;
     }
     if (!asDraft && (summaryError || categoryError || instructionsError)) return false;
@@ -341,15 +346,74 @@ export function SkillEditor({ editId }: { editId: string | null }) {
   };
 
   const problems: PublishProblem[] = [
-    ...(titleError ? [{ key: "title", label: t("skill.errorName"), onFix: () => document.getElementById("skill-title")?.focus() }] : []),
-    ...(summaryError ? [{ key: "summary", label: t("skill.errorSummary"), onFix: () => document.getElementById("skill-summary")?.focus() }] : []),
-    ...(categoryError ? [{ key: "category", label: t("skill.errorCategory") }] : []),
-    ...(instructionsError ? [{ key: "instructions", label: t("skill.errorInstructions"), onFix: () => document.getElementById("skill-instructions")?.focus() }] : []),
+    ...(titleError ? [{ key: "title", label: t("skill.errorName"), onFix: () => revealComposeField("skill-title") }] : []),
+    ...(summaryError ? [{ key: "summary", label: t("skill.errorSummary"), onFix: () => revealComposeField("skill-summary") }] : []),
+    ...(categoryError ? [{ key: "category", label: t("skill.errorCategory"), onFix: () => revealComposeField("skill-category") }] : []),
+    ...(instructionsError ? [{ key: "instructions", label: t("skill.errorInstructions"), onFix: () => revealComposeField("skill-instructions") }] : []),
     ...(versionError ? [{ key: "version", label: t("skill.errorVersion") }] : []),
   ];
 
   const toggleCompat = (id: SkillCompat) => setCompat((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   const compatSummary = compat.length > 0 ? compat.map((id) => skillLabelText(SKILL_COMPAT_LABEL[id], t)).join(", ") : t("skill.compatSummaryNone");
+
+  // Adımlı düzen (docs/history/505-*): her adımın durumu ve kapalıyken görünen tek satırlık özeti formun o anki değerlerinden.
+  const categoryName = category ? skillCategoryName(category, language, t, categoryRows) : "";
+  const detailsSummary = [`v${advanced ? (latestVersion ?? version) : version}`, skillLabelText(SKILL_LICENSE_LABEL[license], t), compat.length > 0 ? compatSummary : ""].filter(Boolean).join(" · ");
+  const audienceLabel = visibility === "private" ? t("publish.private") : t("publish.public");
+  const audienceIcon = visibility === "private" ? Lock : Globe;
+  const composeSteps: ComposeStepMeta[] = [
+    {
+      id: "basics",
+      title: t("formSection.basics"),
+      summary: title.trim() || undefined,
+      state: !titleError && !summaryError && !categoryError ? "done" : "missing",
+      required: true,
+      intro: t("cs.skill.introBasics"),
+    },
+    {
+      id: "instructions",
+      title: t("cs.skill.stepInstructions"),
+      summary: instructions.trim() ? t("cs.charCount", { count: instructions.length }) : undefined,
+      state: instructionsError ? "missing" : "done",
+      required: true,
+      intro: t("cs.skill.introInstructions"),
+    },
+    {
+      id: "files",
+      title: t("skill.sectionFiles"),
+      summary: t("skill.pkg.fileCount", { count: files.length }),
+      state: files.length > 0 ? "done" : "optional",
+      intro: t("cs.skill.introFiles"),
+    },
+    {
+      id: "links",
+      title: t("cs.skill.stepLinks"),
+      summary: t("cs.skill.linksSummary"),
+      state: "optional",
+      intro: t("cs.skill.introLinks"),
+    },
+    {
+      id: "details",
+      title: t("compose.sectionDetails"),
+      summary: detailsSummary,
+      state: "done",
+      intro: t("cs.skill.introDetails"),
+    },
+    {
+      id: "publish",
+      title: t("publish.whoSees"),
+      summary: audienceLabel,
+      state: "done",
+      intro: t("cs.skill.introPublish"),
+    },
+  ];
+  const checklist: ComposeChecklistItem[] = [
+    { key: "title", label: t("cs.skill.check.nameSummary"), state: !titleError && !summaryError ? "ok" : "missing" },
+    { key: "category", label: t("cs.skill.check.category"), state: categoryError ? "missing" : "ok" },
+    { key: "instructions", label: t("cs.skill.check.instructions"), state: instructionsError ? "missing" : "ok" },
+    { key: "files", label: t("cs.skill.check.files"), state: files.length > 0 ? "ok" : "todo" },
+  ];
+  const packageRows = [{ path: "SKILL.md", size: new TextEncoder().encode(instructions).length, isScript: false }, ...files.map((file) => ({ path: file.path, size: file.size, isScript: file.isScript }))];
 
   return (
     <ComposeShell
@@ -360,14 +424,50 @@ export function SkillEditor({ editId }: { editId: string | null }) {
       publishDisabled={isSaving}
       publishDimmed={problems.length > 0}
       onSaveDraft={() => void save(true)}
-      aside={
-        <>
-          <p className="mb-2 text-caption font-semibold text-text-muted">{t("forms.livePreview")}</p>
-          <div className="pointer-events-none select-none">
-            <SkillCard skill={previewSkill} />
-          </div>
-        </>
-      }
+      steps={composeSteps}
+      problems={problems}
+      checklist={checklist}
+      audience={{ label: audienceLabel, icon: audienceIcon }}
+      phoneActionBar
+      preview={{
+        card: <SkillCard skill={previewSkill} />,
+        detail: (
+          <ComposeDetailPreview
+            typeLabel={[t("skill.singular"), categoryName].filter(Boolean).join(" · ")}
+            title={title.trim() || t("skill.untitled")}
+            author={{ name: ownProfile?.displayName ?? t("prompt.previewAuthorName"), avatarUrl: ownProfile?.avatarUrl ?? null }}
+            description={summary.trim() || undefined}
+            tags={tagPicker.accepted.map((entry) => entry.tag.label)}
+            extra={
+              <>
+                <span className="inline-flex h-9 items-center rounded-sm bg-primary px-4 text-small font-semibold text-primary-foreground">{t("skill.download")}</span>
+                {instructions.trim() && <p className="prompt-text line-clamp-6 whitespace-pre-wrap break-words rounded-md bg-surface-soft p-3 text-caption text-text">{instructions}</p>}
+              </>
+            }
+          />
+        ),
+        extra: [
+          {
+            key: "package",
+            label: t("cs.skill.packageTab"),
+            node: (
+              <div className="space-y-2" data-skill-package-preview="">
+                <ul className="divide-y divide-border-soft rounded-md card-flat text-caption">
+                  <li className="bg-surface-soft px-3 py-2 font-semibold text-text">{effectiveSlug || "skill-adi"}/</li>
+                  {packageRows.map((row) => (
+                    <li key={row.path} className="flex items-center gap-2 px-3 py-2">
+                      <span className="prompt-text min-w-0 flex-1 truncate text-text">{row.path}</span>
+                      {row.isScript && <span className="rounded-xs bg-danger-soft px-1.5 text-danger">{t("skill.pkg.scriptBadge")}</span>}
+                      <span className="shrink-0 text-text-muted">{formatBytes(row.size)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-caption text-text-muted">{t("cs.skill.packageHint", { count: packageRows.length })}</p>
+              </div>
+            ),
+          },
+        ],
+      }}
     >
       <form
         onSubmit={(event) => {
@@ -375,9 +475,9 @@ export function SkillEditor({ editId }: { editId: string | null }) {
           panelRef.current?.publish();
         }}
         data-compose-body=""
-        className="min-w-0 space-y-6"
+        className="min-w-0 space-y-3 md:space-y-4"
       >
-        <ComposeSection title={t("formSection.basics")}>
+        <ComposeStep id="basics">
           <FormField label={t("skill.nameLabel")} htmlFor="skill-title" required error={attempted && titleError ? t("skill.errorName") : null}>
             <input
               id="skill-title"
@@ -413,9 +513,17 @@ export function SkillEditor({ editId }: { editId: string | null }) {
               ))}
             </ChipRow>
           </FormField>
-        </ComposeSection>
+        </ComposeStep>
 
-        <ComposeSection title={t("skill.sectionFiles")}>
+        <ComposeStep id="instructions">
+          <FormField label={t("skill.instructionsLabel")} required>
+            <div className="overflow-hidden rounded-md border border-border-strong">
+              <SkillInstructionsPane id="skill-instructions" instructions={instructions} onChange={setInstructions} error={attempted && instructionsError ? t("skill.errorInstructions") : null} className="flex flex-col" />
+            </div>
+          </FormField>
+        </ComposeStep>
+
+        <ComposeStep id="files">
           <p className="-mt-1 text-small text-text-secondary">{t("skill.filesIntro")}</p>
           <SkillFilesWorkspace
             files={files}
@@ -437,16 +545,20 @@ export function SkillEditor({ editId }: { editId: string | null }) {
             onDirtyCountChange={setDirtyFiles}
             disabled={isSaving}
           />
-        </ComposeSection>
+        </ComposeStep>
 
-        <ComposeSection title={t("skill.rel.sectionTitle")}>
-          <SkillRelationsSection skillId={skillId} ensureDraft={ensureDraft} disabled={isSaving} />
-        </ComposeSection>
-        <ComposeSection title={t("skill.links.sectionTitle")}>
-          <SkillLinksEditor skillId={skillId} ensureDraft={ensureDraft} disabled={isSaving} />
-        </ComposeSection>
+        <ComposeStep id="links">
+          <section className="space-y-3">
+            <h3 className="text-body font-semibold text-text">{t("skill.links.sectionTitle")}</h3>
+            <SkillLinksEditor skillId={skillId} ensureDraft={ensureDraft} disabled={isSaving} />
+          </section>
+          <section className="space-y-3 border-t border-border-soft pt-5">
+            <h3 className="text-body font-semibold text-text">{t("skill.rel.sectionTitle")}</h3>
+            <SkillRelationsSection skillId={skillId} ensureDraft={ensureDraft} disabled={isSaving} />
+          </section>
+        </ComposeStep>
 
-        <ComposeSection title={t("compose.sectionDetails")}>
+        <ComposeStep id="details">
           <FormDisclosure
             id="tags"
             label={t("forms.tags")}
@@ -501,9 +613,9 @@ export function SkillEditor({ editId }: { editId: string | null }) {
               </FormField>
             </FormDisclosure>
           )}
-        </ComposeSection>
+        </ComposeStep>
 
-        <ComposeSection title={t("publish.whoSees")} id="compose-publish">
+        <ComposeStep id="publish" anchorId="compose-publish">
           <PublishPanel
             ref={panelRef}
             onConfirm={() => void save(false)}
@@ -527,7 +639,7 @@ export function SkillEditor({ editId }: { editId: string | null }) {
               </p>
             )}
           </PublishPanel>
-        </ComposeSection>
+        </ComposeStep>
       </form>
       {leave.dialog}
       {publishOpen && skillId && (

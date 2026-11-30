@@ -80,7 +80,7 @@ export function useImageDrop(onFiles: (files: File[]) => void, enabled: boolean)
 }
 
 /**
- * The message composer (docs/history/268-*, floating bar: docs/history/505-*): one detached bar `[+] [ text … ] [😊] [↑]`. "+" (→ "×") opens a grid ABOVE the bar
+ * The message composer (docs/history/268-*, floating bar: docs/history/506-*): one detached bar `[+] [ text … ] [😊] [↑]`. "+" (→ "×") opens a grid ABOVE the bar
  * (photo · GIF · import a prompt file · share from the library); photos are only STAGED here (preview strip above the input) — nothing is uploaded or
  * sent until the user presses Send. Enter sends on desktop (Shift+Enter =
  * new line); on touch devices Enter stays a newline. Banners (blocked /

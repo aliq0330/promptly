@@ -516,6 +516,8 @@ await scenario("5e sayfa: bağ yoksa bölüm yok", async ({ page }) => {
 // ---------------------------------------------------------------- form
 await scenario("6 form: 'Space'te göster' — seçenekler + gizlilik notları; yayında nesneler (kart + prompt + görsel + ok) yazılır", async ({ page, db }) => {
   await page.goto(`${BASE}/workflows/create?edit=${WID(1)}`);
+  // Adımlı editör (docs/history/505-*): Space satırı "Ayrıntılar" adımındadır.
+  await page.locator('[data-compose-step-summary="details"]').click();
   const row = page.locator("[data-form-row=space]");
   await row.waitFor();
   assert.ok((await row.innerText()).includes("Kapalı"), "varsayılan kapalı");
@@ -527,7 +529,7 @@ await scenario("6 form: 'Space'te göster' — seçenekler + gizlilik notları; 
   assert.ok((await row.innerText()).includes("herkese açık değil"), "özel Space uyarısı");
   await row.getByRole("radio", { name: /Lansman/ }).click();
   await row.getByLabel("Prompt görselleri").uncheck();
-  await page.getByRole("button", { name: "Kaydet" }).last().click();
+  await page.locator("[data-compose-publish]").click();
   await page.waitForURL(/workflows\/local\/?\?id=/);
   const itemRows = calls(db, "POST", "space_items").flatMap((c) => (Array.isArray(c.body) ? c.body : [c.body]));
   assert.equal(itemRows.length, 8, "4 adım kartı + 4 prompt (görseller kapalı)");
@@ -541,6 +543,8 @@ await scenario("6 form: 'Space'te göster' — seçenekler + gizlilik notları; 
 
 await scenario("6b form: var olan bağ önceden dolu; kapatınca bu workflow'un nesneleri silinir (başkalarına dokunulmaz)", async ({ page, db }) => {
   await page.goto(`${BASE}/workflows/create?edit=${WID(1)}`);
+  // Adımlı editör (docs/history/505-*): Space satırı "Ayrıntılar" adımındadır.
+  await page.locator('[data-compose-step-summary="details"]').click();
   const row = page.locator("[data-form-row=space]");
   await row.waitFor();
   await waitFor(async () => (await row.innerText()).includes("Lansman"));
@@ -548,7 +552,7 @@ await scenario("6b form: var olan bağ önceden dolu; kapatınca bu workflow'un 
   await row.getByRole("button", { name: /Space'te göster/ }).click();
   await row.getByRole("switch").click();
   assert.ok((await row.innerText()).includes("kaldırılır"), "kapatınca ne olacağı söylenir");
-  await page.getByRole("button", { name: "Kaydet" }).last().click();
+  await page.locator("[data-compose-publish]").click();
   await page.waitForURL(/workflows\/local\/?\?id=/);
   const deleted = calls(db, "DELETE", "space_items");
   assert.ok(deleted.length >= 1);
@@ -559,10 +563,12 @@ await scenario("6b form: var olan bağ önceden dolu; kapatınca bu workflow'un 
 
 await scenario("6c form: eski tek parça çerçeve öğesi kaydedilince nesnelere çevrilir", async ({ page, db }) => {
   await page.goto(`${BASE}/workflows/create?edit=${WID(1)}`);
+  // Adımlı editör (docs/history/505-*): Space satırı "Ayrıntılar" adımındadır.
+  await page.locator('[data-compose-step-summary="details"]').click();
   const row = page.locator("[data-form-row=space]");
   await row.waitFor();
   await waitFor(async () => (await row.innerText()).includes("Eski"));
-  await page.getByRole("button", { name: "Kaydet" }).last().click();
+  await page.locator("[data-compose-publish]").click();
   await page.waitForURL(/workflows\/local\/?\?id=/);
   assert.ok(db.spaceItems.some((i) => i.source_role === "step"), "adım kartları eklendi");
   assert.ok(!db.spaceItems.some((i) => i.kind === "content" && i.content_type === "workflow"), "eski çerçeve öğesi silindi");
@@ -730,10 +736,11 @@ await scenario("10 editör: adıma prompt bağlanınca promptun değişkenleri g
   await page.route("https://example.supabase.co/rest/v1/prompt_variables**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([VARIABLE("ürün adı", 0), VARIABLE("ton", 1), VARIABLE("kitle", 2)]) }));
   await page.goto(`${BASE}/workflows/create?edit=${WID(1)}`);
-  await page.getByRole("button", { name: /Yeni adım ekle/ }).first().click();
+  // Adımlı editör (docs/history/505-*): adım rayı "Adımlar" adımındadır.
+  await page.locator('[data-compose-step-summary="steps"]').click();
+  await page.locator("[data-step-add]").click();
   await page.getByRole("button", { name: /Yeni adım promptu/ }).first().click();
   await page.getByText(/3 değişken girdi olarak eklendi/).waitFor();
-  await page.getByRole("tab", { name: /Girdi \/ Çıktı/ }).click().catch(async () => { await page.getByRole("radio", { name: /Girdi \/ Çıktı/ }).click(); });
   const labels = await page.locator("input[aria-label='Girdi adı'], input[aria-label='Girdi']").evaluateAll((els) => els.map((e) => e.value));
   for (const name of ["ürün adı", "ton", "kitle"]) assert.ok(labels.includes(name), `girdi var: ${name} (${JSON.stringify(labels)})`);
   assert.equal(labels.filter((l) => l === "ton").length, 1, "aynı değişken iki kez eklenmez");
@@ -743,7 +750,9 @@ await scenario("10b editör: değişken okuması başarısızsa hiçbir girdi/bi
   await recentPrompts(page);
   await page.route("https://example.supabase.co/rest/v1/prompt_variables**", (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
   await page.goto(`${BASE}/workflows/create?edit=${WID(1)}`);
-  await page.getByRole("button", { name: /Yeni adım ekle/ }).first().click();
+  // Adımlı editör (docs/history/505-*): adım rayı "Adımlar" adımındadır.
+  await page.locator('[data-compose-step-summary="steps"]').click();
+  await page.locator("[data-step-add]").click();
   await page.getByRole("button", { name: /Yeni adım promptu/ }).first().click();
   await page.waitForTimeout(800);
   assert.equal(await page.getByText(/değişken girdi olarak eklendi/).count(), 0);

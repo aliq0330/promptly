@@ -539,3 +539,14 @@ node tests/messaging-ui/run-post-menu.mjs   # 16/16 beklenir
 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npm run build
 CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/messaging-ui/run-prompt-compare.mjs   # 22/22 beklenir
 ```
+
+## Oluşturma formları adımlı düzen (`docs/history/505-*`)
+
+`run-create-steps.mjs` (9 senaryo): İstek · Ayar paketi · Workflow · Beceri formları Prompt formuyla aynı Creator Studio kabuğunda — adım listesi ve sırası, ilk adımın açık olması, canlı önizleme sekmeleri (Kart · Detay; Ayar paketinde **Dene**, Workflow'da **Akış**, Beceri'de **Paket**), "Paylaşmadan önce" listesi, eksik zorunlu alan, Beceri'de Talimat ↔ dosya gezgini SKILL.md'sinin tek durumu paylaşması, telefonda alt eylem çubuğu (Önizle · Taslak · Paylaş) + ipucu satırı + `n / N hazır`, İngilizce. Ağ taklidi `mock.mjs`; gerçek Supabase'e KARŞI DENENMEDİ.
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy NEXT_PUBLIC_SKILLS_ENABLED=true npm run build
+node tests/messaging-ui/run-create-steps.mjs   # 9/9 beklenir
+```
+
+Adımlı formlarda yalnız AÇIK adımın gövdesi görünür (`data-compose-step-body[hidden]`); başka adımdaki alana dokunan test önce `[data-compose-step-summary="<adım>"]`'ı tıklar (bkz. `openStep` yardımcıları). `run-skills-package.mjs` her adımdaki alana dokunduğu için kapalı gövdeleri `@layer base` içinde görünür yapar (Tailwind'in `[hidden]` kuralı o katmandadır).

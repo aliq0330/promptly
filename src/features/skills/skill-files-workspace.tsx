@@ -19,18 +19,17 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { SKILL_ALLOWED_EXTENSIONS, SKILL_LIMITS } from "@/lib/skills/limits";
 import { folderOfPath, formatBytes, isEditablePath, joinSkillPath, SKILL_FOLDERS, type SkillFolder } from "@/lib/skills/paths";
 import { decodeUtf8, validateFileContent, validateSkillPath, type SkillIssue } from "@/lib/skills/package-validate";
-import { renderSkillMd } from "@/lib/skills/skill-md";
 import { readSkillFileBytes, removeSkillFile, saveSkillFile, skillErrorMessage, SkillValidationError, type SkillFile } from "@/lib/supabase/skill-package";
 import type { SkillLicense } from "@/types";
 import { MarkdownView } from "./markdown-view";
 import { SkillFileFrame } from "./skill-file-frame";
 import { SkillFileTree, type SkillTreeFile } from "./skill-file-tree";
+import { SkillInstructionsPane, useSkillFrontmatter } from "./skill-instructions-pane";
 import { SkillIssueList, issueText } from "./skill-issues";
 import type { SkillUploads } from "./use-skill-uploads";
 
 const SKILL_MD = "SKILL.md";
 const ACCEPT = SKILL_ALLOWED_EXTENSIONS.map((extension) => `.${extension}`).join(",");
-const INSTRUCTIONS_MAX = 60000;
 type Folder = SkillFolder | "";
 const FOLDERS: readonly Folder[] = [...SKILL_FOLDERS, ""];
 
@@ -232,7 +231,7 @@ export function SkillFilesWorkspace({
 
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
   const hasScript = files.some((file) => file.isScript);
-  const frontmatter = useMemo(() => renderSkillMd({ slug: slug || "skill-adi", summary, instructions: "", license, version: version || "1.0.0" }).trimEnd().split("\n"), [slug, summary, license, version]);
+  const frontmatter = useSkillFrontmatter({ slug, summary, license, version });
   const unsavedNew = newPaths.includes(selected);
 
   let viewer: React.ReactNode;
@@ -240,40 +239,7 @@ export function SkillFilesWorkspace({
   let viewerActions: React.ReactNode = null;
 
   if (isSkillMd) {
-    viewer = (
-      <div className="flex min-h-full flex-col">
-        <div className="p-3">
-          <InlineAlert tone="info">{t("skill.pkg.frontmatterNotice")}</InlineAlert>
-        </div>
-        <div className="prompt-text bg-surface-soft py-1 text-small text-text-secondary" data-skill-frontmatter="">
-          {frontmatter.map((line, index) => (
-            <div key={index} className="flex gap-3 px-3 leading-6">
-              <span className="w-6 shrink-0 select-none text-right text-text-muted" aria-hidden>
-                {index + 1}
-              </span>
-              <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{line || " "}</span>
-            </div>
-          ))}
-        </div>
-        <textarea
-          id="skill-instructions"
-          value={instructions}
-          onChange={(event) => onInstructionsChange(event.target.value)}
-          maxLength={INSTRUCTIONS_MAX}
-          aria-label={t("skill.instructionsLabel")}
-          aria-invalid={Boolean(instructionsError)}
-          placeholder={t("skill.instructionsPlaceholder")}
-          spellCheck={false}
-          className="prompt-text min-h-64 w-full flex-1 resize-none bg-surface px-4 py-3 text-small text-text focus-ring-inset"
-        />
-        <div className="flex items-center justify-between gap-2 border-t border-border-soft px-4 py-1.5 text-caption">
-          <span className={instructionsError ? "text-danger" : "text-text-muted"}>{instructionsError ?? t("skill.instructionsHint")}</span>
-          <span className="shrink-0 text-text-muted">
-            {instructions.length} / {INSTRUCTIONS_MAX}
-          </span>
-        </div>
-      </div>
-    );
+    viewer = <SkillInstructionsPane id="skill-instructions-file" instructions={instructions} onChange={onInstructionsChange} error={instructionsError} frontmatter={frontmatter} />;
     preview = <MarkdownView source={instructions} />;
   } else if (!buffer && savedFile && !isEditablePath(savedFile.path, savedFile.size)) {
     viewer = <p className="px-4 py-8 text-center text-small text-text-muted">{t("skill.pkg.noPreview", { size: formatBytes(savedFile.size) })}</p>;

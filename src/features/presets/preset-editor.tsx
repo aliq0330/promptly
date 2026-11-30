@@ -12,8 +12,8 @@ import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
-import { ComposeAudienceLine, ComposeSection, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
-import { ComposeAudienceRow, revealComposeField } from "@/features/content/compose-steps";
+import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
+import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { PresetTryPanel } from "./preset-try-panel";
 import { Globe } from "@/components/icons/globe";
 import { Lock } from "@/components/icons/lock";
@@ -30,7 +30,7 @@ import { usePrefillTag } from "@/features/challenges/use-prefill-tag";
 import { useTagCatalog } from "@/features/tags/use-tag-catalog";
 import { fetchPresetById, savePreset } from "@/lib/supabase/presets";
 import { sanitizeSelection, type PresetField, type PresetSelection } from "@/lib/preset-fields";
-import { normalizePresetForEditing, resolvePresetFields } from "@/lib/preset-utils";
+import { normalizePresetForEditing, presetParameterEntries, resolvePresetFields } from "@/lib/preset-utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { presetHref } from "@/lib/utils";
 import { resolveToolRefs } from "@/lib/ai-tool-catalog";
@@ -261,6 +261,50 @@ export function PresetEditor({ editId }: { editId: string | null }) {
   const audienceLabel = team && !editId ? t("tf.create.destination") : communityId ? (communityName ?? t("compose.aCommunity")) : visibility === "private" ? t("publish.private") : t("publish.public");
   const audienceIcon = communityId || (team && !editId) ? Users : visibility === "private" ? Lock : Globe;
 
+  // Adımlı düzen (docs/history/505-*): her adımın durumu ve kapalıyken görünen tek satırlık özeti formun o anki değerlerinden.
+  const paramCount = Object.keys(effectiveSelection).length;
+  const toolLabel = resolveToolRefs(tools)[0]?.label;
+  const detailParts = [toolLabel, categoryPath, tagPicker.accepted.length > 0 ? t("cs.tagCount", { count: tagPicker.accepted.length }) : ""].filter(Boolean);
+  const titleOk = title.trim().length >= 3;
+  const steps: ComposeStepMeta[] = [
+    {
+      id: "basics",
+      title: t("formSection.basics"),
+      summary: title.trim() || undefined,
+      state: titleOk ? "done" : "missing",
+      required: true,
+      intro: t("cs.preset.introBasics"),
+    },
+    {
+      id: "parameters",
+      title: t("compose.sectionParameters"),
+      summary: paramCount > 0 ? t("cs.preset.paramCount", { count: paramCount }) : undefined,
+      state: paramCount > 0 ? "done" : "missing",
+      required: true,
+      intro: t("cs.preset.introParams"),
+    },
+    {
+      id: "details",
+      title: t("cs.preset.details"),
+      summary: detailParts.length > 0 ? detailParts.join(" · ") : t("cs.detailsSummary"),
+      state: detailParts.length > 0 || description.trim() ? "done" : "optional",
+      intro: t("cs.preset.introDetails"),
+    },
+    {
+      id: "publish",
+      title: t("publish.whoSees"),
+      summary: audienceLabel,
+      state: "done",
+      intro: t("cs.prompt.introPublish"),
+    },
+  ];
+  const checklist: ComposeChecklistItem[] = [
+    { key: "title", label: t("cs.check.titleType"), state: titleOk ? "ok" : "missing" },
+    { key: "params", label: t("cs.check.params"), state: paramCount > 0 ? "ok" : "missing" },
+    { key: "description", label: t("cs.preset.check.description"), state: description.trim() ? "ok" : "todo" },
+  ];
+  const parameterRows = presetParameterEntries({ fields, selection: effectiveSelection }, language);
+
   return (
     <ComposeShell
       title={editId ? t("preset.editTitle") : t("compose.newPreset")}
@@ -271,15 +315,47 @@ export function PresetEditor({ editId }: { editId: string | null }) {
       publishDisabled={isSaving}
       publishDimmed={problems.length > 0}
       onSaveDraft={communityId ? undefined : () => void save(true)}
+      steps={steps}
       problems={problems}
+      checklist={checklist}
+      audience={{ label: audienceLabel, icon: audienceIcon }}
       phoneActionBar
-      preview={{ card: <PresetCard preset={previewPreset} /> }}
-      aside={
-        <div className="space-y-5">
-          <PresetTryPanel preset={previewPreset} fields={resolvedFields} selection={effectiveSelection} />
-          <ComposeAudienceRow label={audienceLabel} icon={audienceIcon} />
-        </div>
-      }
+      preview={{
+        card: <PresetCard preset={previewPreset} />,
+        detail: (
+          <ComposeDetailPreview
+            typeLabel={[t("preset.singular"), toolLabel].filter(Boolean).join(" · ")}
+            title={title.trim() || t("preset.untitled")}
+            author={{ name: ownProfile?.displayName ?? t("prompt.previewAuthorName"), avatarUrl: ownProfile?.avatarUrl ?? null }}
+            images={cover.map((item) => item.url)}
+            description={description.trim() || undefined}
+            tags={tagPicker.accepted.map((entry) => entry.tag.label)}
+            extra={
+              parameterRows.length > 0 ? (
+                <div className="rounded-md bg-surface-soft p-3">
+                  <p className="mb-1 text-caption font-semibold text-text-muted">{t("cs.preset.paramCount", { count: parameterRows.length })}</p>
+                  <ul className="divide-y divide-border-soft text-small">
+                    {parameterRows.map((row) => (
+                      <li key={row.fieldId} className="flex justify-between gap-3 py-1">
+                        <span className="text-text-secondary">{row.fieldLabel}</span>
+                        <span className="min-w-0 truncate font-semibold text-text">{row.valueLabel}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : undefined
+            }
+          />
+        ),
+        extra: [
+          {
+            key: "try",
+            label: t("cs.preset.tryTab"),
+            interactive: true,
+            node: <PresetTryPanel preset={previewPreset} fields={resolvedFields} selection={effectiveSelection} />,
+          },
+        ],
+      }}
     >
       <form
         onSubmit={(event) => {
@@ -293,7 +369,7 @@ export function PresetEditor({ editId }: { editId: string | null }) {
           <ComposeAudienceLine profile={ownProfile} label={communityName ?? t("compose.aCommunity")} onClick={() => revealComposeField("compose-publish")} />
         )}
 
-        <section className="space-y-5" data-preset-head="">
+        <ComposeStep id="basics">
           <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-4">
             <div className="space-y-1.5">
               <span className="block text-caption font-semibold text-text-muted">{t("cs.preset.coverLabel")}</span>
@@ -320,15 +396,15 @@ export function PresetEditor({ editId }: { editId: string | null }) {
           <FormField label={t("cs.preset.typeLabel")} required>
             <ContentTypePicker value={contentType} onChange={(type) => changeTaxonomy({ contentType: type, category: null, subcategory: null })} />
           </FormField>
-        </section>
+        </ComposeStep>
 
-        <section id="preset-parameters" className="overflow-hidden rounded-xl border border-border-strong bg-surface shadow-card" data-preset-parameters="">
-          <div className="flex flex-wrap items-center gap-3 px-4 pb-3 pt-4 sm:px-5">
-            <h2 className="font-display text-h2 font-bold text-text">{t("compose.sectionParameters")}</h2>
+        <ComposeStep id="parameters">
+          <div id="preset-parameters" data-preset-parameters="" className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-xs bg-primary-soft px-3 py-0.5 text-caption font-semibold text-primary-text">{t("cs.preset.paramCount", { count: Object.keys(effectiveSelection).length })}</span>
-            <p className="w-full text-caption text-text-muted lg:ml-auto lg:w-auto">{t("cs.preset.paramHint")}</p>
+            <p className="w-full text-caption text-text-muted">{t("cs.preset.paramHint")}</p>
           </div>
-          <div className="border-t border-border-soft px-4 py-4 sm:px-5">
+          <div>
             <PresetParametersBuilder
               contentType={contentType}
               category={category}
@@ -343,12 +419,10 @@ export function PresetEditor({ editId }: { editId: string | null }) {
               embedded
             />
           </div>
-        </section>
+          </div>
+        </ComposeStep>
 
-        <section className="space-y-3" data-preset-details="">
-          <p className="text-body font-semibold text-text">
-            {t("cs.preset.details")} <span className="font-normal text-text-muted">· {t("cs.optional")}</span>
-          </p>
+        <ComposeStep id="details">
           <FormField label={t("preset.descriptionLabel")} htmlFor="preset-desc" optional>
             <textarea
               id="preset-desc"
@@ -375,9 +449,9 @@ export function PresetEditor({ editId }: { editId: string | null }) {
             <TagPicker picker={tagPicker} />
           </FormDisclosure>
           <SuggestedTagsRow picker={tagPicker} />
-        </section>
+        </ComposeStep>
 
-        <ComposeSection title={t("publish.whoSees")} id="compose-publish">
+        <ComposeStep id="publish" anchorId="compose-publish">
           <PublishPanel
             ref={panelRef}
             onConfirm={() => void save(false)}
@@ -411,7 +485,7 @@ export function PresetEditor({ editId }: { editId: string | null }) {
               </p>
             )}
           </PublishPanel>
-        </ComposeSection>
+        </ComposeStep>
       </form>
       {leave.dialog}
     </ComposeShell>

@@ -58,7 +58,7 @@ export function useChatShareable(userId: string, type: ChatLibraryType) {
 }
 
 /**
- * Composer'ın "+" düğmesinin yazma çubuğunun ÜSTÜNDE açtığı ızgara (docs/history/505-*, "yüzen çubuk"; alt sayfa kalktı): fotoğraf · GIF · prompt içe aktar,
+ * Composer'ın "+" düğmesinin yazma çubuğunun ÜSTÜNDE açtığı ızgara (docs/history/506-*, "yüzen çubuk"; alt sayfa kalktı): fotoğraf · GIF · prompt içe aktar,
  * altında kütüphaneden paylaş (tür seçilince seçici açılır). Pencere DEĞİL satır içi bir paneldir — sohbet listesi kısalır, çubuk yerinde kalır.
  * `onGif` / `onImport` / `onPickType` yoksa ilgili kutu çizilmez (ilk mesaj ekranı yalnız fotoğraf + GIF sunar). Esc ve panel dışına dokunmak kapatır.
  */

@@ -44,10 +44,23 @@ export interface ComposeChecklistItem {
   state: "ok" | "missing" | "todo";
 }
 
-/** Önizleme: kart görünümü (zorunlu) + isteğe bağlı detay görünümü. */
+/** Önizlemenin ek bir görünümü (Ayar paketi "Dene", Workflow "Akış", Skill "Paket"). `interactive` = içinde dokunulan öğe var (kart/detay gibi pasif değil). */
+export interface ComposePreviewView {
+  key: string;
+  label: string;
+  node: ReactNode;
+  interactive?: boolean;
+}
+
+/**
+ * Önizleme: kart görünümü (zorunlu) + isteğe bağlı Detay + ek görünümler (docs/history/503-*).
+ * `leading` görünümler Kart'tan ÖNCE gelir ve ilk açılan olur (Workflow "Akış"); `extra` Detay'dan sonra gelir.
+ */
 export interface ComposePreview {
   card: ReactNode;
   detail?: ReactNode;
+  leading?: ComposePreviewView[];
+  extra?: ComposePreviewView[];
 }
 
 export const OPEN_STEP_EVENT = "promptly:compose-open-step";
@@ -351,29 +364,31 @@ export function ComposeAudienceRow({ label, icon: Icon = Globe }: { label: strin
   );
 }
 
-/** Kart | Detay görünümü (detay verilmediyse yalnız kart). */
+/** Önizleme görünümleri sırayla: [leading…, Kart, Detay?, extra…]. */
+export function previewViews(preview: ComposePreview, t: ReturnType<typeof useTranslation>["t"]): ComposePreviewView[] {
+  return [
+    ...(preview.leading ?? []),
+    { key: "card", label: t("cs.viewCard"), node: preview.card },
+    ...(preview.detail ? [{ key: "detail", label: t("cs.viewDetail"), node: preview.detail }] : []),
+    ...(preview.extra ?? []),
+  ];
+}
+
+/** Görünüm sekmeleri (Kart | Detay | …); yalnız kart varsa sekme çizilmez. */
 export function ComposePreviewBody({ preview, hint }: { preview: ComposePreview; hint?: string }) {
   const { t } = useTranslation();
-  const [view, setView] = useState<"card" | "detail">("card");
-  const shown = preview.detail ? view : "card";
+  const views = previewViews(preview, t);
+  const [view, setView] = useState<string>(views[0].key);
+  const current = views.find((item) => item.key === view) ?? views[0];
   return (
     <div className="space-y-3">
-      {preview.detail && (
-        <Tabs
-          variant="segmented"
-          ariaLabel={t("cs.previewViewAria")}
-          active={shown}
-          onChange={setView}
-          items={[
-            { key: "card", label: t("cs.viewCard") },
-            { key: "detail", label: t("cs.viewDetail") },
-          ]}
-        />
+      {views.length > 1 && (
+        <Tabs variant="segmented" ariaLabel={t("cs.previewViewAria")} active={current.key} onChange={setView} items={views.map((item) => ({ key: item.key, label: item.label }))} />
       )}
-      <div className="pointer-events-none select-none" data-compose-preview-view={shown}>
-        {shown === "card" ? preview.card : preview.detail}
+      <div className={cn(!current.interactive && "pointer-events-none select-none")} data-compose-preview-view={current.key}>
+        {current.node}
       </div>
-      {hint && shown === "card" && <p className="text-caption text-text-muted">{hint}</p>}
+      {hint && current.key === "card" && <p className="text-caption text-text-muted">{hint}</p>}
     </div>
   );
 }

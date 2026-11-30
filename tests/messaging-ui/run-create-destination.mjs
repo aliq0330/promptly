@@ -88,11 +88,12 @@ await scenario("2. Eksikler: Paylaş soluk ama basılabilir — basınca başlı
   assert.equal(await page.locator("[data-publish-problem]").count(), 0, "no errors before the first attempt");
   assert.equal(await dimmed(page), true);
   await page.locator("[data-compose-publish]").click();
-  await page.locator("[data-publish-problem=title]").waitFor();
-  await page.locator("[data-publish-problem=description]").waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === "request-title");
   assert.equal(await page.locator("[data-field-error]").count(), 2, "inline errors under both fields");
   assert.equal(calls(db, "prompt_requests", "POST").length, 0, "nothing is sent while fields are missing");
-  await page.waitForFunction(() => document.activeElement?.id === "request-title");
+  await openStep(page, "publish");
+  await page.locator("[data-publish-problem=title]").waitFor();
+  await page.locator("[data-publish-problem=description]").waitFor();
   await page.locator("[data-publish-problem=description]").click();
   await page.waitForFunction(() => document.activeElement?.id === "request-description");
   await fillRequest(page);
@@ -282,18 +283,19 @@ await scenario("12. Hiç topluluğu olmayan kullanıcı: seçicide boş durum + 
 await scenario("13. Mobil (390px): tek sütun form — önce 'Ne arıyorsun?', alanlar tam genişlikte, seçenekler ≥44px; Taslak/Paylaş alttaki sabit çubukta (klavyede gizlenir), yatay taşma yok", async ({ page }) => {
   await openForm(page);
   assert.equal(await page.locator("[data-compose-toolbar]").count(), 0, "no tool row any more: every field is in the form");
-  const type = await page.locator("[data-compose-type] [data-taxonomy-type]").first().boundingBox();
+  const type = await page.locator("[data-compose-body] [data-taxonomy-type]").first().boundingBox();
   const titleBox = await page.locator("#request-title").boundingBox();
   assert.ok(type && titleBox && titleBox.y < type.y, "the request starts with what you are looking for (docs/history/446-*)");
-  await page.getByText("Ne arıyorsun?", { exact: true }).waitFor();
-  assert.ok(titleBox.height >= 44 && titleBox.width >= 390 - 2 * 16 - 2, `title field is a full-width touch target (${JSON.stringify(titleBox)})`);
-  assert.equal(await page.locator("[data-compose-type] [data-taxonomy-type]").evaluateAll((els) => els.every((el) => el.getBoundingClientRect().height >= 44)), true, "type radios >= 44px");
+  await page.locator("label[for=request-title]").getByText("Ne arıyorsun?", { exact: true }).waitFor();
+  // Adım kartının içinde (sayfa kenarı 12 + kart dolgusu ~17): alan kartın tam genişliğini kullanır.
+  assert.ok(titleBox.height >= 44 && titleBox.width >= 390 - 2 * 12 - 2 * 17 - 2, `title field is a full-width touch target (${JSON.stringify(titleBox)})`);
+  assert.equal(await page.locator("[data-compose-body] [data-taxonomy-type]").evaluateAll((els) => els.every((el) => el.getBoundingClientRect().height >= 44)), true, "type radios >= 44px");
   const bar = page.locator("[data-compose-actions]");
   assert.equal(await bar.evaluate((el) => getComputedStyle(el).position), "fixed", "the actions sit in a bottom bar on a phone");
   assert.equal(await bar.getAttribute("data-keyboard-hide"), "", "the bar hides while the keyboard is open");
   const barBox = await bar.boundingBox();
   assert.ok(barBox.y + barBox.height >= 844 - 1, "bar is at the bottom of the screen");
-  assert.equal(await page.locator("[data-compose-preview]").count(), 0, "the request form has no preview button (mockup)");
+  assert.equal(await page.locator("[data-compose-preview]").count(), 1, "Önizle düğmesi alt çubukta (Creator Studio, docs/history/505-*)");
   await page.locator("[data-compose-bar-hint]").waitFor();
   await fillRequest(page);
   await page.locator("[data-compose-bar-hint]").waitFor({ state: "detached" });
@@ -313,7 +315,7 @@ await scenario("14. İngilizce: form, Kim görsün? ve ✕ penceresi çevrilmiş
   await openForm(page);
   await page.getByRole("heading", { level: 1, name: "New request" }).waitFor();
   await page.getByText("Required", { exact: true }).first().waitFor();
-  await page.getByText("What are you looking for?", { exact: true }).waitFor();
+  await page.locator("label[for=request-title]").getByText("What are you looking for?", { exact: true }).waitFor();
   await page.getByText("Preferences", { exact: false }).first().waitFor();
   await openSheet(page);
   await page.getByRole("heading", { name: "Who can see it?" }).waitFor();
@@ -323,7 +325,9 @@ await scenario("14. İngilizce: form, Kim görsün? ve ✕ penceresi çevrilmiş
   assert.match(await summary(page).innerText(), /Everyone can see it/);
   await page.getByText("Also quote in communities").waitFor();
   await page.locator("[data-compose-publish]").click();
+  await openStep(page, "publish");
   await page.locator("[data-publish-problem=title]").getByText(/title/i).waitFor();
+  await openStep(page, "ask");
   await page.locator("#request-title").fill("Draft");
   await page.locator("[data-compose-close]").click();
   await page.getByText("Save as a draft?").waitFor();
@@ -336,7 +340,7 @@ await scenario("15. Prompt formu (adımlı, docs/history/446-*): Temel bilgiler 
   assert.deepEqual(await page.locator("[data-compose-step]").evaluateAll((els) => els.map((el) => el.getAttribute("data-compose-step"))), ["basics", "prompt", "output", "details", "publish"]);
   assert.equal(await page.locator("[data-compose-step=basics]").getAttribute("data-step-active"), "", "the first step is open");
   await page.locator("[data-compose-progress]:visible").first().waitFor();
-  const types = await page.locator("[data-compose-type] [data-taxonomy-type]").evaluateAll((els) => els.map((el) => el.getAttribute("data-taxonomy-type")));
+  const types = await page.locator("[data-compose-body] [data-taxonomy-type]").evaluateAll((els) => els.map((el) => el.getAttribute("data-taxonomy-type")));
   assert.deepEqual(types, ["image", "text", "audio", "video"], "the four types are radios on the page");
   await page.locator("#prompt-title").waitFor();
   await page.locator("#prompt-description").waitFor();
@@ -354,9 +358,9 @@ await scenario("15. Prompt formu (adımlı, docs/history/446-*): Temel bilgiler 
   await images.first().waitFor();
   // Metin türünde "Çıktı" adımı kalkar; geri dönülünce gelir.
   await openStep(page, "basics");
-  await page.locator("[data-compose-type] [data-taxonomy-type=text]").click();
+  await page.locator("[data-compose-body] [data-taxonomy-type=text]").click();
   await page.locator("[data-compose-step=output]").waitFor({ state: "detached" });
-  await page.locator("[data-compose-type] [data-taxonomy-type=image]").click();
+  await page.locator("[data-compose-body] [data-taxonomy-type=image]").click();
   await page.locator("[data-compose-step=output]").waitFor();
   assert.equal(await overflowFree(page), true);
   // İsteğe bağlı ayrıntılar: satır → altında kendi seçicisi (alt sayfa yok).
@@ -380,8 +384,8 @@ await scenario("15. Prompt formu (adımlı, docs/history/446-*): Temel bilgiler 
 
 await scenario("16. Büyük ekran (tablet yatay 1180x820): Workflow ve Ayar paketi da aynı etiketli form; Workflow'da adımlar ve Kategori/Araç/Etiket/Space satırları, Ayar paketi'da parametreler formda", async ({ page }) => {
   await openForm(page, "/workflows/create");
-  await page.locator("[data-compose-type]").waitFor();
   await page.locator("#wf-title").fill("Siberpunk hattı");
+  await openStep(page, "steps");
   await page.getByRole("heading", { name: "Adımlar" }).first().waitFor();
   // Workflow formunda ayrıca "Space'te göster" satırı vardır (docs/history/261-*).
   assert.deepEqual(await page.locator("[data-form-row]").evaluateAll((els) => els.map((el) => el.getAttribute("data-form-row"))), ["tool", "category", "tags", "space"]);
@@ -389,8 +393,8 @@ await scenario("16. Büyük ekran (tablet yatay 1180x820): Workflow ve Ayar pake
   await openSheet(page);
   await option(page, "public").waitFor();
   await openForm(page, "/presets/create");
-  await page.locator("[data-compose-type]").waitFor();
   await page.locator("#preset-title").fill("Sinematik portre");
+  await openStep(page, "parameters");
   await page.getByRole("heading", { name: "Parametreler" }).first().waitFor();
   assert.deepEqual(await page.locator("[data-form-row]").evaluateAll((els) => els.map((el) => el.getAttribute("data-form-row"))), ["tool", "category", "tags"]);
   assert.equal(await overflowFree(page), true);
