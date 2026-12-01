@@ -127,3 +127,55 @@ export async function deleteDraft(kind: DraftKind, id: string, userId?: string):
   if (kind === "preset") return deletePreset(id);
   return deleteWorkflow(id);
 }
+
+/**
+ * "Tümünü yayınla" taslak penceresinde yalnız durum çevirmesiyle yayınlanabilen türler içindir. Dosyalı bir Skill'i yalnız `skill-package`
+ * Edge Function'ı yayınlar (`skills_publish_guard`, docs/history/413-*), o yüzden Skill burada sunulmaz.
+ */
+export const BULK_PUBLISH_KINDS: readonly DraftKind[] = ["prompt", "request", "workflow", "preset"];
+
+export interface PublishDraftsResult {
+  published: string[];
+  failed: string[];
+}
+
+/** Bir taslağı yayına alır: oluşturma formunun son adımıyla AYNI güncelleme (yayın tetikleyicileri etiketleri sayar, `created_at`i yeniler). `false` = hiçbir satır değişmedi. */
+async function publishOne(kind: DraftKind, id: string): Promise<boolean> {
+  const query =
+    kind === "prompt"
+      ? supabase.from("prompts").update({ status: "published" }).eq("id", id).eq("status", "draft")
+      : kind === "request"
+        ? supabase.from("prompt_requests").update({ is_draft: false }).eq("id", id).eq("is_draft", true)
+        : kind === "workflow"
+          ? supabase.from("workflows").update({ status: "published" }).eq("id", id).eq("status", "draft")
+          : kind === "preset"
+            ? supabase.from("presets").update({ status: "published" }).eq("id", id).eq("status", "draft")
+            : null;
+  if (!query) return false;
+  const { data, error } = await query.select("id");
+  if (error) throw error;
+  // RLS bir satırı sessizce eler: hiçbir şey güncellenmediyse yayınlanmış sayılmaz.
+  return (data ?? []).length > 0;
+}
+
+/**
+ * Verilen taslakları yayına alır (en çok 4'ü birlikte). Biri başarısız olursa diğerleri durmaz; sonuç hangilerinin yayınlandığını ve
+ * hangilerinin yayınlanamadığını söyler. Hazır olup olmadığı ÇAĞIRANIN işidir (`draftMissing`).
+ */
+export async function publishDrafts(kind: DraftKind, ids: string[]): Promise<PublishDraftsResult> {
+  const result: PublishDraftsResult = { published: [], failed: [] };
+  let next = 0;
+  async function worker() {
+    while (next < ids.length) {
+      const id = ids[next++];
+      try {
+        (await publishOne(kind, id) ? result.published : result.failed).push(id);
+      } catch (err) {
+        console.error("publishDrafts", kind, id, err);
+        result.failed.push(id);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, ids.length) }, worker));
+  return result;
+}

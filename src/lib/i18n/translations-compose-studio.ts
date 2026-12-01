@@ -174,4 +174,21 @@ export const composeStudioTranslations = {
   "cs.drafts.menu": { tr: "Taslak menüsü", en: "Draft menu" },
   "cs.drafts.deleteAsk": { tr: "Bu taslak silinsin mi?", en: "Delete this draft?" },
   "cs.drafts.mine": { tr: "Taslaklarım", en: "My drafts" },
+  // Taslaklar — "Tümünü yayınla"
+  "cs.drafts.publishAll": { tr: "Tümünü yayınla", en: "Publish all" },
+  "cs.drafts.publishChecking": { tr: "Taslaklar kontrol ediliyor…", en: "Checking drafts…" },
+  "cs.drafts.publishing": { tr: "Yayınlanıyor…", en: "Publishing…" },
+  "cs.drafts.publishAsk": { tr: "{{count}} hazır taslak yayınlanacak.", en: "{{count}} ready draft(s) will be published." },
+  "cs.drafts.publishSkip": {
+    tr: "{{count}} taslak atlanacak (eksiği var ya da şu an açık).",
+    en: "{{count}} draft(s) will be skipped (incomplete, or currently open).",
+  },
+  "cs.drafts.publishNone": {
+    tr: "Yayınlanabilecek hazır taslak yok. Eksikleri tamamlayınca tekrar dene.",
+    en: "No drafts are ready to publish. Fill in what's missing and try again.",
+  },
+  "cs.drafts.publishConfirm": { tr: "{{count}} taslağı yayınla", en: "Publish {{count}}" },
+  "cs.drafts.publishDone": { tr: "{{count}} taslak yayınlandı.", en: "{{count}} draft(s) published." },
+  "cs.drafts.publishFailedSome": { tr: "{{count}} taslak yayınlanamadı.", en: "{{count}} couldn't be published." },
+  "cs.drafts.publishError": { tr: "Taslaklar yayınlanamadı. Tekrar dene.", en: "Couldn't publish the drafts. Try again." },
 } as const;

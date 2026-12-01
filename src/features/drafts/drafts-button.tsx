@@ -10,6 +10,7 @@ import type { IconComponent } from "@/components/icons/icon";
 import { FileText } from "@/components/icons/file-text";
 import { GraduationCap } from "@/components/icons/graduation-cap";
 import { Play } from "@/components/icons/play";
+import { Send } from "@/components/icons/send";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { Sparkles } from "@/components/icons/sparkles";
 import { SquareTerminal } from "@/components/icons/square-terminal";
@@ -19,6 +20,7 @@ import { X } from "@/components/icons/x";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DialogShell } from "@/components/ui/dialog-shell";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { PopoverMenu } from "@/components/ui/popover-menu";
 import { StorageImg } from "@/components/ui/storage-media";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -29,9 +31,18 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 import { contentTypeLabelKey, taxonomyLabel } from "@/lib/content-taxonomy";
 import type { DraftMissing } from "@/lib/draft-status";
-import type { DraftDetail, DraftKind } from "@/lib/supabase/drafts";
+import type { DraftDetail, DraftKind, PublishDraftsResult } from "@/lib/supabase/drafts";
 
 const DRAFTS_SHOWN_STEP = 50;
+
+/** "Tümünü yayınla" akışının adımları: kontrol → onay → yayınlama → sonuç. */
+type BulkState =
+  | { phase: "idle" }
+  | { phase: "checking" }
+  | { phase: "confirm"; ready: string[]; skipped: number }
+  | { phase: "publishing" }
+  | { phase: "done"; published: number; failed: number; skipped: number }
+  | { phase: "error" };
 
 export interface DraftItem {
   id: string;
@@ -60,17 +71,23 @@ const MISSING_KEY: Record<DraftMissing, TranslationKey> = {
  * Kartlar "Taslaklar · A" düzenindedir (docs/history/446-*): küçük resim (ilk görsel ya da kapak; yoksa metnin ilk satırları), tür, değişken /
  * adım sayısı, son düzenleme, tek satırlık durum ("Paylaşmaya hazır" ya da eksikler), "Devam et" ve ⋯ menüsündeki Sil (onay kartın içinde
  * satır olarak çıkar). Ayrıntılar yalnız GÖRÜNEN kartlar için sorulur (`loadDetails`).
+ *
+ * "Tümünü yayınla" (`onPublish` verilirse): yalnız "Paylaşmaya hazır" taslakları yayına alır — eksiği olan ve şu an formda açık olan taslak
+ * atlanır (açık taslağın formdaki kaydedilmemiş hâli ezilmesin). Her zaman önce sayıyı gösteren bir onay çıkar.
  */
 export function DraftsButton({
   load,
   onDelete,
   loadDetails,
+  onPublish,
   kind,
   compact = false,
 }: {
   load: (userId: string) => Promise<DraftItem[]>;
   onDelete: (id: string) => Promise<void>;
   loadDetails?: (ids: string[]) => Promise<Record<string, DraftDetail>>;
+  /** Verilirse pencerede "Tümünü yayınla" çıkar; hazır taslakları yayına alır. */
+  onPublish?: (ids: string[]) => Promise<PublishDraftsResult>;
   kind?: DraftKind;
   /** Yazma ekranının üst çubuğu (docs/history/216-*): yalnız simge + sayı (`lg`+ "Taslaklarım" yazısıyla). */
   compact?: boolean;
@@ -88,6 +105,7 @@ export function DraftsButton({
   const [busyId, setBusyId] = useState<string | null>(null);
   const { exit, isLeaving } = useExitMotion();
   const [error, setError] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<BulkState>({ phase: "idle" });
   // A bulk import can leave thousands of drafts: all are loaded (a light row each) but drawn 50 at a time.
   const [shown, setShown] = useState(DRAFTS_SHOWN_STEP);
 
@@ -122,6 +140,7 @@ export function DraftsButton({
   function openSheet() {
     askedRef.current.clear();
     setDetails({});
+    setBulk({ phase: "idle" });
     setOpen(true);
     void refresh();
   }
@@ -137,6 +156,42 @@ export function DraftsButton({
       setError(t("draft.deleteFailed"));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  /** 1. adım: bütün taslakların ayrıntısını (eksikleri) öğren, hazır olanları say ve onay iste. */
+  async function startPublishAll() {
+    if (!items || !loadDetails || !onPublish) return;
+    setBulk({ phase: "checking" });
+    try {
+      const need = items.map((item) => item.id).filter((id) => !(id in details));
+      let known = details;
+      if (need.length > 0) {
+        const found = await loadDetails(need);
+        // Ayrıntı sorgusu hata yutar ve boş döner: hiçbiri okunamadıysa "hazır taslak yok" demek yanlış olur.
+        if (Object.keys(found).length === 0) throw new Error("details_unavailable");
+        need.forEach((id) => askedRef.current.add(id));
+        known = { ...details, ...Object.fromEntries(need.map((id) => [id, found[id] ?? null])) };
+        setDetails(known);
+      }
+      const ready = items.filter((item) => item.id !== currentId && (known[item.id]?.missing.length ?? 1) === 0).map((item) => item.id);
+      setBulk({ phase: "confirm", ready, skipped: items.length - ready.length });
+    } catch {
+      setBulk({ phase: "error" });
+    }
+  }
+
+  /** 2. adım: onaylanan hazır taslakları yayına al, listeyi tazele, sonucu söyle. */
+  async function confirmPublishAll(ready: string[], skipped: number) {
+    if (!onPublish) return;
+    setBulk({ phase: "publishing" });
+    try {
+      const result = await onPublish(ready);
+      await refresh();
+      setBulk({ phase: "done", published: result.published.length, failed: result.failed.length, skipped });
+    } catch {
+      await refresh();
+      setBulk({ phase: "error" });
     }
   }
 
@@ -186,6 +241,52 @@ export function DraftsButton({
                 <X size={20} />
               </button>
             </div>
+
+            {onPublish && items !== null && (items.length > 0 || bulk.phase === "done") && (
+              <div className="shrink-0 space-y-2 px-3 pb-3" data-drafts-publish-all="">
+                {bulk.phase === "confirm" ? (
+                  <div className="space-y-3 rounded-lg bg-surface-soft p-3">
+                    <p className="text-small text-text">
+                      {bulk.ready.length > 0 ? t("cs.drafts.publishAsk", { count: bulk.ready.length }) : t("cs.drafts.publishNone")}
+                      {bulk.ready.length > 0 && bulk.skipped > 0 && <span className="block text-text-muted">{t("cs.drafts.publishSkip", { count: bulk.skipped })}</span>}
+                    </p>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setBulk({ phase: "idle" })}>
+                        {bulk.ready.length > 0 ? t("common.cancel") : t("common.close")}
+                      </Button>
+                      {bulk.ready.length > 0 && (
+                        <Button type="button" size="sm" onClick={() => void confirmPublishAll(bulk.ready, bulk.skipped)} data-drafts-publish-confirm="">
+                          <Send size={16} aria-hidden />
+                          {t("cs.drafts.publishConfirm", { count: bulk.ready.length })}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  items.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => void startPublishAll()}
+                      disabled={bulk.phase === "checking" || bulk.phase === "publishing"}
+                      data-drafts-publish-all-button=""
+                    >
+                      <Send size={16} aria-hidden />
+                      {bulk.phase === "checking" ? t("cs.drafts.publishChecking") : bulk.phase === "publishing" ? t("cs.drafts.publishing") : t("cs.drafts.publishAll")}
+                    </Button>
+                  )
+                )}
+                {bulk.phase === "done" && (
+                  <InlineAlert tone={bulk.failed > 0 ? "warning" : "success"}>
+                    {t("cs.drafts.publishDone", { count: bulk.published })}
+                    {bulk.failed > 0 && ` ${t("cs.drafts.publishFailedSome", { count: bulk.failed })}`}
+                  </InlineAlert>
+                )}
+                {bulk.phase === "error" && <InlineAlert>{t("cs.drafts.publishError")}</InlineAlert>}
+              </div>
+            )}
 
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-4">
               {items === null ? (
