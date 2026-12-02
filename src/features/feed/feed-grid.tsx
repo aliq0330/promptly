@@ -55,7 +55,6 @@ export function FeedGrid({
   layout = "grid",
   itemNote,
   flip = false,
-  spacious = false,
   interest,
   creatorStrips,
   featured,
@@ -69,8 +68,6 @@ export function FeedGrid({
   interest?: InterestFeedback;
   /** "Takip edilecek kişiler" (docs/history/285-*): a strip of people to follow after the 12th post and every 30th. Ana Sayfa, signed in only. */
   creatorStrips?: CreatorStrips;
-  /** Extra air under every post, no divider line (Sana özel, docs/history/508-*): the cards must not run into each other. Featured cards and strips keep their own spacing. */
-  spacious?: boolean;
   /** When the list is re-ordered (same posts, new ranking) the cards glide to their new places (FLIP). */
   flip?: boolean;
   /** "home" = Ana Sayfa's column next to its right rail (two columns at most); "grid" = the full-width lists (up to three). */
@@ -110,7 +107,7 @@ export function FeedGrid({
             const index = blockIndex * FEED_PAGE_SIZE + offset;
             if (featured?.keys.has(feedItemKey(item))) {
               return (
-                <div key={feedItemKey(item)} data-flip-key={feedItemKey(item)} className="pb-4 [column-span:all] sm:pb-6">
+                <div key={feedItemKey(item)} data-flip-key={feedItemKey(item)} className="pb-8 [column-span:all] sm:pb-10">
                   {featured.render(item)}
                 </div>
               );
@@ -119,7 +116,7 @@ export function FeedGrid({
               <Fragment key={feedItemKey(item)}>
                 <div data-flip-key={feedItemKey(item)} className={CONTENT_GRID_ITEM_CLASS}>
                   <Reveal index={index}>
-                    <div className={spacious ? "pb-5 sm:pb-6" : undefined}>
+                    <div>
                       {itemNote?.(item)}
                       {interest ? (
                         <InterestCardFrame interest={interest} item={item} index={index}>
