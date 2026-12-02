@@ -210,7 +210,7 @@ function Timeline({ events, lastVisit }: { events: ActivityEvent[]; lastVisit: s
   const rows = planTimeline(events, (at) => dayLabel(at, language, t), anyNew ? visitAt : null);
   return (
     <div>
-      {rows.map(({ event, day, showDay, showMarker }, index) => {
+      {rows.map(({ event, day, showDay, showMarker }) => {
         return (
           <Fragment key={event.key}>
             {showMarker && (
@@ -226,7 +226,7 @@ function Timeline({ events, lastVisit }: { events: ActivityEvent[]; lastVisit: s
                 <span aria-hidden className="h-px flex-1 bg-border-soft" />
               </div>
             )}
-            <ActivityEventRow event={event} last={index === events.length - 1} />
+            <ActivityEventRow event={event} />
           </Fragment>
         );
       })}
