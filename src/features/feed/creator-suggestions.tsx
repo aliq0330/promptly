@@ -168,7 +168,7 @@ export function CreatorStripSlot({ strips, ordinal }: { strips: CreatorStrips; o
 
   if (paused || people.length === 0) return null;
   return (
-    <section aria-labelledby={`creator-strip-${ordinal}`} data-creator-strip className="pb-5 sm:pb-6">
+    <section aria-labelledby={`creator-strip-${ordinal}`} data-creator-strip className="pb-8 sm:pb-10">
       <div className="mb-2.5 flex items-center justify-between gap-3">
         <h2 id={`creator-strip-${ordinal}`} className="text-h3 text-text">
           {t("creators.strip.title")}

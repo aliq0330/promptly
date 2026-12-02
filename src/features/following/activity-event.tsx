@@ -86,7 +86,7 @@ function entryThumb(item: FeedEntry): string | null {
 }
 
 /** Zaman çizelgesindeki bir satırın iskeleti: solda kişi + dikey çizgi, sağda cümle ve gövde. */
-function Row({ actor, last, head, children }: { actor: UserProfile | null; last: boolean; head: ReactNode; children?: ReactNode }) {
+function Row({ actor, head, children }: { actor: UserProfile | null; head: ReactNode; children?: ReactNode }) {
   return (
     <article className="flex gap-3" data-activity-row="">
       <div className="flex w-10 shrink-0 flex-col items-center gap-2">
@@ -97,9 +97,8 @@ function Row({ actor, last, head, children }: { actor: UserProfile | null; last:
         ) : (
           <span className="h-10 w-10 rounded-full bg-surface-soft" aria-hidden />
         )}
-        {!last && <span aria-hidden className="w-0.5 flex-1 rounded-full bg-border-soft" />}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pb-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pb-10">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-text-secondary">{head}</div>
         {children}
       </div>
@@ -136,7 +135,7 @@ function CardSlot({ item }: { item: FeedEntry }) {
   );
 }
 
-export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: boolean }) {
+export function ActivityEventRow({ event }: { event: ActivityEvent }) {
   const { t } = useTranslation();
 
   if (event.kind === "post") {
@@ -145,7 +144,6 @@ export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: 
     return (
       <Row
         actor={event.actor}
-        last={last}
         head={
           <>
             <Who actor={event.actor} />
@@ -190,7 +188,7 @@ export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: 
   }
 
   if (event.kind === "group") {
-    return <GroupRow event={event} last={last} />;
+    return <GroupRow event={event} />;
   }
 
   if (event.kind === "version") {
@@ -198,7 +196,6 @@ export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: 
     return (
       <Row
         actor={event.actor}
-        last={last}
         head={
           <>
             <Who actor={event.actor} />
@@ -252,7 +249,6 @@ export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: 
   return (
     <Row
       actor={event.actor}
-      last={last}
       head={
         <>
           <Who actor={event.actor} />
@@ -278,14 +274,13 @@ export function ActivityEventRow({ event, last }: { event: ActivityEvent; last: 
   );
 }
 
-function GroupRow({ event, last }: { event: Extract<ActivityEvent, { kind: "group" }>; last: boolean }) {
+function GroupRow({ event }: { event: Extract<ActivityEvent, { kind: "group" }> }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const allPrompts = event.items.every((item) => item.kind === "prompt");
   return (
     <Row
       actor={event.actor}
-      last={last}
       head={
         <>
           <Who actor={event.actor} />

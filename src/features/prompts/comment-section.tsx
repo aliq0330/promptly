@@ -109,7 +109,7 @@ export function CommentSection({
   const follow = useCommentFollow(target);
   const toast = useToast();
   const [historyFor, setHistoryFor] = useState<PromptComment | null>(null);
-  // Telefon (< sm): sayfada yalnız ilk 3 yorum + altında "Tümünü gör"; tam liste alttan açılan kartta (docs/history/507-*). Masaüstünde liste yerinde açılır.
+  // Telefon (< sm): sayfada yalnız ilk 3 yorum + altında "Tümünü gör"; tam liste alttan açılan kartta (docs/history/509-*). Masaüstünde liste yerinde açılır.
   const isPhone = useMediaQuery("(max-width: 639px)");
   // Bildirimden belirli bir yoruma gelindiyse (`hl=comment:`) kart baştan açıktır ki yorum görünsün.
   const [sheetOpen, setSheetOpen] = useState(Boolean(highlightCommentId));
@@ -300,7 +300,7 @@ export function CommentSection({
           </div>
           {/* Sonraki sayfa yalnız liste açıkken (kısa özet görünümünde bütün sayfaları gereksiz yüklemesin) ve kendiliğinden gelir. */}
           {showAll && !isPhone && <LoadMore failed={moreFailed} hasMore={hasMore} loadingMore={loadingMore} onLoadMore={() => void loadMore()} />}
-          {/* Telefon: 3 yorumun hemen altında tek düğme, tam liste alttan açılan kartta (docs/history/507-*). */}
+          {/* Telefon: 3 yorumun hemen altında tek düğme, tam liste alttan açılan kartta (docs/history/509-*). */}
           {isPhone && canExpand && (
             <Button type="button" variant="outline" className="mt-3 w-full" data-comment-view-all aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
               {t("comments.viewAllCount", { count: countLabel })}

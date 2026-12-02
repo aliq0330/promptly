@@ -149,7 +149,7 @@ await scenario("3. yorumlar: en yeni 3 görünür, 'Tümünü gör' en eskiyi a�
   await section.getByRole("button", { name: "Daha az göster" }).click();
   assert.equal(await section.getByText("Deniz:").count(), 0);
 });
-// 3a — telefon (docs/history/507-*): sayfada yalnız ilk 3 yorum, 3. yorumun HEMEN ALTINDA tek "Tümünü gör (N)" düğmesi (başlıkta bağlantı yok);
+// 3a — telefon (docs/history/509-*): sayfada yalnız ilk 3 yorum, 3. yorumun HEMEN ALTINDA tek "Tümünü gör (N)" düğmesi (başlıkta bağlantı yok);
 // düğme tam listeyi alttan açılan kartta açar (başlık + sıralama + yazma kutusu sabit), ✕ kapatır, sayfa yerinde kalır
 await scenario("3a. telefon: 3 yorumun altında 'Tümünü gör (4)'; tam liste alttan kartta, sayfada en eski yorum yok", "prompt", async ({ page }) => {
   const section = page.locator("#comments");

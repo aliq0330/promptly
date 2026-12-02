@@ -1,4 +1,4 @@
-# 507 — Telefonda yorumlar: 3 yorumun altında "Tümünü gör", tam liste alttan kartta
+# 509 — Telefonda yorumlar: 3 yorumun altında "Tümünü gör", tam liste alttan kartta
 
 "Tümünü gör" yorumları aynı sayfada uzatıyordu; ayrı sayfa yerine **sayfanın üstüne açılan katman** (mockup: Artifact olarak paylaşıldı, `docs/mockups/` altına eklenmedi) seçildi.
 

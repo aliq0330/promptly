@@ -135,7 +135,7 @@ export function ContentCard({
       className={cn(
         variant === "visual"
           ? rows
-            ? "group relative border-b border-border py-4"
+            ? "group relative py-4 sm:py-5"
             : "group relative flex flex-col"
           : [
               "group relative flex flex-col rounded-lg card-flat shadow-card transition-[border-color,box-shadow] duration-300 ease-soft hover:border-border hover:shadow-card-hover",
@@ -212,8 +212,8 @@ export function ContentGrid({
 const ContentGridColumnsContext = createContext<string | null>(null);
 export const ContentGridColumns = ContentGridColumnsContext.Provider;
 
-/** One cell of a `ContentGrid`: never split across columns; the gap between cards (20px on a phone, 24px from `sm`). */
-export const CONTENT_GRID_ITEM_CLASS = "break-inside-avoid pb-3 sm:pb-4";
+/** One cell of a `ContentGrid`: never split across columns; the air between cards, no divider line (32px on a phone, 40px from `sm`, docs/history/508-*). */
+export const CONTENT_GRID_ITEM_CLASS = "break-inside-avoid pb-8 sm:pb-10";
 
 /**
  * The tinted layer behind an Albüm card's band: the picture's average colour, else the quiet brand tint. Put it first inside a `relative rounded-t-xl` band; the band's content goes
