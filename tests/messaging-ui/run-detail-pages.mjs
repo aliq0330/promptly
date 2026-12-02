@@ -149,7 +149,49 @@ await scenario("3. yorumlar: en yeni 3 görünür, 'Tümünü gör' en eskiyi a�
   await section.getByRole("button", { name: "Daha az göster" }).click();
   assert.equal(await section.getByText("Deniz:").count(), 0);
 });
-await scenario("3b. yorum kutusu çerçevelidir: Gönder çerçevenin İÇİNDE (araç satırı), kutu satırı doldurur, taşmaz; yazınca konu tamamen açılır", "prompt", async ({ page }) => {
+// 3a — telefon (docs/history/507-*): sayfada yalnız ilk 3 yorum, 3. yorumun HEMEN ALTINDA tek "Tümünü gör (N)" düğmesi (başlıkta bağlantı yok);
+// düğme tam listeyi alttan açılan kartta açar (başlık + sıralama + yazma kutusu sabit), ✕ kapatır, sayfa yerinde kalır
+await scenario("3a. telefon: 3 yorumun altında 'Tümünü gör (4)'; tam liste alttan kartta, sayfada en eski yorum yok", "prompt", async ({ page }) => {
+  const section = page.locator("#comments");
+  await section.getByText("Elif:").waitFor();
+  assert.equal(await section.getByRole("button", { name: "Daha az göster" }).count(), 0, "başlıkta aç/kapa bağlantısı yok");
+  const viewAll = section.getByRole("button", { name: /Tümünü gör \(4\)/ });
+  await viewAll.waitFor();
+  const last = await box(section.locator("[data-comment-id]").nth(2));
+  const btn = await box(viewAll);
+  assert.ok(btn.top >= last.bottom - 1 && btn.top - last.bottom < 40, `düğme 3. yorumun hemen altında (${btn.top} / ${last.bottom})`);
+  assert.equal(await section.getByText("Deniz:").count(), 0, "sayfada en eski yorum yok");
+  await viewAll.click();
+  const sheet = page.locator("[data-comment-sheet]");
+  await sheet.waitFor();
+  await sheet.getByText("Deniz:").waitFor();
+  assert.equal(await sheet.locator("[data-comment-id]").count() >= 4, true, "kartta tüm yorumlar");
+  await sheet.getByPlaceholder(/Bir yorum yaz/).waitFor();
+  await sheet.getByRole("button", { name: "Kapat" }).click();
+  await sheet.waitFor({ state: "detached" });
+  assert.equal(await section.getByText("Deniz:").count(), 0, "kapatınca sayfa 3 yorumda kalır");
+  assert.equal(await overflowFree(page), true, "yatay taşma yok");
+}, { viewport: { width: 390, height: 844 } });
+// 3a-2 — kartta yazılan yorum hem kartta hem sayfadaki özette görünür (tek yorum durumu); masaüstünde kart yok
+await scenario("3a-2. telefon: kartta yorum yazınca sayfadaki özet de güncellenir", "prompt", async ({ page, db }) => {
+  db.clock = 20_000_000; // taklit saati tohum yorumlardan sonraya al: yeni yorum "en yeni" olur
+  const section = page.locator("#comments");
+  await section.getByRole("button", { name: /Tümünü gör \(4\)/ }).click();
+  const sheet = page.locator("[data-comment-sheet]");
+  await sheet.getByPlaceholder(/Bir yorum yaz/).fill("Kartta yazıldı");
+  await sheet.getByRole("button", { name: "Gönder" }).click();
+  await sheet.getByText("Kartta yazıldı").waitFor();
+  await sheet.getByRole("button", { name: "Kapat" }).click();
+  await section.getByText("Kartta yazıldı").waitFor();
+}, { viewport: { width: 390, height: 844 } });
+await scenario("3a-3. masaüstü: yorum kartı açılmaz, başlıktaki 'Tümünü gör' yerinde açar", "prompt", async ({ page }) => {
+  const section = page.locator("#comments");
+  await section.getByRole("button", { name: /Tümünü gör/ }).click();
+  await section.getByText("Deniz:").waitFor();
+  assert.equal(await page.locator("[data-comment-sheet]").count(), 0);
+});
+await scenario("3b. yorum kutusu çerçevelidir: Gönder çerçevenin İÇİNDE (araç satırı), kutu satırı doldurur, taşmaz; yazılan yorum en yeni olarak özetin başında görünür", "prompt", async ({ page, db }) => {
+  db.clock = 20_000_000; // taklit saati tohum yorumlardan sonraya al: yeni yorum "en yeni" olur
   const section = page.locator("#comments");
   const input = section.getByPlaceholder(/Bir yorum yaz/);
   await input.waitFor();

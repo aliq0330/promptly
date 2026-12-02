@@ -810,6 +810,7 @@ export const translations = {
   "prompt.removedFromSavedToast": { tr: "Kaydedilenlerden kaldırıldı.", en: "Removed from saved." },
   "comments.title": { tr: "Yorumlar", en: "Comments" },
   "comments.viewAllThread": { tr: "Tümünü gör", en: "View all" },
+  "comments.viewAllCount": { tr: "Tümünü gör ({{count}})", en: "View all ({{count}})" },
 
   // ---- Prompt detail page ----
   "prompt.promptTextHeading": { tr: "Prompt Metni", en: "Prompt Text" },

@@ -666,6 +666,7 @@ const dictionary: Record<string, string> = {
   "prompt.removedFromSavedToast": "Removed from saved.",
   "comments.title": "Comments",
   "comments.viewAllThread": "View all",
+  "comments.viewAllCount": "View all ({{count}})",
   "prompt.promptTextHeading": "Prompt Text",
   "prompt.suggestEdit": "Suggest an Edit",
   "prompt.recommendedTool": "Recommended tool: {{tool}}",
