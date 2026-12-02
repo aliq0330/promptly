@@ -1634,7 +1634,8 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
         ref={listRef}
         // Message popovers stay inside this list's visible area (`useAnchoredPopover`, docs/history/212-*).
         data-chat-scroll
-        className={cn("min-h-0 flex-1 overflow-y-auto px-3 py-3", !dock && "lg:px-6")}
+        // `overflow-x-hidden`: yalnız `overflow-y` verilince `overflow-x` de `auto` olur ve 1 px taşan öğe sohbeti yana kaydırır.
+        className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3", !dock && "lg:px-6")}
         onScroll={handleListScroll}
         onClick={(event) => {
           // A tap on truly blank list space (not on any message's own

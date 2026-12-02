@@ -216,6 +216,32 @@ await scenario("12. Grup/topluluk sohbetinde başlık Kişi bilgisi AÇMAZ (grup
   await page.locator("[data-attach-library='prompt']").waitFor();
 }, { setup: (db) => db.addGroup(GROUP, { name: "Tasarım Atölyesi", visibility: "public", myRole: "owner", members: [[U.bob, "member"]], texts: [[U.bob, "selam"]] }) });
 
+await scenario("12b. Grup sohbetinde başkasının paylaştığı içerik kartı + mesajlar: liste yana KAYMAZ (avatar + %75 baloncuk + görünmez düğmeler satırı taşırıyordu)", async ({ page, db }) => {
+  await openThread(page, GROUP);
+  await page.locator("[data-shared-card]").first().waitFor();
+  const list = page.locator("[data-chat-scroll]");
+  const overflow = () => list.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, overflowX: getComputedStyle(el).overflowX }));
+  const first = await overflow();
+  assert.ok(first.scroll <= first.client, `liste yatay taşmıyor: ${first.scroll} > ${first.client}`);
+  assert.equal(first.overflowX, "hidden", "yatay kaydırma kapalı (yedek koruma)");
+  // Satırın kendisi de listeye sığar: baloncuk + düğmeler listenin sağ kenarını geçmez.
+  const box = await list.boundingBox();
+  for (const row of await page.locator("[data-message-wrapper]").all()) {
+    const r = await row.locator("> div").first().boundingBox();
+    if (r) assert.ok(r.x + r.width <= box.x + box.width + 1, `satır listeden taşıyor: ${Math.round(r.x + r.width)} > ${Math.round(box.x + box.width)}`);
+  }
+  // Mesaja dokununca (düğmeler görünür) de taşma olmaz.
+  await page.locator("[data-message-wrapper]").first().locator("p").first().click();
+  const after = await overflow();
+  assert.ok(after.scroll <= after.client, `dokununca da taşmıyor: ${after.scroll} > ${after.client}`);
+}, {
+  setup: (db) => {
+    db.addGroup(GROUP, { name: "Kod Mutfağı", visibility: "public", myRole: "member", members: [[U.bob, "member"]], texts: [[U.bob, "diyagramı perşembe getirir"]] });
+    db.addMessage(GROUP, U.bob.id, "").shared_prompt_id = ID.prompt;
+    db.addMessage(GROUP, ME, "Deneme");
+  },
+});
+
 await scenario("13. İngilizce: '+' menüsü, seçici ve Kişi bilgisi çevrilmiş", async ({ page }) => {
   await openThread(page);
   await plus(page).click();

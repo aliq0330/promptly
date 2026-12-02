@@ -389,7 +389,8 @@ export function MessageBubble({
         </div>
       )}
 
-      <div className={cn("flex items-stretch gap-1", isMe ? "flex-row-reverse" : "flex-row")}>
+      {/* `max-w-full`: `items-start/end` altında satırın genişliği "fit-content"tir ve alt sınırı min-content'tir (avatar + 288 px'lik kart + düğmeler ≈ 402 px); tavan olmazsa satır listeden taşar. */}
+      <div className={cn("flex max-w-full items-stretch gap-1", isMe ? "flex-row-reverse" : "flex-row")}>
         {showSender && sender && (
           <span className="mr-1 flex w-7 shrink-0 items-end" data-message-avatar>
             {groupStart && <Avatar src={sender.avatarUrl} alt={sender.displayName} size={32} />}
@@ -429,7 +430,8 @@ export function MessageBubble({
             data-message-content
             {...pressHandlers}
             className={cn(
-              "relative flex max-w-[75%] flex-col gap-1.5 transition-transform duration-150",
+              // `min-w-0`: baloncuk satırın kalanına sığmak için daralabilsin — grup sohbetinde avatar (32) + %75 baloncuk + görünmez ama yer kaplayan düğmeler (2×36) satırı liste genişliğinden büyütüp listeyi yana kaydırıyordu.
+              "relative flex min-w-0 max-w-[75%] flex-col gap-1.5 transition-transform duration-150",
               // iOS Safari's own long-press (text selection, link preview) must not compete with ours; selecting text by touch is replaced by "Kopyala" in the menu.
               "[-webkit-touch-callout:none] pointer-coarse:select-none",
               reactions.length > 0 && "mb-3",
