@@ -134,7 +134,11 @@ await scenario("3d. Başvuru gönderisinin sayfası Kaydet + İstatistik + Payla
   assert.equal(await card.getByRole("button", { name: /İstatistik|Paylaş/ }).count(), 0, "no share/statistics on the visual card");
   await card.getByRole("link", { name: "Başvuru prompt" }).click();
   const bar3d = page.locator("[data-detail-actions]", { has: page.getByRole("button", { name: "Paylaş" }) }).first();
-  await bar3d.getByRole("button", { name: /İstatistik/i }).click();
+  await bar3d.getByRole("button", { name: /Kaydet|koleksiyon/i }).first().waitFor();
+  // Alıntı sayfasındaki gibi İstatistik eylem çubuğunda değil ⋮ menüsündedir (docs/history/512-*).
+  assert.equal(await bar3d.getByRole("button", { name: /İstatistik/i }).count(), 0);
+  await page.locator("[data-community-post-menu]").getByRole("button").first().click();
+  await page.locator("[data-post-menu-item=stats]").click();
   const d = dlg(page);
   await d.getByRole("tab", { name: /Tepki verenler/ }).waitFor();
   // Reactions list comes from the reactors query (shared with the "Tepkiler" sheet); saves/comments still ask `content_engagers`.
@@ -364,21 +368,25 @@ await scenario("13d. Prompt: /create?mode=prompt&community= ve yalnız ?communit
 }, { setup: (db) => seed(db, { myRole: "member" }) });
 
 // 16 — başvuru sayfası
-await scenario("16. Başvuru sayfası = başvurulan içeriğin NORMAL detay sayfası (başlık, açıklama, prompt metni) + üstte başvuru bandı (not, 'Orijinal içeriği aç'); eylem satırı gönderinin kendisine bağlı: beğeni, kaydet, istatistik, paylaş, yorum", async ({ page, db }) => {
+await scenario("16. Başvuru sayfası = alıntı sayfasıyla AYNI düzen: üstte başvuru şeridi (not) + HEMEN altında eylem satırı, sonra başvurulan içeriğin YALNIZ kartı ('Orijinal içeriği aç') ve gönderinin yorumları; eylem satırı gönderinin kendisine bağlı: beğeni, yorum, kaydet, paylaş (İstatistik ⋮ menüsünde)", async ({ page, db }) => {
   const p = db.posts[0];
   await page.goto(postPage(p.id));
   await page.locator("[data-community-post-page]").waitFor();
-  await page.getByRole("heading", { name: "Ayrıntılı prompt", level: 1 }).waitFor();
-  await page.getByText("açıklama", { exact: true }).first().waitFor();
-  await page.getByText("metin", { exact: true }).first().waitFor();
+  const card = page.locator("[data-quoted-card]");
+  await card.waitFor();
+  await card.getByRole("link", { name: "Ayrıntılı prompt" }).first().waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Ayrıntılı prompt", level: 1 }).count(), 0, "the original's full detail page is NOT embedded");
   await page.locator("[data-post-note]").getByText("Denemek isteyen olur").waitFor();
-  assert.match((await page.locator("[data-open-original]").getAttribute("href")) ?? "", /prompts\/local\/?\?id=/);
+  assert.match((await card.locator("[data-open-original]").getAttribute("href")) ?? "", /prompts\/local\/?\?id=/);
   const back = page.getByRole("link", { name: /akışına dön/ });
   assert.match((await back.getAttribute("href")) ?? "", new RegExp(`communities/local/?\\?id=${C1}&tab=feed`));
-  // Normal detay sayfasındaki eylem satırının aynısı: Beğeni · Yorum · Kaydet · İstatistik … Paylaş (hepsi gönderiye bağlı)
+  // Eylem satırı notun HEMEN altında ve kartın üstünde: Beğeni · Yorum · Kaydet … Paylaş (hepsi gönderiye bağlı)
   const bar = page.locator("[data-detail-actions]", { has: page.getByRole("button", { name: "Paylaş" }) }).first();
   await bar.getByRole("button", { name: /Kaydet|koleksiyon/i }).first().waitFor();
-  await bar.getByRole("button", { name: /İstatistik/i }).first().waitFor();
+  const noteBox = await page.locator("[data-post-note]").boundingBox();
+  const barBox = await bar.boundingBox();
+  const cardBox = await card.boundingBox();
+  assert.ok(noteBox && barBox && cardBox && noteBox.y < barBox.y && barBox.y < cardBox.y, "note → action row → quoted card");
   await react(page, page.getByRole("button", { name: LIKE }).first());
   await page.waitForTimeout(300);
   assert.equal(calls(db, "prompt_likes", "POST")[0].body.community_post_id, p.id);
@@ -463,12 +471,12 @@ await scenario("16c. Yerel gönderinin KENDİ başvuru sayfası yoktur: adresi i
   await page.getByText("Bu gönderi artık yok ya da görüntüleme iznin yok.").waitFor();
 }, { setup: (db) => { seed(db, { myRole: "member" }); db.addPost(C1, { author: U.alice, title: "Yerel", kind: "native", visibility: "private" }); } });
 
-await scenario("16d. Başvuru sayfası İngilizce + mobil: normal detay sayfası çevrilir, başvuru bandı çevrilir, yatay taşma yok", async ({ page, db }) => {
+await scenario("16d. Başvuru sayfası İngilizce + mobil: içerik kartı ve başvuru bandı çevrilir, yatay taşma yok", async ({ page, db }) => {
   await page.goto(postPage(db.posts[0].id));
   await page.locator("[data-community-post-page]").waitFor();
-  await page.getByRole("heading", { name: "Detailed prompt", level: 1 }).waitFor();
+  await page.locator("[data-quoted-card]").getByRole("link", { name: "Detailed prompt" }).first().waitFor();
   await page.getByText("Open the original").waitFor();
-  await page.getByText(/belong to this post/).waitFor();
+  await page.locator("[data-post-note]").waitFor();
   assert.ok(await overflowFree(page));
 }, { lang: "en", viewport: { width: 390, height: 844 }, setup: (db) => { seed(db, { myRole: "member" }); db.addPost(C1, { title: "Detailed prompt", note: "n" }); } });
 

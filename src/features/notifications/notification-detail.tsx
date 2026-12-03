@@ -28,7 +28,8 @@ import type { useNotificationCards } from "./use-notification-cards";
 import { fetchNotificationGroupMembers } from "@/lib/supabase/notifications";
 import { linkedCardFor } from "@/lib/supabase/notification-context";
 import { cardKindKey, milestoneInfo, reactionSummary } from "@/lib/notification-card";
-import { linkedContent, notificationCommentId, quickActionKind } from "@/lib/notification-actions";
+import { communityInvitationId, linkedContent, notificationCommentId, quickActionKind } from "@/lib/notification-actions";
+import { CommunityInviteActions } from "./notification-invite";
 import { parseNotificationHref } from "@/lib/notification-mirror";
 import { changedExcerpt, diffLines } from "@/lib/text-diff";
 import { announceNotice } from "@/lib/app-notice";
@@ -142,6 +143,7 @@ export function NotificationDetail({ card, list, variant, onBack }: { card: Noti
   const extras = useCommentExtras();
   const [draft, setDraft] = useState("");
   const kind = quickActionKind(card);
+  const invitationId = communityInvitationId(card);
   const commentId = notificationCommentId(card);
   const comment = commentId ? list.context.comments.get(commentId) : undefined;
   const local = list.local[card.key];
@@ -280,6 +282,12 @@ export function NotificationDetail({ card, list, variant, onBack }: { card: Noti
           >
             {t("nc.share")}
           </Button>
+        </div>
+      )}
+      {kind === "communityInvite" && invitationId && (
+        <div className="space-y-3">
+          <CardHeadline card={card} className="text-body" />
+          <CommunityInviteActions card={card} invitationId={invitationId} />
         </div>
       )}
       {(kind === "none" || kind === "messageRequest") && (

@@ -10,6 +10,7 @@ import {
   normalizeRolePermissions,
   buildGroupJoinUrl,
   canBanMember,
+  canInviteMembers,
   canModerateMessage,
   canPostInGroup,
   canRemoveMember,
@@ -233,4 +234,26 @@ test("sohbet ayarları: owner her zaman, diğerleri yalnız edit_settings ile (g
   assert.equal(canSeeChatSettings("moderator", normalizeRolePermissions({ moderator: { edit_settings: true } })), true);
   assert.equal(canSeeChatSettings("member"), false);
   assert.equal(canSeeChatSettings(null), false);
+});
+
+test("davet yetkisi: sıradan üye yalnız açık/kapalı + kapatılmamış toplulukta davet eder; tamamen kapalıda yalnız manage_invites (docs/history/514-*)", () => {
+  // Sıradan üye
+  assert.equal(canInviteMembers("member", "public", null), true);
+  assert.equal(canInviteMembers("member", "restricted", null), true);
+  assert.equal(canInviteMembers("member", "private", null), false, "tamamen kapalıda üye davet edemez");
+  assert.equal(canInviteMembers("member", "public", "2026-12-01T00:00:00Z"), false, "kapatılmış toplulukta üye davet edemez");
+  assert.equal(canInviteMembers(null, "public", null), false, "üye olmayan davet edemez");
+  assert.equal(canInviteMembers(undefined, "restricted", null), false);
+  // Yetkililer: owner/admin her zaman, moderatör yalnız yetkisi verilmişse tamamen kapalıda
+  assert.equal(canInviteMembers("owner", "private", null), true);
+  assert.equal(canInviteMembers("admin", "private", null), true);
+  assert.equal(canInviteMembers("moderator", "private", null), false, "moderatörün varsayılanında manage_invites yok");
+  assert.equal(canInviteMembers("moderator", "private", null, normalizeRolePermissions({ moderator: { manage_invites: true } })), true);
+  // Moderatör de bir ÜYEDİR: açık/kapalı toplulukta varsayılan yetkiyle davet eder
+  assert.equal(canInviteMembers("moderator", "public", null), true);
+});
+
+test("davet hata kodu invite_rate_limit tanınır ve çevirisi vardır", () => {
+  assert.equal(extractGroupErrorCode("invite_rate_limit"), "invite_rate_limit");
+  assert.ok(GROUP_ERROR_CODES.includes("invite_rate_limit"));
 });

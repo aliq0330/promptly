@@ -1,4 +1,4 @@
-# 513 — Birincil eylem düğmeleri eylem satırından bölümlerin üstüne taşındı
+# 515 — Birincil eylem düğmeleri eylem satırından bölümlerin üstüne taşındı
 
 Kullanıcı kararı (telefonda ekran görüntüsüyle): detay sayfasının eylem satırındaki (`DetailActionBar` `primary`) büyük düğmeler görsel olarak kötü duruyordu.
 

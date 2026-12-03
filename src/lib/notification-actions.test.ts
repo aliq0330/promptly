@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardPrefKey, commentReplyTarget, likedCommentId, linkedContent, muteOptions, notificationCommentId, quickActionKind, suggestionId, messageRequestConversationId } from "./notification-actions.ts";
+import { cardPrefKey, commentReplyTarget, communityInvitationId, likedCommentId, linkedContent, muteOptions, notificationCommentId, quickActionKind, suggestionId, messageRequestConversationId } from "./notification-actions.ts";
 import type { NotificationCard } from "../types/index.ts";
 
 const base = { rowCount: 1, latestActor: { id: "a" } as never } as const;
@@ -22,6 +22,20 @@ test("hızlı eylem türü: yorum, beğeni, takip, öneri, mesaj isteği, kilome
   assert.equal(quickActionKind(c("system", "/insights/local?id=P")), "milestone");
   assert.equal(quickActionKind(c("system", "/insights")), "none");
   assert.equal(quickActionKind(c("request_response", "/requests/local?id=R&hl=response_new:X")), "none");
+});
+
+test("topluluk daveti: system + topluluk adresi + hl=invitation:<uuid> → Kabul/Reddet; başka adres/uuid değilse eylem yok (docs/history/514-*)", () => {
+  const id = "0b9f3f0e-4d5a-4c43-9d57-3a1f6a1b2c3d";
+  assert.equal(quickActionKind(c("system", `/communities?tab=invites&hl=invitation:${id}`)), "communityInvite");
+  assert.equal(communityInvitationId(c("system", `/communities?tab=invites&hl=invitation:${id}`)), id);
+  assert.equal(communityInvitationId(c("system", `/groups?tab=invites&hl=invitation:${id}`)), id, "eski /groups adresi de topluluk sayılır");
+  // Eski, kimliksiz davet bildirimi (migration ile çevrilmemiş): yalnız "aç" bağlantısı.
+  assert.equal(quickActionKind(c("system", "/groups?tab=invites")), "none");
+  // Topluluk sayfası olmayan bir adres davet sayılmaz (başka bir sistem bildirimi `hl=invitation:` taşısa bile).
+  assert.equal(communityInvitationId(c("system", `/teams/local?id=T&hl=invitation:${id}`)), null);
+  assert.equal(communityInvitationId(c("system", "/communities?tab=invites&hl=invitation:not-a-uuid")), null);
+  // Yalnız `system` türü: aynı adresi taşıyan başka tür kartı eylem almaz.
+  assert.equal(communityInvitationId(c("like", `/communities?tab=invites&hl=invitation:${id}`)), null);
 });
 
 test("yanıt hedefi: tür + içerik + yorum; yazılamayan hedefte null", () => {

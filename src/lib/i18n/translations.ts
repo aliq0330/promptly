@@ -3226,6 +3226,7 @@ export const translations = {
   "groups.error.invalid_state": { tr: "Bu işlem artık geçerli değil; sayfa güncel durumla yenilendi.", en: "This is no longer valid; the page was refreshed with the current state." },
   "groups.error.link_not_found": { tr: "Bağlantı bulunamadı.", en: "Link not found." },
   "groups.error.link_limit_reached": { tr: "En fazla 10 etkin davet bağlantısı olabilir.", en: "A community can have at most 10 active invite links." },
+  "groups.error.invite_rate_limit": { tr: "Bu toplulukta 24 saatte en fazla 30 davet gönderebilirsin.", en: "You can send at most 30 invitations to a community every 24 hours." },
   "groups.error.user_banned": { tr: "Bu kullanıcı topluluktan yasaklı; önce yasağı kaldırmalısın.", en: "This user is banned from the community; lift the ban first." },
   "groups.error.blocked": { tr: "Engel ilişkisi nedeniyle bu işlem yapılamıyor.", en: "This can't be done because of a block." },
   "groups.error.no_users": { tr: "Önce davet edilecek kişileri seç.", en: "Choose people to invite first." },
