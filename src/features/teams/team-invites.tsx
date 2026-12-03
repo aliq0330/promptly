@@ -174,8 +174,8 @@ export function InviteDialog({ ctx, onClose, onDone, initial = "user", initialRo
 }
 
 /**
- * "Davet et" kartı (Üyeler yan sütunu, mockup B7): kullanıcı adı + rol + "Davet gönder"; bağlantı için aynı davet penceresi açılır.
- * Alan adı/e-posta ile katılma YOKTUR (kullanıcı kararı). Konuk rolü bu hızlı formda yoktur (süre/kurum alanları pencerededir).
+ * "Üye davet et" kartı (Üyeler yan sütunu, docs/history/517-*): kullanıcı adı + rol + "Davet gönder"; davet bağlantısı arama satırındaki "Davet et"
+ * penceresindedir. Alan adı/e-posta ile katılma YOKTUR (kullanıcı kararı). Konuk rolü bu hızlı formda yoktur (süre/kurum alanları pencerededir).
  */
 export function InviteCard({ ctx, onDone }: { ctx: TeamCtx; onDone: () => void }) {
   const { t } = useTranslation();
@@ -184,7 +184,6 @@ export function InviteCard({ ctx, onDone }: { ctx: TeamCtx; onDone: () => void }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const [dialog, setDialog] = useState(false);
   const roles = inviteRoles(ctx).filter((r) => r !== "guest");
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -209,42 +208,31 @@ export function InviteCard({ ctx, onDone }: { ctx: TeamCtx; onDone: () => void }
   };
   return (
     <section className="rounded-lg card-flat p-4" data-testid="team-invite-card">
-      <h3 className="font-display text-body font-bold text-text">{t("tm.invite.title")}</h3>
-      <p className="mb-3 text-small text-text-secondary">{t("tc.members.inviteHint")}</p>
-      <form onSubmit={(event) => void submit(event)} className="space-y-3">
-        <div>
-          <label htmlFor="team-invite-card-username" className={fieldLabelClassName}>
-            {t("tm.invite.username")}
-          </label>
-          <Input id="team-invite-card-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="@kullanici" autoComplete="off" autoCapitalize="none" />
-        </div>
-        <div>
-          <label htmlFor="team-invite-card-role" className={fieldLabelClassName}>
-            {t("tm.invite.role")}
-          </label>
-          <Select id="team-invite-card-role" value={role} onChange={(event) => setRole(event.target.value as TeamRole)}>
+      <h2 className="mb-3 font-display text-body font-bold text-text">{t("members.inviteTitle")}</h2>
+      <form onSubmit={(event) => void submit(event)}>
+        <label htmlFor="team-invite-card-username" className={fieldLabelClassName}>
+          {t("tm.invite.username")}
+        </label>
+        <Input id="team-invite-card-username" dense value={username} onChange={(event) => setUsername(event.target.value)} placeholder="@kullanici" autoComplete="off" autoCapitalize="none" />
+        <div className="mt-3 flex gap-2">
+          <Select id="team-invite-card-role" dense aria-label={t("tm.invite.role")} value={role} onChange={(event) => setRole(event.target.value as TeamRole)} className="flex-1">
             {roles.map((key) => (
               <option key={key} value={key}>
                 {t(roleLabelKey(key))}
               </option>
             ))}
           </Select>
-          <p className="mt-1 text-caption text-text-muted">{t(`tm.invite.roleHint.${role}` as "tm.invite.roleHint.member")}</p>
+          <Button type="submit" disabled={busy} className="shrink-0" data-invite-card-send>
+            {t("members.inviteSend")}
+          </Button>
         </div>
-        {sent && <p className="text-small text-success">{t("tm.invite.sent")}</p>}
+        {sent && <p className="mt-2 text-small text-success">{t("tm.invite.sent")}</p>}
         {error && (
-          <p role="alert" className="text-small text-danger">
+          <p role="alert" className="mt-2 text-small text-danger">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy} className="w-full" data-invite-card-send>
-          {t("tm.invite.send")}
-        </Button>
-        <Button type="button" variant="outline" className="w-full" onClick={() => setDialog(true)} data-invite-card-link>
-          {t("tm.invite.createLink")}
-        </Button>
       </form>
-      {dialog && <InviteDialog ctx={ctx} initial="link" onClose={() => setDialog(false)} onDone={onDone} />}
     </section>
   );
 }

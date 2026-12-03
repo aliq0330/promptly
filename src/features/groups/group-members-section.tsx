@@ -2,23 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { LoadMoreButton } from "@/features/feed/load-more";
-import Link from "next/link";
 import { Ban } from "@/components/icons/ban";
 import { Loader2 } from "@/components/icons/loader-2";
-import { MoreVertical } from "@/components/icons/more-vertical";
-import { Search } from "@/components/icons/search";
 import { ShieldCheck } from "@/components/icons/shield-check";
 import { UserMinus } from "@/components/icons/user-minus";
 import { UserRound } from "@/components/icons/user-round";
+import { Users } from "@/components/icons/users";
 import { UsersRound } from "@/components/icons/users-round";
-import { PresenceAvatar, PresenceStatusText } from "@/features/presence/presence-ui";
+import { MemberList, MemberRow, type MemberTone } from "@/features/hub/members-kit";
+import { SearchField } from "@/components/ui/search-field";
 import { useMyPresence } from "@/features/presence/presence-provider";
 import { fetchCommunityOnlineMembers } from "@/lib/supabase/presence";
 import { isSelfHidden } from "@/lib/presence";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "./confirm-dialog";
-import { RoleBadge } from "./role-badge";
 import { useAsyncAction } from "./use-async-action";
 import {
   removeChatGroupMember,
@@ -27,11 +25,8 @@ import {
 } from "@/lib/supabase/chat-groups";
 import { fetchCommunityMembers, type CommunityMember as GroupMember } from "@/lib/supabase/communities";
 import { assignableRoles, canBanMember, canRemoveMember } from "@/lib/chat-groups";
-import { profileHref } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { ChatGroup, GroupRole } from "@/types";
-import { iconButtonClassName } from "@/components/ui/icon-button";
-import { PopoverMenu } from "@/components/ui/popover-menu";
 
 type Pending =
   | { kind: "remove"; member: GroupMember }
@@ -58,6 +53,8 @@ export function GroupMembersSection({
   roleFilter = null,
   manage = true,
   onlineOnly = false,
+  query: controlledQuery,
+  showMeta = false,
 }: {
   group: ChatGroup;
   viewerId: string;
@@ -74,9 +71,14 @@ export function GroupMembersSection({
    * iznini uygular (kitle, görünmez, engel). En çok 100 kişi; arama istemcide süzer.
    */
   onlineOnly?: boolean;
+  /** Verilirse arama kutusunu ÜST bileşen çizer (topluluk "Üyeler" sekmesi: tek ortak arama satırı); verilmezse liste kendi arama kutusunu çizer (sohbet bilgi penceresi). */
+  query?: string;
+  /** `md`+'da satırın sağında "Katıldı: …" bilgisi (topluluk "Üyeler" sekmesi). */
+  showMeta?: boolean;
 }) {
-  const { t } = useTranslation();
-  const [query, setQuery] = useState("");
+  const { t, language } = useTranslation();
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = controlledQuery ?? ownQuery;
   const [debounced, setDebounced] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -167,17 +169,7 @@ export function GroupMembersSection({
 
   return (
     <div className="space-y-3">
-      <label className="relative block">
-        <span className="sr-only">{t("groups.members.searchPlaceholder")}</span>
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("groups.members.searchPlaceholder")}
-          className="h-10 w-full rounded-sm border border-border-soft bg-background pl-9 pr-3 text-small text-text shadow-xs transition-colors duration-200 ease-soft placeholder:text-text-muted hover:border-border-strong focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/15"
-        />
-      </label>
+      {controlledQuery === undefined && <SearchField dense value={ownQuery} onChange={setOwnQuery} placeholder={t("groups.members.searchPlaceholder")} />}
 
       {!current ? (
         <p role="status" className="flex items-center justify-center gap-2 py-8 text-small text-text-muted">
@@ -200,46 +192,41 @@ export function GroupMembersSection({
         <EmptyState scene="members" icon={UsersRound} title={onlineOnly ? t("presence.onlineMembersEmpty") : t("groups.members.empty")} compact />
       ) : (
         <>
-          <ul className="divide-y divide-border-soft rounded-lg border border-border-soft" aria-label={t("groups.members.listLabel")}>
+          <MemberList label={t("groups.members.listLabel")} data-testid="community-members-list">
             {current.members.map((member) => {
               const isMe = member.userId === viewerId;
               const roles = !manage || isMe ? [] : assignableRoles(viewerRole, member.role, group.rolePermissions);
               const canRemove = manage && !isMe && canRemoveMember(viewerRole, member.role, group.rolePermissions);
               const canTransfer = manage && !isMe && viewerRole === "owner";
-              const hasMenu = roles.length > 0 || canRemove || canTransfer;
+              const founder = member.role === "owner" && Math.abs(new Date(member.joinedAt).getTime() - new Date(group.createdAt).getTime()) < 60_000;
               return (
-                <li key={member.userId} className="flex items-center gap-3 px-3 py-2.5">
-                  <Link href={profileHref({ username: member.username })} className="flex min-w-0 flex-1 items-center gap-3 rounded-md">
-                    <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={member.displayName} size={40} />
-                    <span className="min-w-0 leading-tight">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-small font-semibold text-text">{member.displayName}</span>
-                        <RoleBadge role={member.role} />
-                        {isMe && <span className="text-caption text-text-muted">({t("groups.members.you")})</span>}
-                      </span>
-                      {onlineOnly ? (
-                        <PresenceStatusText userId={member.userId} fallback={`@${member.username}`} showDot={false} className="flex max-w-full text-caption text-text-muted" />
-                      ) : (
-                        <span className="block truncate text-caption text-text-muted">@{member.username}</span>
-                      )}
-                    </span>
-                  </Link>
-                  {hasMenu && (
-                    <PopoverMenu
-                      label={t("groups.members.actionsFor", { name: member.displayName })}
-                      triggerClassName={iconButtonClassName(false, "h-9 w-9 rounded-md")}
-                      trigger={<MoreVertical size={16} aria-hidden />}
-                      items={[
-                        ...roles.map((role) => ({ key: `role-${role}`, label: t(`groups.members.makeRole.${role}`), icon: ShieldCheck, onSelect: () => ask({ kind: "role", member, role }) })),
-                        { key: "transfer", label: t("groups.members.transferOwnership"), icon: UserRound, hidden: !canTransfer, onSelect: () => ask({ kind: "transfer", member }) },
-                        { key: "remove", label: t("groups.members.remove"), icon: UserMinus, danger: true, hidden: !canRemove, onSelect: () => ask({ kind: "remove", member }) },
-                      ]}
-                    />
-                  )}
-                </li>
+                <MemberRow
+                  key={member.userId}
+                  data-member={member.username}
+                  userId={member.userId}
+                  name={member.displayName}
+                  username={member.username}
+                  avatarUrl={member.avatarUrl}
+                  tone={member.role as MemberTone}
+                  roleLabel={t(`groups.role.${member.role}`)}
+                  you={isMe}
+                  meta={
+                    showMeta
+                      ? founder
+                        ? t("communities.members.founder", { date: new Date(member.joinedAt).toLocaleDateString(language, { month: "long", year: "numeric" }) })
+                        : t("communities.members.joinedOn", { date: new Date(member.joinedAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" }) })
+                      : undefined
+                  }
+                  menuLabel={t("groups.members.actionsFor", { name: member.displayName })}
+                  menuItems={[
+                    ...roles.map((role) => ({ key: `role-${role}`, label: t(`groups.members.makeRole.${role}`), icon: role === "member" ? UserRound : ShieldCheck, onSelect: () => ask({ kind: "role", member, role }) })),
+                    { key: "transfer", label: t("groups.members.transferOwnership"), icon: Users, hidden: !canTransfer, onSelect: () => ask({ kind: "transfer", member }) },
+                    { key: "remove", label: t("groups.members.remove"), icon: UserMinus, danger: true, hidden: !canRemove, onSelect: () => ask({ kind: "remove", member }) },
+                  ]}
+                />
               );
             })}
-          </ul>
+          </MemberList>
           {current.hasMore && (
             <LoadMoreButton size="sm" wrapperClassName="flex justify-center" onLoadMore={() => void loadMore?.()} loading={loadingMore} />
           )}

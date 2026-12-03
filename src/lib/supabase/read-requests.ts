@@ -38,7 +38,7 @@ export const READ_ONLY_RPCS: ReadonlySet<string> = new Set([
   "skill_works_by_version", "skill_works_state", "skills_for_content", "space_role", "story_poll_results", "story_tray", "story_viewers",
   "suggest_communities", "suggest_creators", "team_access_overview", "team_area_info", "team_audit_list", "team_channel_access", "team_channel_members",
   "team_channels_overview", "team_content_location", "team_insights", "team_list_groups", "team_list_guests", "team_list_invitations",
-  "team_list_invite_links", "team_list_members", "team_list_spaces", "team_member_project_roles", "team_my_can", "team_my_mutes",
+  "team_list_invite_links", "team_list_members", "team_list_spaces", "team_member_project_roles", "team_my_can", "team_my_mutes", "team_online_members",
   "team_my_project_role", "team_my_space_levels", "team_project_access", "team_project_channels", "team_project_get", "team_project_todos",
   "team_projects_list", "team_recent_activity", "team_space_access", "team_variables_list", "trending_tags", "workflow_space_links",
 ]);

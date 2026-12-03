@@ -603,11 +603,12 @@ const member = (id, name, username, role, extra = {}) => ({ user_id: id, usernam
 
 await scenario("28. Üyeler: görünüm hapları, tablo, Roller ve yetkiler matrisi; Çıkar → içerik özeti + 3 seçenek → team_remove_member", async ({ page, db }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
-  await page.locator("[data-members-view]").first().waitFor();
+  await page.locator("[data-members-search-row]").waitFor();
   await page.getByText("Elif Kaya").first().waitFor();
   await page.getByText("Roller ve yetkiler").locator("visible=true").first().waitFor();
-  await page.locator("[data-members-groups-card]").waitFor();
-  await page.locator("[data-member-remove]").first().click();
+  await page.locator("[data-members-groups-card]").locator("visible=true").first().waitFor();
+  await page.getByRole("button", { name: "Elif Kaya için işlemler" }).click();
+  await page.getByRole("menuitem", { name: "Ekipten çıkar" }).click();
   const form = page.getByTestId("team-remove-form");
   await form.waitFor();
   await form.getByText("12", { exact: true }).waitFor();
@@ -630,9 +631,10 @@ await scenario("28. Üyeler: görünüm hapları, tablo, Roller ve yetkiler matr
 await scenario("29. Telefon: Üye satırında çıkarma simgesi var (pencere taşmaz); Roller ve yetkiler açılır", async ({ page }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
   await page.getByTestId("team-band").waitFor();
-  // Telefonda masaüstü "Çıkar" düğmesi gizlidir; satırda ayrı bir çıkarma simgesi vardır (docs/history/370-*).
-  assert.equal(await page.locator("[data-member-remove]:visible").count(), 0, "masaüstü düğmesi telefonda görünmez");
-  await page.locator("[data-member-remove-phone]").first().click();
+  // Çıkarma her genişlikte satırın ⋮ menüsündedir (docs/history/517-*); ayrı masaüstü/telefon düğmesi yok.
+  assert.equal(await page.locator("[data-member-remove], [data-member-remove-phone]").count(), 0, "ayrı çıkarma düğmesi yok");
+  await page.getByRole("button", { name: "Elif Kaya için işlemler" }).click();
+  await page.getByRole("menuitem", { name: "Ekipten çıkar" }).click();
   await page.getByTestId("team-remove-form").waitFor();
   assert.ok(await overflowFree(page));
   await page.getByRole("button", { name: "Kapat" }).first().click();
@@ -977,7 +979,7 @@ await scenario("46. Üyeler (Merkez): kartlar (proje rol özeti), Davet et formu
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
   const card = page.locator('[data-member="elifk"]');
   await card.waitFor();
-  await card.locator("[data-member-projects]").getByText("2 projede lider").waitFor();
+  await card.getByText("2 projede lider").waitFor();
   const invite = page.getByTestId("team-invite-card");
   await invite.waitFor();
   await invite.locator("#team-invite-card-username").fill("@mert");
@@ -985,11 +987,82 @@ await scenario("46. Üyeler (Merkez): kartlar (proje rol özeti), Davet et formu
   await invite.getByText("Davet gönderildi.").waitFor();
   const body = called(db, "team_invite_user").at(-1)?.body;
   assert.equal(body.p_username.replace("@", ""), "mert");
-  await page.getByTestId("team-members-pending").getByText("@zeynep").waitFor();
+  await page.getByRole("tab", { name: /Davetler/ }).click();
+  await page.locator('[data-invite="zeynep"]').getByText("Davet bekliyor", { exact: false }).waitFor();
 }, { setup: (db) => {
   db.rpc.team_list_members = () => ({ body: [member("u-aylin", "Aylin Demir", "aylin", "owner"), member("u-elif", "Elif Kaya", "elifk", "editor")] });
   db.rpc.team_member_project_roles = () => ({ body: [{ user_id: "u-elif", lead_count: 2, edit_count: 0, view_count: 1 }] });
   db.rpc.team_list_invitations = () => ({ body: [{ id: "i1", invitee_username: "zeynep", invitee_name: "Zeynep", invitee_avatar_url: null, role: "member", created_at: "2026-11-08T09:00:00Z" }] });
+} });
+
+await scenario("46b. Üyeler (docs/history/517-*): rol/Çevrimiçi çipleri, ⋮ menüsü (Yönetici yap · Proje rolleri · Ekipten çıkar), Davetler bölümünde 'Daveti iptal et'", async ({ page, db }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
+  const list = page.getByTestId("team-members-list");
+  await list.locator('[data-member="elifk"]').waitFor();
+  assert.equal(await list.locator('[data-member="aylin"] [data-member-role=owner]').count(), 1, "sahip rozeti satırda");
+  await list.locator('[data-member="elifk"]').getByText("Düzenleyici").waitFor();
+  // çevrimiçi çipi sunucu RPC'sinden (yalnız çevrimiçi kişi)
+  await page.locator("[data-members-chip=online]").click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="team-members-list"] li').length === 1);
+  assert.equal(called(db, "team_online_members").length >= 1, true);
+  await page.locator("[data-members-chip=all]").click();
+  await list.locator('[data-member="elifk"]').waitFor();
+  // rol çipi sunucuda süzer
+  await page.locator("[data-members-chip=editor]").click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="team-members-list"] li').length >= 1);
+  assert.equal(db.teamCalls.some((c) => c.name === "team_list_members" && c.body.p_role === "editor"), true);
+  await page.locator("[data-members-chip=all]").click();
+  // ⋮ menüsü
+  await page.getByRole("button", { name: "Elif Kaya için işlemler" }).click();
+  for (const name of ["Yönetici yap", "Üye yap", "Proje rolleri", "Ekipten çıkar"]) await page.getByRole("menuitem", { name }).waitFor();
+  await page.getByRole("menuitem", { name: "Yönetici yap" }).click();
+  await page.waitForFunction(() => true);
+  await page.waitForTimeout(300);
+  assert.equal(called(db, "team_set_member_role").at(-1)?.body.p_role, "admin");
+  // Davetler → iptal
+  await page.getByRole("tab", { name: /Davetler/ }).click();
+  await page.getByRole("button", { name: "Zeynep için işlemler" }).click();
+  await page.getByRole("menuitem", { name: "Daveti iptal et" }).click();
+  await page.waitForTimeout(300);
+  assert.equal(called(db, "team_cancel_invitation").at(-1)?.body.p_invitation, "i1");
+  // Roller ve yetkiler (yan sütun)
+  await shot(page, "team_members_desktop");
+  await page.locator("[data-roles-open-aside]").click();
+  await page.locator("[data-roles-matrix]").waitFor();
+}, { setup: (db) => {
+  db.rpc.team_list_members = (body) => { db.teamCalls.push({ name: "team_list_members", body }); return { body: [member("u-aylin", "Aylin Demir", "aylin", "owner"), member("u-elif", "Elif Kaya", "elifk", "editor")].filter((m) => !body.p_role || m.role === body.p_role) }; };
+  db.rpc.team_online_members = (body) => { db.teamCalls.push({ name: "team_online_members", body }); return { body: [member("u-aylin", "Aylin Demir", "aylin", "owner")] }; };
+  db.rpc.team_set_member_role = (body) => { db.teamCalls.push({ name: "team_set_member_role", body }); return { body: null }; };
+  db.rpc.team_cancel_invitation = (body) => { db.teamCalls.push({ name: "team_cancel_invitation", body }); return { body: null }; };
+  db.rpc.team_list_invitations = () => ({ body: [{ id: "i1", invitee_id: "u-zeynep", invitee_username: "zeynep", invitee_name: "Zeynep", invitee_avatar_url: null, role: "member", created_at: "2026-11-08T09:00:00Z" }] });
+} });
+
+await scenario("46c. Üyeler (telefon): taşma yok; arama + Davet et, çipler, satırlar ve Roller ve yetkiler kartı görünür (docs/history/517-*)", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
+  await page.locator('[data-member="elifk"]').waitFor();
+  await page.locator("[data-members-search-row]").waitFor();
+  await page.locator("[data-members-chips]").waitFor();
+  await page.locator("[data-roles-open]").waitFor();
+  await page.waitForTimeout(300);
+  assert.ok(await overflowFree(page), "members telefon");
+  await shot(page, "team_members_telefon");
+}, { viewport: { width: 390, height: 844 }, setup: (db) => {
+  db.rpc.team_list_members = () => ({ body: [member("u-aylin", "Aylin Demir", "aylin", "owner"), member("u-elif", "Elif Kaya", "elifk", "editor"), member("u-can", "Can Öztürk", "can", "member")] });
+  db.rpc.team_member_project_roles = () => ({ body: [{ user_id: "u-elif", lead_count: 0, edit_count: 2, view_count: 0 }] });
+} });
+
+await scenario("46d. Üyeler (tablet): taşma yok; arama + Davet et, çipler, satırlar ve Roller ve yetkiler kartı görünür (docs/history/517-*)", async ({ page }) => {
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
+  await page.locator('[data-member="elifk"]').waitFor();
+  await page.locator("[data-members-search-row]").waitFor();
+  await page.locator("[data-members-chips]").waitFor();
+  await page.locator("[data-roles-open]").waitFor();
+  await page.waitForTimeout(300);
+  assert.ok(await overflowFree(page), "members tablet");
+  await shot(page, "team_members_tablet");
+}, { viewport: { width: 820, height: 1000 }, setup: (db) => {
+  db.rpc.team_list_members = () => ({ body: [member("u-aylin", "Aylin Demir", "aylin", "owner"), member("u-elif", "Elif Kaya", "elifk", "editor"), member("u-can", "Can Öztürk", "can", "member")] });
+  db.rpc.team_member_project_roles = () => ({ body: [{ user_id: "u-elif", lead_count: 0, edit_count: 2, view_count: 0 }] });
 } });
 
 await scenario("47. Yönetim (Merkez): her boyutta bölüm listesi (profil · politikalar · davetler · gruplar · konuklar · denetim · dışa aktar · sahiplik); satır alt sayfayı açar; eski general adresi listeye düşer", async ({ page }) => {

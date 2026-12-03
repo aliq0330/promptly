@@ -37,7 +37,7 @@ import { EventsTab } from "./events-tab";
 import { AboutTab } from "./about-tab";
 import { ManageTab } from "./manage-tab";
 import { useCommunity } from "./use-community";
-import { CommunityAside } from "./community-aside";
+import { CommunityAside, CommunityMembersAside } from "./community-aside";
 import { CommunityStrip } from "./community-strip";
 import { OnlineCountText } from "@/features/presence/presence-ui";
 import { useCommunityPresenceCount } from "@/features/presence/community-presence";
@@ -352,7 +352,13 @@ function CommunityPageInner() {
             <Tabs items={tabs} active={tab} onChange={goTab} ariaLabel={t("communities.detail.tabsAria")} className={HUB_PHONE_TABS_CLASS} />
             {!role && <CommunityGate group={g} gate={ready.gate} onChanged={reload} onToast={show} compact />}
             <HubDetailLayout
-              aside={tab === "feed" || tab === "events" ? <CommunityAside group={g} isMember={Boolean(role)} onReadRules={() => goTab("about")} /> : undefined}
+              aside={
+                tab === "feed" || tab === "events" ? (
+                  <CommunityAside group={g} isMember={Boolean(role)} onReadRules={() => goTab("about")} />
+                ) : tab === "members" && role && (!common.section || common.section === "list") ? (
+                  <CommunityMembersAside group={g} role={role} onToast={show} />
+                ) : undefined
+              }
               asideLabel={t("communities.aside.pageLabel")}
             >
               {/* Odalar ve etkinlik şeridi (docs/history/475-*): yalnız Akış'ta, sekmelerin hemen altında (yan sütun şeritle aynı hizadan başlar). */}
@@ -362,7 +368,7 @@ function CommunityPageInner() {
               <div role="tabpanel" aria-label={tabLabels[tab]}>
                 {tab === "feed" && <FeedTab {...common} />}
                 {tab !== "feed" && (
-                  <CommunityReadingColumn className={tab === "manage" || tab === "about" || tab === "members" ? "max-w-4xl" : undefined}>
+                  <CommunityReadingColumn className={tab === "manage" || tab === "about" ? "max-w-4xl" : tab === "members" ? "max-w-none" : undefined}>
                     {tab === "members" && role && <MembersTab {...common} />}
                     {tab === "events" && <EventsTab {...common} />}
                     {tab === "about" && <AboutTab {...common} />}

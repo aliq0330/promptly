@@ -3070,7 +3070,7 @@ export const translations = {
   "groups.tab.about": { tr: "Genel", en: "About" },
   "groups.tab.members": { tr: "Üyeler", en: "Members" },
   "groups.tab.requests": { tr: "Katılım istekleri", en: "Join requests" },
-  "groups.tab.invites": { tr: "Davet", en: "Invite" },
+  "groups.tab.invites": { tr: "Davetler", en: "Invitations" },
   "groups.tab.settings": { tr: "Ayarlar", en: "Settings" },
   "groups.about.description": { tr: "Açıklama", en: "Description" },
   "groups.about.noDescription": { tr: "Açıklama eklenmemiş.", en: "No description yet." },

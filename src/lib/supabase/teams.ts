@@ -424,6 +424,14 @@ export async function listTeamMembers(team: string, search: string, role: string
   return { items: data.slice(0, PAGE), total: null, nextOffset: data.length > PAGE ? offset + PAGE : null };
 }
 
+/**
+ * Şu an çevrimiçi ekip üyeleri (docs/history/517-*): görünürlük kişi başına sunucuda (`_presence_can_view`), en çok 200 kişi. Sayfalama yoktur;
+ * arama ve rol süzgeci istemcide uygulanır (topluluk "Çevrimiçi" süzgeciyle aynı).
+ */
+export async function listTeamOnlineMembers(team: string, limit = 100): Promise<TeamMember[]> {
+  return rows<TeamMember>("team_online_members", { p_team: team, p_limit: limit });
+}
+
 export const setMemberRole = (team: string, user: string, role: TeamRole) => rpc<void>("team_set_member_role", { p_team: team, p_user: user, p_role: role });
 
 export const memberContentSummary = (team: string, user: string) => rpc<Record<string, number>>("team_member_content_summary", { p_team: team, p_user: user });

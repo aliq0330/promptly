@@ -383,10 +383,10 @@ export const communityTranslations = {
 
   // ---- Üyeler ----
   "communities.members.filterAria": { tr: "Role göre süz", en: "Filter by role" },
-  "communities.members.filter.owner": { tr: "Owner", en: "Owner" },
-  "communities.members.filter.admin": { tr: "Adminler", en: "Admins" },
-  "communities.members.filter.moderator": { tr: "Moderatörler", en: "Moderators" },
-  "communities.members.filter.member": { tr: "Üyeler", en: "Members" },
+  "communities.members.filter.owner": { tr: "Sahip", en: "Owner" },
+  "communities.members.filter.admin": { tr: "Yönetici", en: "Admin" },
+  "communities.members.filter.moderator": { tr: "Moderatör", en: "Moderator" },
+  "communities.members.filter.member": { tr: "Üye", en: "Member" },
 
   // ---- Etkinlikler ----
   "communities.events.upcoming": { tr: "Yaklaşan", en: "Upcoming" },
@@ -683,4 +683,17 @@ export const communityTranslations = {
   "communities.feed.sort.top": { tr: "Popüler", en: "Popular" },
   "communities.aside.aboutRules": { tr: "Hakkında ve kurallar", en: "About and rules" },
   "communities.aside.online": { tr: "Çevrimiçi", en: "Online" },
+  "members.search": { tr: "Üyelerde ara", en: "Search members" },
+  "members.invite": { tr: "Davet et", en: "Invite" },
+  "members.inviteTitle": { tr: "Üye davet et", en: "Invite a member" },
+  "members.menuFor": { tr: "{{name}} için işlemler", en: "Actions for {{name}}" },
+  "members.sectionsAria": { tr: "Üye bölümleri", en: "Member sections" },
+  "members.filterAria": { tr: "Role göre süz", en: "Filter by role" },
+  "members.noMatch": { tr: "Eşleşen üye yok.", en: "No matching members." },
+  "communities.members.joinedOn": { tr: "Katıldı: {{date}}", en: "Joined {{date}}" },
+  "communities.roles.hint": { tr: "Sahip her şeyi yapabilir. Yönetici ve moderatörün yetkilerini topluluk sahibi belirler.", en: "The owner can do everything. The community owner decides what admins and moderators can do." },
+  "communities.roles.memberNote": { tr: "Üyeler yönetim yetkisi taşımaz.", en: "Members carry no management permissions." },
+  "communities.aside.onlineNow": { tr: "şu an sitede", en: "on the site right now" },
+  "communities.members.founder": { tr: "Kurucu · {{date}}", en: "Founder · {{date}}" },
+  "members.inviteSend": { tr: "Davet gönder", en: "Send invitation" },
 } as const satisfies Record<string, { tr: string; en: string }>;
