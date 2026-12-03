@@ -199,7 +199,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
     <DetailArtPlaceholder icon={Sparkles} />
   );
 
-  // The page's one big action: answer the request (others) or close/reopen it (owner, until a reply is chosen).
+  // The page's one big action (sits above the replies list, not in the action bar): answer the request (others) or close/reopen it (owner, until a reply is chosen).
   const primary = showManagementAction ? (
     isOwnRequest ? (
       <Button type="button" variant="outline" size="lg" className="h-14 rounded-sm px-7" onClick={handleToggleStatus}>
@@ -243,7 +243,6 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
         // Beğeni · Yorum · Yanıt (scrolls to the replies) … İstatistik · Paylaş — no Kopyala for a request.
         <DetailActionBar
           below={<EngageReactionSummary id={live.id} likeCount={live.likeCount} contentType="request" />}
-          primary={primary}
           end={
             <>
               <EngageQuoteSlot share={{ contentType: "request", request: live }} stats={{ contentType: "request", contentId: live.id, likeCount: live.likeCount, commentCount: live.commentCount }} size={20} />
@@ -339,6 +338,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
           </>
         }
       >
+        {primary}
         {responseHighlightNotFound && (
           <p className="rounded-md bg-surface-soft px-3 py-2.5 text-small text-text-muted">
             {t("request.replyNoLongerAvailable")}

@@ -180,22 +180,6 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
       actions={
         <DetailActionBar
           below={<EngageReactionSummary id={preset.id} likeCount={preset.likeCount} contentType="preset" />}
-          primary={
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/studio?preset=${preset.id}`} className={buttonClassName({ size: "lg", className: "h-14 rounded-sm px-7 shadow-md" })}>
-                <WandSparkles size={20} aria-hidden /> {t("studio.openInStudio")}
-              </Link>
-              {/* "Bir promptla dene" (docs/history/228-*): pick a prompt that fits this preset, Studio opens with both. */}
-              <button
-                type="button"
-                onClick={() => setTryPicker(true)}
-                aria-haspopup="dialog"
-                className={buttonClassName({ variant: "outline", size: "lg", className: "h-14 rounded-sm px-6" })}
-              >
-                {t("presetTry.button")}
-              </button>
-            </div>
-          }
           end={
             <>
               <EngageQuoteSlot
@@ -241,6 +225,21 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
         {lightbox && preset.coverUrl && (
           <ImageLightbox images={[{ url: preset.coverUrl, alt: preset.title }]} initialIndex={0} onClose={() => setLightbox(false)} />
         )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/studio?preset=${preset.id}`} className={buttonClassName({ size: "lg", className: "h-12 flex-1 rounded-sm px-6 shadow-md sm:flex-none" })}>
+            <WandSparkles size={20} aria-hidden /> {t("studio.openInStudio")}
+          </Link>
+          {/* "Bir promptla dene" (docs/history/228-*): pick a prompt that fits this preset, Studio opens with both. */}
+          <button
+            type="button"
+            onClick={() => setTryPicker(true)}
+            aria-haspopup="dialog"
+            className={buttonClassName({ variant: "outline", size: "lg", className: "h-12 flex-1 rounded-sm px-6 sm:flex-none" })}
+          >
+            {t("presetTry.button")}
+          </button>
+        </div>
 
         <DetailSection title={t("preset.contentsTitle")}>
           {entries.length === 0 ? (
