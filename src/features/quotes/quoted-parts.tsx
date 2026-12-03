@@ -9,24 +9,35 @@ import type { ContentSummary } from "@/features/communities/content-summary";
 import { OutputPosterPreview, OutputThumbnailStrip } from "@/features/prompts/multi-image-output-options";
 import { PlayableCardArt } from "@/features/prompts/playable-card-art";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import type { Quote } from "@/lib/supabase/quotes";
+import type { CommunityPostContent } from "@/lib/supabase/communities";
+import type { Skill } from "@/types";
 
 /**
  * Alıntılanan içeriğin kart parçaları: akıştaki `QuoteCard` ve alıntı sayfasındaki `QuotedContentCard` AYNI görseli, kapak simgesini ve tür etiketini çizer
  * (ikinci bir "alıntılanan içerik" çizimi yazma).
  */
 
+/**
+ * Kartı çizilen "kaynak": alıntı (`Quote`) ve topluluk başvuru gönderisi (`CommunityPost`) ikisi de bu biçime uyar — alıntı sayfası ile başvuru
+ * sayfası aynı kartı çizer (docs/history/513-*). `skill` yalnız alıntıda ayrı gelir; gönderide Skill `content` içindedir.
+ */
+export interface QuotedSource {
+  id: string;
+  content: CommunityPostContent | null;
+  skill?: Skill | null;
+}
+
 /** Kartın görseli: içeriğin çıktısı/kapağı/yazısı; Skill'de özet; içerik gittiyse "artık görünmüyor". */
-export function QuotedArt({ quote, summary }: { quote: Quote; summary: ContentSummary | null }) {
+export function QuotedArt({ source, summary, goneLabel }: { source: QuotedSource; summary: ContentSummary | null; /** İçerik gittiyse yazı (varsayılan: alıntı metni; başvuru sayfası kendi metnini verir). */ goneLabel?: string }) {
   const { t } = useTranslation();
-  const skill = quote.skill;
+  const skill = source.skill ?? null;
   if (summary) {
     const poster = summary.playable ? summary.media[0] : undefined;
     if (summary.playable && poster) {
-      return quote.content?.type === "prompt" ? <PlayableCardArt prompt={quote.content.data} poster={poster} /> : <OutputPosterPreview media={poster} />;
+      return source.content?.type === "prompt" ? <PlayableCardArt prompt={source.content.data} poster={poster} /> : <OutputPosterPreview media={poster} />;
     }
     if (summary.media.length > 0) return <OutputThumbnailStrip media={summary.media} />;
-    return <SummaryTextArt summary={summary} seed={quote.id} />;
+    return <SummaryTextArt summary={summary} seed={source.id} />;
   }
   if (skill) {
     return (
@@ -38,20 +49,20 @@ export function QuotedArt({ quote, summary }: { quote: Quote; summary: ContentSu
   }
   return (
     <p className="flex aspect-[4/3] w-full items-center justify-center gap-2 bg-surface-soft px-3 text-small text-text-muted">
-      <EyeOff size={16} aria-hidden /> {t("quotes.card.contentGone")}
+      <EyeOff size={16} aria-hidden /> {goneLabel ?? t("quotes.card.contentGone")}
     </p>
   );
 }
 
 /** Görselin üstündeki tür etiketi ("Görsel Prompt · araç", "Skill"). */
-export function QuotedKicker({ quote, summary }: { quote: Quote; summary: ContentSummary | null }) {
+export function QuotedKicker({ source, summary }: { source: QuotedSource; summary: ContentSummary | null }) {
   const { t } = useTranslation();
-  if (quote.skill) return <ContentTypePill icon={GraduationCap} label={t("skill.singular")} detail={null} />;
+  if (source.skill) return <ContentTypePill icon={GraduationCap} label={t("skill.singular")} detail={null} />;
   if (!summary) return null;
   return <ContentTypePill icon={summary.typeIcon} label={t(summary.typeLabelKey)} detail={summary.tools.length > 0 ? null : summary.detail} />;
 }
 
 /** Köşedeki yuvarlak tür simgesi. */
-export function quotedTypeIcon(quote: Quote, summary: ContentSummary | null): IconComponent | undefined {
-  return summary?.typeIcon ?? (quote.skill ? GraduationCap : undefined);
+export function quotedTypeIcon(source: QuotedSource, summary: ContentSummary | null): IconComponent | undefined {
+  return summary?.typeIcon ?? (source.skill ? GraduationCap : undefined);
 }

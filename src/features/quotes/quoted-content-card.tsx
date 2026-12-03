@@ -7,25 +7,24 @@ import { ContentCard, ContentCardPost, ContentCardTitle } from "@/features/conte
 import { summarizeContent } from "@/features/communities/content-summary";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { skillHref } from "@/lib/utils";
-import type { Quote } from "@/lib/supabase/quotes";
-import { QuotedArt, QuotedKicker, quotedTypeIcon } from "./quoted-parts";
+import { QuotedArt, QuotedKicker, quotedTypeIcon, type QuotedSource } from "./quoted-parts";
 
 /**
- * Alıntı SAYFASINDA alıntılanan gönderi: içeriğin detay sayfası yerine yalnız normal görsel kartı (`ContentCardPost`, akıştaki gönderi kartıyla aynı).
+ * Alıntı SAYFASINDA alıntılanan gönderi (ve topluluk başvuru sayfasında başvurulan içerik, docs/history/513-*): içeriğin detay sayfası yerine yalnız normal görsel kartı (`ContentCardPost`, akıştaki gönderi kartıyla aynı).
  * Kartın alt satırında içeriğin sahibi ve "Orijinal içeriği aç" durur; beğeni/yorum/paylaş ALINTININ eylem satırındadır (sayaçlar karışmaz).
  * İçerik gizlendiyse/silindiyse bağlantısız bir "artık görünmüyor" yüzeyi çizilir.
  */
-export function QuotedContentCard({ quote }: { quote: Quote }) {
+export function QuotedContentCard({ source, goneLabel }: { source: QuotedSource; goneLabel?: string }) {
   const { t } = useTranslation();
-  const summary = quote.content ? summarizeContent(quote.content) : null;
-  const skill = quote.skill;
+  const summary = source.content ? summarizeContent(source.content) : null;
+  const skill = source.skill ?? null;
   const href = summary?.href ?? (skill ? skillHref(skill) : null);
   const title = summary?.title ?? skill?.title ?? null;
 
   if (!href || !title) {
     return (
       <div data-quoted-card="" data-card-media className="relative max-w-md overflow-hidden rounded-md bg-primary-soft">
-        <QuotedArt quote={quote} summary={summary} />
+        <QuotedArt source={source} summary={summary} goneLabel={goneLabel} />
       </div>
     );
   }
@@ -36,9 +35,9 @@ export function QuotedContentCard({ quote }: { quote: Quote }) {
         <ContentCardPost
           author={summary?.author ?? skill?.creator ?? null}
           meta=""
-          typeIcon={quotedTypeIcon(quote, summary)}
-          badges={<QuotedKicker quote={quote} summary={summary} />}
-          art={<QuotedArt quote={quote} summary={summary} />}
+          typeIcon={quotedTypeIcon(source, summary)}
+          badges={<QuotedKicker source={source} summary={summary} />}
+          art={<QuotedArt source={source} summary={summary} />}
           title={<ContentCardTitle href={href} title={title} />}
           footer={
             <Link href={href} data-open-original className={buttonClassName({ size: "sm", variant: "outline", className: "mr-2 shrink-0 gap-1.5" })}>
