@@ -37,9 +37,9 @@ export function QuoteCard({ quote: listed }: { quote: Quote }) {
         time={formatRelativeTime(quote.createdAt, language)}
         typeIcon={quotedTypeIcon(quote, summary)}
         status={<Badge variant="default">{t("quotes.badge")}</Badge>}
-        badges={<QuotedKicker quote={quote} summary={summary} />}
+        badges={<QuotedKicker source={quote} summary={summary} />}
         menu={<QuoteMenu quote={quote} onDeleted={() => setGone(true)} onNoteChange={setEditedNote} />}
-        art={<QuotedArt quote={quote} summary={summary} />}
+        art={<QuotedArt source={quote} summary={summary} />}
         title={summary ? <ContentCardTitle href={href} title={summary.title} /> : skill ? <ContentCardTitle href={href} title={skill.title} /> : null}
         footer={
           // `contents`: the buttons stay direct items of the shared action row; the wrapper only marks them as the QUOTE's own counters.

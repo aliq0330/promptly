@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "@/components/icons/arrow-left";
-import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Flag } from "@/components/icons/flag";
 import { Pencil } from "@/components/icons/pencil";
 import { ShieldAlert } from "@/components/icons/shield-alert";
@@ -17,16 +16,13 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { useToast } from "@/features/groups/use-toast";
 import { ReportModal } from "@/features/moderation/report-modal";
 import { communityPostReportTarget } from "./post-report";
-import { PostScopeProvider } from "./post-scope";
-import { summarizeContent } from "./content-summary";
-import { SkillDetailView } from "@/features/skills/skill-detail-view";
-import { ExtrasMenu } from "@/features/prompts/extras-menu";
-import { PostMenuExtras, type PostMenuExtra } from "@/features/prompts/post-menu-extras";
-import { PromptDetailView } from "@/features/prompts/prompt-detail-view";
-import { RequestDetailView } from "@/features/requests/request-detail-view";
-import { WorkflowDetailView } from "@/features/workflows/workflow-view";
-import { PresetDetailView } from "@/features/presets/preset-detail-view";
-import { PostEngagement, type EngageMode } from "./post-engagement";
+import type { PostMenuExtra } from "@/features/prompts/post-menu-extras";
+import { DetailActionBar, DetailComments } from "@/features/content/detail-parts";
+import { CommentSection } from "@/features/prompts/comment-section";
+import { ReactionSummary } from "@/features/reactions/reaction-summary";
+import { QuotedContentCard } from "@/features/quotes/quoted-content-card";
+import { PostCommentLink, PostLike, PostSave, PostShareButton, type EngageMode } from "./post-engagement";
+import { CommunityPostMenu } from "./post-page-menu";
 import { DeletePostDialog, EditNoteModal } from "./feed-tab";
 import { useCommunity } from "./use-community";
 import { fetchCommunityPostById, type CommunityPost } from "@/lib/supabase/communities";
@@ -34,7 +30,6 @@ import { can, isGroupStaff } from "@/lib/chat-groups";
 import { communityHref } from "@/lib/communities";
 import { formatRelativeTime, profileHref } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { EyeOff } from "@/components/icons/eye-off";
 import type { TranslationKey } from "@/lib/i18n/translations";
 
 const SHARED_LABEL: Record<CommunityPost["contentType"], TranslationKey> = {
@@ -134,12 +129,11 @@ export function CommunityPostPage() {
   if (canModerate && !mine) extras.push({ key: "moderate", label: t("communities.feed.removeAsStaff"), icon: <ShieldAlert size={16} />, danger: true, group: "safety", order: 55, onSelect: () => setDialog("moderate") });
   if (mine) extras.push({ key: "delete", label: t("communities.feed.deleteMine"), icon: <TrashIcon size={16} />, danger: true, group: "safety", order: 65, onSelect: () => setDialog("delete") });
 
-  const content = post.content;
-  const originalHref = content ? summarizeContent(content).href : null;
+  const commentsDisabledReason = mode === "open" ? undefined : mode === "join" ? t("communities.post.engage.joinToComment") : t("communities.post.engage.closed");
 
   return (
     <div data-community-post-page={post.id}>
-      {/* A flat strip edge to edge (no card), right under the header and on top of the band — the same side padding as the detail page. */}
+      {/* Alıntı sayfasıyla AYNI düzen (docs/history/513-*): başvuru şeridi (başvuran + rozet + ⋮ + not) ve HEMEN altında gönderinin eylem satırı, sonra başvurulan içeriğin YALNIZ kartı ve gönderinin yorumları. */}
       <section aria-label={t("communities.post.linked.appliedLabel")} className="border-b border-border-soft bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 lg:px-10">
           <Link href={feedHref} className="inline-flex items-center gap-1.5 text-small text-text-muted hover:text-text">
@@ -163,43 +157,31 @@ export function CommunityPostPage() {
                 <span>{formatRelativeTime(post.createdAt, language)}</span>
               </p>
             </div>
-            {/* İçerik yoksa (silinmiş/özel) menü, normal detay sayfalarıyla aynı kabukta yalnız gönderi işlerini taşır (docs/history/498-*). */}
-            {!content && extras.length > 0 && <ExtrasMenu items={extras} label={t("communities.feed.postMenu")} surface="detail" />}
+            <CommunityPostMenu post={post} extras={extras} />
           </div>
-          {post.note && <p data-post-note className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-surface-soft px-4 py-3 text-small text-text-secondary">{post.note}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border-soft pt-3">
-            <p className="min-w-0 flex-1 basis-56 text-caption text-text-muted">{t("communities.post.page.scopeHelp")}</p>
-            {originalHref && (
-              <Link href={originalHref} data-open-original className={buttonClassName({ size: "sm", variant: "outline", className: "ml-auto shrink-0 gap-1.5" })}>
-                {t("communities.post.linked.openOriginal")}
-                <ArrowUpRight size={16} aria-hidden />
-              </Link>
-            )}
+          {post.note && (
+            <p data-post-note className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-surface-soft px-4 py-3 text-body text-text">
+              {post.note}
+            </p>
+          )}
+          <div className="mt-3 border-t border-border-soft [&>div]:border-b-0">
+            <DetailActionBar below={<ReactionSummary contentType="community_post" id={post.id} likeCount={post.likeCount} />} end={<PostShareButton post={post} />}>
+              <PostLike post={post} mode={mode} onToast={show} size={20} />
+              <PostCommentLink post={post} size={20} />
+              <PostSave post={post} size={20} />
+            </DetailActionBar>
           </div>
         </div>
       </section>
 
-      <PostScopeProvider value={{ post, mode, onToast: show }}>
-        <PostMenuExtras items={extras}>
-          {content?.type === "prompt" && <PromptDetailView prompt={content.data} />}
-          {content?.type === "request" && <RequestDetailView request={content.data} />}
-          {content?.type === "workflow" && <WorkflowDetailView workflowId={content.data.id} />}
-          {content?.type === "preset" && <PresetDetailView presetId={content.data.id} />}
-          {content?.type === "skill" && <SkillDetailView skillId={content.data.id} />}
-        </PostMenuExtras>
-      </PostScopeProvider>
-
-      {!content && (
-        <div className="mx-auto w-full max-w-3xl space-y-4 px-3 py-4 sm:px-5">
-          <p className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-4 text-small text-text-muted">
-            <EyeOff size={16} aria-hidden /> {t("communities.feed.contentGone")}
-          </p>
-          <section className="space-y-2" aria-label={t("communities.post.page.commentsTitle")}>
-            <p className="text-caption text-text-muted">{t("communities.post.page.commentsHelp")}</p>
-            <PostEngagement post={post} mode={mode} onToast={show} highlightCommentId={highlightCommentId} />
-          </section>
+      <div className="mx-auto w-full max-w-6xl space-y-8 px-3 py-4 pb-16 sm:px-6 lg:px-8 lg:py-6">
+        <QuotedContentCard source={post} goneLabel={t("communities.feed.contentGone")} />
+        <div className="max-w-3xl">
+          <DetailComments>
+            <CommentSection target={{ communityPostId: post.id }} disabledReason={commentsDisabledReason} highlightCommentId={highlightCommentId} headless />
+          </DetailComments>
         </div>
-      )}
+      </div>
 
       {dialog === "edit" && (
         <EditNoteModal

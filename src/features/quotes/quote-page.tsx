@@ -125,7 +125,7 @@ export function QuotePage() {
       </section>
 
       <div className="mx-auto w-full max-w-6xl space-y-8 px-3 py-4 pb-16 sm:px-6 lg:px-8 lg:py-6">
-        <QuotedContentCard quote={quote} />
+        <QuotedContentCard source={quote} />
         <div className="max-w-3xl">
           <DetailComments>
             <CommentSection target={{ quoteId: quote.id }} highlightCommentId={highlightCommentId} headless />
