@@ -178,5 +178,59 @@ select public._as_user(:bob);
 select public._check(53, 'kapatılmış toplulukta sıradan üye davet edemez (forbidden)',
   public._try(format('select public.invite_to_chat_group(%L, array[%L]::uuid[])', public._g('public'), :eve)) like '%forbidden%');
 
+-- ============================================================================
+-- 5. Topluluk SONRADAN kapatılırsa bekleyen üye daveti "istek gönder"e döner (docs/history/516-*)
+-- ============================================================================
+reset role;
+insert into auth.users (id, email, raw_user_meta_data)
+select u.id::uuid, u.name || '@test.dev', jsonb_build_object('username', u.name, 'display_name', initcap(u.name))
+from (values ('b1000000-0000-4000-8000-000000000001','zed1'),('b1000000-0000-4000-8000-000000000002','zed2'),
+             ('b1000000-0000-4000-8000-000000000003','zed3'),('b1000000-0000-4000-8000-000000000004','zed4')) as u(id, name);
+select public._as_user(:alice);
+select (public.create_community('Davet donusum', 'acik', 'public', null, 50, array[:bob]::uuid[], 'general', 'members', 'members', null, false) ->> 'group_id')::uuid as v \gset flip_
+select public._as_user(:bob);
+select public.respond_community_invitation(public._inv(:'flip_v'::uuid, :bob), true, false);
+-- bob (üye) zed1 + zed3'ü, alice (sahip) zed2'yi açık toplulukta davet eder
+select public.invite_to_chat_group(:'flip_v'::uuid, array['b1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000003']::uuid[]);
+select public._as_user(:alice);
+select public.invite_to_chat_group(:'flip_v'::uuid, array['b1000000-0000-4000-8000-000000000002']::uuid[]);
+reset role;
+select public._check(60, 'açık toplulukta gönderilen üye davetinin bayrağı false (kapatılmadan önce)',
+  (select not requires_approval from public.chat_group_invitations where id = public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000001')));
+-- zed3'ü davet eden bob topluluktan ayrılır (artık üye değil → yetkisi yok sayılır)
+delete from public.conversation_members where conversation_id = :'flip_v'::uuid and user_id = :bob;
+-- topluluk kapatılır (gerçek RPC)
+select public._as_user(:alice);
+select (public.set_chat_group_visibility(:'flip_v'::uuid, 'restricted') ->> 'changed')::boolean as v \gset flip2_
+reset role;
+select public._check(61, 'açık → kapalı: bekleyen ÜYE daveti requires_approval=true olur',
+  :'flip2_v' = 't'
+  and (select requires_approval from public.chat_group_invitations where id = public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000001')));
+select public._check(62, 'açık → kapalı: bekleyen YETKİLİ (sahip) daveti değişmez (false kalır)',
+  (select not requires_approval from public.chat_group_invitations where id = public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000002')));
+select public._check(63, 'açık → kapalı: daveti gönderen artık üye değilse de onay istenir',
+  (select requires_approval from public.chat_group_invitations where id = public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000003')));
+select public._as_user('b1000000-0000-4000-8000-000000000001');
+select (public.respond_community_invitation(public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000001'), true, false) ->> 'outcome') as o \gset a64_
+select public._check(64, 'kapatıldıktan sonra üye davetini kabul eden üye OLMAZ, katılma isteği gider (outcome=requested)',
+  :'a64_o' = 'requested'
+  and not exists (select 1 from public.conversation_members where conversation_id = :'flip_v'::uuid and user_id = 'b1000000-0000-4000-8000-000000000001')
+  and exists (select 1 from public.chat_group_join_requests where group_id = :'flip_v'::uuid and user_id = 'b1000000-0000-4000-8000-000000000001' and status = 'pending'));
+select public._as_user('b1000000-0000-4000-8000-000000000002');
+select (public.respond_community_invitation(public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000002'), true, false) ->> 'outcome') as o \gset a65_
+select public._check(65, 'kapatıldıktan sonra YETKİLİ davetini kabul eden doğrudan üye olur (eski davranış)',
+  :'a65_o' = 'accepted'
+  and exists (select 1 from public.conversation_members where conversation_id = :'flip_v'::uuid and user_id = 'b1000000-0000-4000-8000-000000000002'));
+-- kapalı → açık: bayrak true kalsa da topluluk açıkken kabul doğrudan üyelik verir; sonra tekrar kapatmak bayrağı yine true yapar
+reset role;
+select public._as_user(:alice);
+select public.invite_to_chat_group(:'flip_v'::uuid, array['b1000000-0000-4000-8000-000000000004']::uuid[]);
+select public.set_chat_group_visibility(:'flip_v'::uuid, 'public');
+select public._as_user('b1000000-0000-4000-8000-000000000003');
+select (public.respond_community_invitation(public._inv(:'flip_v'::uuid, 'b1000000-0000-4000-8000-000000000003'), true, false) ->> 'outcome') as o \gset a66_
+select public._check(66, 'kapalı → açık: onay bayraklı eski üye daveti artık doğrudan üyelik verir (topluluk açık)',
+  :'a66_o' = 'accepted'
+  and exists (select 1 from public.conversation_members where conversation_id = :'flip_v'::uuid and user_id = 'b1000000-0000-4000-8000-000000000003'));
+
 select n, case when ok then 'PASS' else 'FAIL' end as result, name, detail from public._results order by n, name;
 select 'FAILED=' || count(*) filter (where not ok) || ' TOTAL=' || count(*) from public._results;
