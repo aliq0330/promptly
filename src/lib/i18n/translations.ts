@@ -2076,6 +2076,10 @@ export const translations = {
   "workflow.run.viewAria": { tr: "Workflow görünümü", en: "Workflow view" },
   "workflow.run.viewFlow": { tr: "Akış", en: "Flow" },
   "workflow.run.viewRun": { tr: "Adım adım", en: "Step by step" },
+  "workflow.run.viewBoard": { tr: "Pano", en: "Board" },
+  "workflow.board.aria": { tr: "Workflow panosu", en: "Workflow board" },
+  "workflow.board.hint": { tr: "Salt okunur: adımlar ve promptlar workflow'dan kendiliğinden çizilir, workflow değişince güncellenir.", en: "Read-only: steps and prompts are drawn from the workflow and update when it changes." },
+  "workflow.board.failed": { tr: "Pano yüklenemedi.", en: "Couldn't load the board." },
   "workflow.run.intro": {
     tr: "Promptly sunucularında model çalıştırmaz: her adımın prompt'unu kendi aracında çalıştır, sonucu aşağıya yapıştır — sonraki adımlarda girdi olarak karşına çıkar. İstersen metin adımlarını aşağıdan kendi API anahtarınla otomatik de çalıştırabilirsin. Yazdıkların yalnızca bu tarayıcı oturumunda tutulur, Promptly'ye gönderilmez.",
     en: "Promptly doesn't run any model on its servers: run each step's prompt in your own tool and paste the result below — it comes back as an input in the later steps. You can also run the text steps automatically with your own API key below. What you type stays in this browser session only and is never sent to Promptly.",

@@ -46,6 +46,7 @@ import type { Workflow, WorkflowStep, WorkflowVersion } from "@/types";
 import { categoryLabel } from "./step-meta";
 import { WorkflowFlow } from "./workflow-flow";
 import { WorkflowRunner } from "./workflow-runner";
+import { WorkflowBoardView } from "./workflow-board-view";
 import { WorkflowSpacePreview } from "./workflow-space-preview";
 import { WorkflowHistoryPanel } from "@/features/versions/content-history-panels";
 import { VersionRestoreToast } from "@/features/versions/version-restore-toast";
@@ -67,8 +68,8 @@ export function WorkflowDetailView({ workflowId }: { workflowId?: string } = {})
   const [versions, setVersions] = useState<WorkflowVersion[]>([]);
   // Content (the default) or history — history exists only when the workflow has versions, owner included.
   const [tab, setTab] = useState<"workflow" | "history">("workflow");
-  // "Akış" (the read-only flow) or "Adım adım" (the guided run); `?run=1` opens the run directly.
-  const [view, setView] = useState<"flow" | "run">(searchParams.get("run") === "1" ? "run" : "flow");
+  // "Akış" (the read-only flow), "Pano" (the same flow drawn as a board, 511) or "Adım adım" (the guided run); `?run=1` opens the run directly.
+  const [view, setView] = useState<"flow" | "board" | "run">(searchParams.get("run") === "1" ? "run" : "flow");
   const stepsRef = useRef<HTMLElement>(null);
   usePageTitle(data?.workflow.title);
 
@@ -267,13 +268,20 @@ export function WorkflowDetailView({ workflowId }: { workflowId?: string } = {})
                 onChange={setView}
                 items={[
                   { key: "flow", label: t("workflow.run.viewFlow") },
+                  { key: "board", label: t("workflow.run.viewBoard") },
                   { key: "run", label: t("workflow.run.viewRun") },
                 ]}
               />
             )
           }
         >
-          {view === "run" && steps.length > 0 ? <WorkflowRunner key={workflow.id} workflowId={workflow.id} steps={steps} /> : <WorkflowFlow steps={steps} />}
+          {view === "run" && steps.length > 0 ? (
+            <WorkflowRunner key={workflow.id} workflowId={workflow.id} steps={steps} />
+          ) : view === "board" && steps.length > 0 ? (
+            <WorkflowBoardView key={workflow.id} workflowId={workflow.id} />
+          ) : (
+            <WorkflowFlow steps={steps} />
+          )}
         </DetailSection>
         <WorkflowSpacePreview workflowId={workflow.id} />
         </>)}
