@@ -6,10 +6,8 @@ import { EngageCommentCount, EngageComments, EngageLike, EngageReactionSummary, 
 import { usePageTitle } from "@/components/layout/page-title";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Play } from "@/components/icons/play";
 import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { DetailSkeleton, NotFoundBlock } from "@/components/ui/detail-skeleton";
 import { useTeamContentRedirect } from "@/features/teams/team-return";
@@ -211,21 +209,6 @@ export function WorkflowDetailView({ workflowId }: { workflowId?: string } = {})
       actions={
         <DetailActionBar
           below={<EngageReactionSummary id={workflow.id} likeCount={workflow.likeCount} contentType="workflow" />}
-          primary={
-            steps.length > 0 && (
-              <Button
-                size="lg"
-                className="h-14 rounded-sm px-7 shadow-md"
-                onClick={() => {
-                  setTab("workflow");
-                  setView("run");
-                  requestAnimationFrame(() => stepsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
-                }}
-              >
-                <Play size={20} aria-hidden /> {t("workflow.run.start")}
-              </Button>
-            )
-          }
           end={
             <>
               <EngageQuoteSlot share={{ contentType: "workflow", workflow }} stats={{ contentType: "workflow", contentId: workflow.id, likeCount: workflow.likeCount, commentCount: workflow.commentCount, saveCount: workflow.saveCount }} size={20} />
