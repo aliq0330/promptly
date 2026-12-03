@@ -630,6 +630,57 @@ await scenario("8b telefon (511): Pano görünümü sayfayı yana taşırmaz (di
   assert.ok(await overflowFree(page), "yatay taşma yok");
 }, { viewport: { width: 390, height: 800 }, touch: true, guest: true });
 
+const openBoard = async (page) => {
+  await page.goto(wfUrl(1));
+  await page.getByRole("heading", { name: /Ürün lansman görseli/ }).first().waitFor();
+  await page.getByRole("tab", { name: "Pano" }).or(page.getByRole("button", { name: "Pano" })).first().click();
+  await page.locator("[data-workflow-board] [data-flow-node]").first().waitFor();
+  await page.waitForTimeout(250);
+};
+const boardScale = async (page) => Number(await page.locator("[data-board-scale]").getAttribute("data-board-scale"));
+
+await scenario("8c telefon (512): Pano ilk açılışta ekrana sığar — tek sütun, okunur ölçek, hiçbir adım kırpılmaz", async ({ page }) => {
+  await openBoard(page);
+  assert.equal(await page.locator("[data-board-columns]").getAttribute("data-board-columns"), "1", "telefonda tek sütun");
+  assert.ok((await boardScale(page)) >= 0.8, "yazı okunur ölçekte");
+  const view = await page.locator("[data-board-viewport]").boundingBox();
+  const nodes = page.locator("[data-workflow-board] [data-flow-node]");
+  for (let i = 0; i < (await nodes.count()); i += 1) {
+    const box = await nodes.nth(i).boundingBox();
+    assert.ok(box.x >= view.x - 1 && box.x + box.width <= view.x + view.width + 1, `adım ${i + 1} yatayda kırpılmaz`);
+  }
+  assert.equal(await page.locator("[data-board-viewport]").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true, "yatay kaydırma gerekmez");
+  assert.ok(await overflowFree(page), "sayfa yana taşmaz");
+  if (process.env.PANO_SHOT) await page.locator("[data-workflow-board]").screenshot({ path: process.env.PANO_SHOT });
+}, { viewport: { width: 390, height: 800 }, touch: true, guest: true });
+
+await scenario("8d (512): + / − yakınlaştırır-uzaklaştırır, Sığdır ilk ölçeğe döner; sınırlar düğmeyi kapatır", async ({ page }) => {
+  await openBoard(page);
+  const first = await boardScale(page);
+  await page.locator("[data-board-zoom-in]").click();
+  const zoomed = await boardScale(page);
+  assert.ok(zoomed > first * 1.2, "yakınlaştı");
+  assert.ok((await page.locator("[data-board-zoom-value]").innerText()).includes(String(Math.round(zoomed * 100))), "yüzde yazılır");
+  assert.equal(await page.locator("[data-board-viewport]").evaluate((el) => el.scrollWidth > el.clientWidth), true, "yakınlaşınca yatay kaydırılır");
+  await page.locator("[data-board-zoom-out]").click();
+  await page.locator("[data-board-zoom-out]").click();
+  assert.ok((await boardScale(page)) < first, "uzaklaştı");
+  await page.locator("[data-board-fit]").click();
+  assert.ok(Math.abs((await boardScale(page)) - first) < 0.01, "Sığdır ilk ölçeğe döner");
+  for (let i = 0; i < 12 && !(await page.locator("[data-board-zoom-in]").isDisabled()); i += 1) await page.locator("[data-board-zoom-in]").click();
+  assert.equal(await page.locator("[data-board-zoom-in]").isDisabled(), true, "üst sınırda + kapanır");
+  assert.ok(await overflowFree(page), "sayfa yana taşmaz");
+}, { viewport: { width: 390, height: 800 }, touch: true, guest: true });
+
+await scenario("8e masaüstü (512): geniş ekranda çok sütun, sığar; + / − burada da çalışır", async ({ page }) => {
+  await openBoard(page);
+  assert.ok(Number(await page.locator("[data-board-columns]").getAttribute("data-board-columns")) >= 3, "geniş ekranda 3–4 sütun");
+  assert.equal(await page.locator("[data-board-viewport]").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true);
+  const before = await boardScale(page);
+  await page.locator("[data-board-zoom-out]").click();
+  assert.ok((await boardScale(page)) < before);
+}, { viewport: { width: 1440, height: 900 }, guest: true });
+
 // ---------------------------------------------------------------- docs/history/339-*: tek yol, atomik aktarım, dayanıklı bağ
 
 const openAddToSpace = async (page) => {

@@ -17,6 +17,8 @@ export interface FlowOptions {
   showRelations: boolean;
   /** Bir satırdaki en çok adım (kalanı alt satıra sarar). */
   perRow?: number;
+  /** Yan yana adımlar arası boşluk (varsayılan `FLOW_GAP_X`); ok etiketinin sığması için geniş tutulabilir (Pano, docs/history/512-*). */
+  gapX?: number;
 }
 
 export interface FlowRelationLike {
@@ -59,6 +61,8 @@ export interface FlowArrow {
   label: string | null;
   labelX: number;
   labelY: number;
+  /** Etiketin en çok genişliği (doğal birim): aynı satırda adımlar arası boşluğa sığar, satır değiştirende daha geniştir. */
+  labelMax: number;
 }
 
 export interface FlowRelationPath {
@@ -102,16 +106,17 @@ function rowStride(options: FlowOptions): number {
 export function computeFlowLayout(steps: FlowStepLike[], options: FlowOptions, relations: FlowRelationLike[] = []): FlowLayout {
   const perRow = Math.max(1, options.perRow ?? FLOW_DEFAULT_PER_ROW);
   const count = steps.length;
+  const gapX = Math.max(FLOW_GAP_X, options.gapX ?? FLOW_GAP_X);
   const columns = Math.max(1, Math.min(count, perRow));
   const rows = Math.max(1, Math.ceil(count / columns));
-  const width = FLOW_PAD_X * 2 + columns * FLOW_NODE_W + (columns - 1) * FLOW_GAP_X;
+  const width = FLOW_PAD_X * 2 + columns * FLOW_NODE_W + (columns - 1) * gapX;
   const stride = rowStride(options);
   const height = FLOW_HEADER_H + rows * stride - FLOW_ROW_GAP + FLOW_PAD_BOTTOM;
 
   const nodes: FlowNode[] = steps.map((_, index) => {
     const row = Math.floor(index / columns);
     const col = index % columns;
-    return { index, row, x: FLOW_PAD_X + col * (FLOW_NODE_W + FLOW_GAP_X), y: FLOW_HEADER_H + row * stride, w: FLOW_NODE_W, h: FLOW_NODE_H };
+    return { index, row, x: FLOW_PAD_X + col * (FLOW_NODE_W + gapX), y: FLOW_HEADER_H + row * stride, w: FLOW_NODE_W, h: FLOW_NODE_H };
   });
 
   const links: FlowBox[] = options.showLinks
@@ -125,7 +130,7 @@ export function computeFlowLayout(steps: FlowStepLike[], options: FlowOptions, r
     const label = arrowLabel(steps[i], steps[i + 1]);
     const midA = a.y + FLOW_NODE_H / 2;
     if (a.row === b.row) {
-      arrows.push({ from: i, to: i + 1, path: `M${a.x + a.w + 4} ${midA}H${b.x - 6}`, label, labelX: a.x + a.w + FLOW_GAP_X / 2, labelY: midA - 16 });
+      arrows.push({ from: i, to: i + 1, path: `M${a.x + a.w + 4} ${midA}H${b.x - 6}`, label, labelX: a.x + a.w + gapX / 2, labelY: midA - 16, labelMax: options.gapX ? gapX - 8 : 120 });
     } else {
       // Satır sonundan sonraki satırın başına: sağ kenar boşluğundan aşağı, satır arasından sola, sol kenar boşluğundan düğüme.
       const rightX = a.x + a.w + 18;
@@ -139,6 +144,7 @@ export function computeFlowLayout(steps: FlowStepLike[], options: FlowOptions, r
         label,
         labelX: width / 2,
         labelY: betweenY - 12,
+        labelMax: 160,
       });
     }
   }
