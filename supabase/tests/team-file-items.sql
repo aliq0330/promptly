@@ -26,7 +26,7 @@ end $$;
 create or replace function public._try(q text) returns text language plpgsql as $$
 begin execute q; return 'ok'; exception when others then return sqlerrm; end $$;
 create or replace function public._g(key text) returns uuid language sql stable as $$ select v::uuid from public._ctx where k = key $$;
-create or replace function public._state(i uuid) returns text language sql security definer as $$ select rev_state from public.space_items where id = i $$;
+create or replace function public._state(i uuid) returns text language sql security definer as $$ select rev_state from public.space_items_resolved where id = i $$;
 create or replace function public._n(q text) returns integer language plpgsql security definer as $$
 declare r integer; begin execute q into r; return r; end $$;
 grant execute on function public._check(int, text, boolean, text), public._as_user(text), public._try(text), public._g(text), public._state(uuid), public._n(text) to public;
@@ -51,8 +51,8 @@ select public.team_create_board(:'p_v'::uuid, 'Pano B', :'f1_v'::uuid) as v \gse
 select public.team_create_board(:'p_v'::uuid, 'Banyo panosu', :'f2_v'::uuid) as v \gset b3_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F1', :'f1_v'), ('F2', :'f2_v'), ('B1', :'b1_v'), ('B2', :'b2_v'), ('B3', :'b3_v');
-insert into public._ctx select 'A1', id::text from public.spaces where team_file_id = public._g('F1') and team_area_main;
-insert into public._ctx select 'A2', id::text from public.spaces where team_file_id = public._g('F2') and team_area_main;
+insert into public._ctx select 'A1', id::text from public.spaces_with_team where team_file_id = public._g('F1') and team_area_main;
+insert into public._ctx select 'A2', id::text from public.spaces_with_team where team_file_id = public._g('F2') and team_area_main;
 
 -- Herkese açık, yayınlanmış bir prompt (başvuru için) ve kişisel bir Space (sızıntı denemesi için).
 insert into public.prompts (id, author_id, title, description, prompt_text, content_type, status, visibility) values
@@ -74,7 +74,7 @@ insert into public._ctx values ('N1', :'n1_v');
 select public._check(1, 'panoya eklenen not için ana alanda asıl öğe açıldı', (select count(*) from public.space_items where space_id = public._g('A1') and kind = 'note' and file_item_id is null) = 1);
 select public._check(2, 'pano satırı asıl öğeye bağlı ve içeriği aynı', (
   select m.file_item_id = c.id and m.title = c.title and m.body = c.body and m.created_by = c.created_by
-    from public.space_items m join public.space_items c on c.id = m.file_item_id where m.id = :'n1_v'::uuid));
+    from public.space_items_resolved m join public.space_items_resolved c on c.id = m.file_item_id where m.id = :'n1_v'::uuid));
 select public._check(3, 'lider eklediği için ikisi de onaylı', (select count(distinct rev_state) = 1 and min(rev_state) = 'approved' from public.space_items where id = :'n1_v'::uuid or id = (select file_item_id from public.space_items where id = :'n1_v'::uuid)));
 insert into public._ctx select 'C1', file_item_id::text from public.space_items where id = :'n1_v'::uuid;
 
@@ -88,7 +88,7 @@ select public.team_board_place_items(public._g('B2'), array[public._g('C1')], 40
 reset role;
 select public._check(4, 'yerleştirme bir yansıma kurar', (:'pl_v'::jsonb ->> 'placed')::int = 1 and (select count(*) from public.space_items where space_id = public._g('B2') and file_item_id = public._g('C1')) = 1);
 select public._check(5, 'aynı öğe aynı panoya ikinci kez konmaz (atlanır)', (:'pl2_v'::jsonb ->> 'placed')::int = 0 and (:'pl2_v'::jsonb ->> 'skipped')::int = 1);
-select public._check(6, 'yansıma içeriği asıl öğeden gelir', (select title = 'Dolap' and body = 'mat beyaz' from public.space_items where space_id = public._g('B2') and file_item_id = public._g('C1')));
+select public._check(6, 'yansıma içeriği asıl öğeden gelir', (select title = 'Dolap' and body = 'mat beyaz' from public.space_items_resolved where space_id = public._g('B2') and file_item_id = public._g('C1')));
 set role authenticated;
 select public._as_user(:carol);
 select (select (f ->> 'item_count')::int from jsonb_array_elements(public.team_project_get(public._g('P')) -> 'files') f where f ->> 'id' = public._g('F1')::text) as v \gset cnt_
@@ -103,8 +103,8 @@ select public._as_user(:carol);
 select public._try(format($$update public.space_items set title = 'Dolap 2', body = 'ahşap' where id = %L$$, public._g('N1'))) as v \gset ed_
 reset role;
 select public._check(8, 'liderin pano satırından yazdığı içerik asıl öğeye ve öteki panodaki yansımaya yayılır', :'ed_v' = 'ok'
-  and (select title from public.space_items where id = public._g('C1')) = 'Dolap 2'
-  and (select body from public.space_items where space_id = public._g('B2') and file_item_id = public._g('C1')) = 'ahşap');
+  and (select title from public.space_items_resolved where id = public._g('C1')) = 'Dolap 2'
+  and (select body from public.space_items_resolved where space_id = public._g('B2') and file_item_id = public._g('C1')) = 'ahşap');
 set role authenticated;
 select public._as_user(:dave);
 select public._check(9, 'onaylı içeriği düzenleyici yansımadan da değiştiremez', public._try(format($$update public.space_items set title = 'X' where id = %L$$, (select id from public.space_items where space_id = public._g('B2') and file_item_id = public._g('C1')))) like '%review_content_locked%');
@@ -159,7 +159,7 @@ reset role;
 select public._check(22, 'onay yansıma kimliğiyle verilince ikisi de onaylanır', :'dc_v'::int = 1 and public._state(public._g('DN')) = 'approved' and public._state((select file_item_id from public.space_items where id = public._g('DN'))) = 'approved');
 set role authenticated;
 select public._as_user(:frank);
-select public._check(23, 'onaydan sonra görüntüleyici görür', (select count(*) from public.space_items where title = 'Dave notu') = 2);
+select public._check(23, 'onaydan sonra görüntüleyici görür', (select count(*) from public.space_items_resolved where title = 'Dave notu') = 2);
 reset role;
 
 -- ============================================================================================================================================
@@ -301,9 +301,9 @@ insert into public.space_items (space_id, kind, title, body, created_by) values 
 select public.team_transfer_items(public._g('B1'), public._g('B2'), array[:'mv_v'::uuid], false, '{}'::jsonb) as v \gset tr_
 reset role;
 select public._check(56, 'eski taşıma yansımayı taşır: asıl öğe tek, pano değişir', (:'tr_v'::jsonb ->> 'done')::int = 1
-  and (select count(*) from public.space_items where title = 'Taşınan' and file_item_id is null) = 1
-  and (select count(*) from public.space_items where title = 'Taşınan' and space_id = public._g('B2') and file_item_id is not null) = 1
-  and (select count(*) from public.space_items where title = 'Taşınan' and space_id = public._g('B1')) = 0);
+  and (select count(*) from public.space_items_resolved where title = 'Taşınan' and file_item_id is null) = 1
+  and (select count(*) from public.space_items_resolved where title = 'Taşınan' and space_id = public._g('B2') and file_item_id is not null) = 1
+  and (select count(*) from public.space_items_resolved where title = 'Taşınan' and space_id = public._g('B1')) = 0);
 
 -- Dönüşüm: tetikleyiciler kapalıyken (eski veri gibi) bağsız satır yaz, sonra dönüşümü çalıştır.
 set session_replication_role = replica;
@@ -312,12 +312,12 @@ insert into public.space_items (space_id, kind, media_url, created_by, rev_state
   'https://x.supabase.co/storage/v1/object/public/space-media/' || public._g('B1')::text || '/aaaaaaaa-1111-4111-8111-111111111111.png', :carol::uuid, 'approved');
 set session_replication_role = origin;
 select public._team_backfill_file_items() as v \gset bf_
-select public._check(57, 'dönüşüm bağsız satırları bağlar', :'bf_v'::int >= 3 and (select count(*) from public.space_items s join public.spaces sp on sp.id = s.space_id where sp.team_project_id is not null and sp.team_file_id is not null and not sp.team_area_main and s.file_item_id is null and public._team_file_kind(s.kind, s.attached_item_id)) = 0);
+select public._check(57, 'dönüşüm bağsız satırları bağlar', :'bf_v'::int >= 3 and (select count(*) from public.space_items s join public.spaces_with_team sp on sp.id = s.space_id where sp.team_project_id is not null and sp.team_file_id is not null and not sp.team_area_main and s.file_item_id is null and public._team_file_kind(s.kind, s.attached_item_id)) = 0);
 select public._check(58, 'dönüşüm: değişmez kimlikli içerik (aynı görsel) mevcut asıl öğede birleşir; kimliksiz notlar ayrı kalır',
-  (select count(*) from public.space_items where space_id = public._g('A1') and kind = 'image') = 1
-  and (select count(*) from public.space_items where kind = 'image' and file_item_id is not null) = 2
-  and (select count(*) from public.space_items where title = 'Eski not' and file_item_id is null) = 2
-  and (select count(*) from public.space_items where title = 'Eski not' and file_item_id is not null) = 2);
+  (select count(*) from public.space_items_resolved where space_id = public._g('A1') and kind = 'image') = 1
+  and (select count(*) from public.space_items_resolved where kind = 'image' and file_item_id is not null) = 2
+  and (select count(*) from public.space_items_resolved where title = 'Eski not' and file_item_id is null) = 2
+  and (select count(*) from public.space_items_resolved where title = 'Eski not' and file_item_id is not null) = 2);
 select public._check(59, 'dönüşüm ikinci kez çalışınca bir şey değiştirmez', public._team_backfill_file_items() = 0);
 
 

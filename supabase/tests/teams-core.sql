@@ -37,7 +37,7 @@ grant execute on function public._check(int, text, boolean, text), public._as_us
 -- (c) ekip üyesi olmayanın satırı YOK.
 create or replace function public._inv() returns boolean language sql security definer as $$
   select not exists (
-    select 1 from public.spaces s
+    select 1 from public.spaces_with_team s
      where s.team_id is not null and (
        (select count(*) from public.space_members x where x.space_id = s.id and x.role = 'owner') <> 1
        or not exists (select 1 from public.space_members x join public.team_members tm on tm.team_id = s.team_id and tm.user_id = x.user_id and tm.role = 'owner'
@@ -69,9 +69,9 @@ insert into public.team_group_members (group_id, user_id) values (public._g('G')
 
 -- 1) Kurulum ----------------------------------------------------------------------------------------------------------------------------
 select public._check(1, 'team_create: ekip + sahip üyeliği kuruldu, kütüphane Space’i AÇILMAZ (docs/history/362-*); kısa ad Türkçe karaktersiz',
-  (select slug = 'atolye-mor' and name = 'Atölye Mor' and library_space_id is null from public.teams where id = public._g('T'))
+  (select slug = 'atolye-mor' and name = 'Atölye Mor' from public.teams where id = public._g('T'))
   and (select role from public.team_members where team_id = public._g('T') and user_id = :alice) = 'owner'
-  and not exists (select 1 from public.spaces where team_id = public._g('T')));
+  and not exists (select 1 from public.spaces_with_team where team_id = public._g('T')));
 select public._check(2, 'sayaçlar: 4 üye, 1 konuk, 0 Space',
   (select member_count = 4 and guest_count = 1 and space_count = 0 from public.teams where id = public._g('T')));
 select public._check(3, 'aynı adla ikinci ekip benzersiz kısa ad alır',
@@ -122,7 +122,7 @@ set role authenticated;
 select public._as_user(:carol);
 select public.team_create_space(public._g('T'), 'Moodboard', '', 'moodboard', array['Referanslar']) as v \gset s1_
 select public._check(18, 'düzenleyici ekibe Space açar; Space sahibi ekip sahibi, kuran kişi Space’in yöneticisi', :'s1_v' is not null
-  and (select owner_id = :alice::uuid and team_creator_id = :carol::uuid and visibility = 'private' from public.spaces where id = :'s1_v')
+  and (select owner_id = :alice::uuid and team_creator_id = :carol::uuid and visibility = 'private' from public.spaces_with_team where id = :'s1_v')
   and public.space_role(:'s1_v') = 'owner');
 select public._as_user(:dave);
 select public._check(19, 'üye Space açamaz', public._try(format($$select public.team_create_space(%L, %L)$$, public._g('T'), 'Hile')) like '%team_forbidden%');
@@ -194,7 +194,7 @@ reset role;
 insert into public.team_access (team_id, space_id, subject_type, subject_id, level) values (public._g('T'), public._g('S1'), 'member', :dave, 'edit');
 delete from public.team_members where team_id = public._g('T') and user_id = :dave;
 select public._check(37, 'üye çıkarılınca Space satırları, kişiye özel erişim girişi ve sayaç temizlenir',
-  not exists (select 1 from public.space_members where user_id = :dave and space_id in (select id from public.spaces where team_id = public._g('T')))
+  not exists (select 1 from public.space_members where user_id = :dave and space_id in (select id from public.spaces_with_team where team_id = public._g('T')))
   and not exists (select 1 from public.team_access where subject_id = :dave)
   and (select member_count from public.teams where id = public._g('T')) = 3);
 select public._check(38, 'DEĞİŞMEZ (üye çıkarıldıktan sonra)', public._inv());
@@ -215,8 +215,11 @@ select public._check(43, 'teams, team_access ve team_audit’e doğrudan yazıla
   and public._try(format($$delete from public.team_audit where team_id = %L$$, public._g('T'))) like '%permission denied%');
 select public._check(44, 'ekip Space’ine doğrudan üye eklenemez/silinemez (space_team_managed)',
   public._try(format($$insert into public.space_members (space_id, user_id, role) values (%L, %L, 'editor')$$, public._g('S1'), :frank)) ~ 'space_team_managed|permission denied|row-level security'
-  and public._try(format($$update public.spaces set team_id = null where id = %L$$, public._g('S1'))) ~ 'space_invalid|permission denied'
-  and public._try(format($$update public.spaces set visibility = 'public' where id = %L$$, public._g('S1'))) ~ 'space_team_managed|space_invalid');
+  and public._try(case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'spaces' and column_name = 'team_id')
+                       then format($$update public.spaces set team_id = null where id = %L$$, public._g('S1'))
+                       else format($$update public.team_areas set team_id = null where space_id = %L$$, public._g('S1')) end) ~ 'space_invalid|permission denied'
+  and (coalesce(public._try(format($$update public.spaces set visibility = 'public' where id = %L$$, public._g('S1'))), '') ~ 'space_team_managed|space_invalid'
+       or (select visibility from public.spaces where id = public._g('S1')) = 'private'));
 select public._as_user(:bobby);
 reset role;
 
@@ -278,11 +281,11 @@ insert into public.team_members (team_id, user_id, role) values (public._g('T2')
 select public._check(58, 'ikinci ekipte yansıma çalışıyor (bobby üye → görüntüleyici)', (select role from public.space_members where space_id = :'gs_v' and user_id = :bobby) = 'viewer' and public._inv());
 delete from public.teams where id = public._g('T2');
 select public._check(59, 'ekip silinince Space’ler SİLİNMEZ: sahibin kişisel Space’i olur, ekip üyelerinin erişimi kalkar',
-  (select team_id is null and owner_id = :gina::uuid and team_access_mode = 'all' from public.spaces where id = :'gs_v')
+  (select team_id is null and owner_id = :gina::uuid and coalesce(team_access_mode, 'all') = 'all' from public.spaces_with_team where id = :'gs_v')
   and not exists (select 1 from public.space_members where space_id = :'gs_v' and user_id = :bobby)
   and exists (select 1 from public.space_members where space_id = :'gs_v' and user_id = :gina and role = 'owner'));
 select public._check(60, 'ekip silinince kütüphane Space’i de kişisel olarak kalır; denetim kayıtları temizlenir; üyelikler gider',
-  not exists (select 1 from public.spaces where team_id = public._g('T2')) and not exists (select 1 from public.team_members where team_id = public._g('T2'))
+  not exists (select 1 from public.spaces_with_team where team_id = public._g('T2')) and not exists (select 1 from public.team_members where team_id = public._g('T2'))
   and not exists (select 1 from public.team_audit where team_id = public._g('T2')));
 
 -- 11) Anon ---------------------------------------------------------------------------------------------------------------------------------

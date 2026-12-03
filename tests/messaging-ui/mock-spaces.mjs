@@ -350,7 +350,7 @@ export function setupSpaces(db) {
     if (handled) return handled;
 
     // ---- tablolar ----
-    if (table === "spaces") {
+    if (table === "spaces" || table === "spaces_with_team") {
       if (method === "GET") return rows(applyFilters(db.spaces, q).filter((s) => canRead(s.id, uid)));
       if (method === "PATCH") {
         const targets = applyFilters(db.spaces, q).filter((s) => roleOf(s.id, uid) === "owner");
@@ -385,7 +385,8 @@ export function setupSpaces(db) {
       return rows(list.map((a) => ({ ...a, actor: person(a.actor_id) })));
     }
     for (const [name, key] of [["space_items", "spaceItems"], ["space_groups", "spaceGroups"], ["space_palettes", "spacePalettes"], ["space_connections", "spaceConnections"]]) {
-      if (table !== name) continue;
+      // `space_items_resolved` (docs/history/518-*) okuma görünümüdür: tabloyla aynı satırları verir (yansıma içeriği asıldan çözülür).
+      if ((table === "space_items_resolved" ? "space_items" : table) !== name) continue;
       if (method === "GET") {
         let list = applyFilters(db[key], q).filter((r) => canRead(r.space_id, uid));
         if (name === "space_items") list = list.filter((r) => !r.is_private || roleOf(r.space_id, uid));

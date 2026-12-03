@@ -58,8 +58,8 @@ select public.team_create('Atölye', 'açıklama', 'primary') as v \gset t_
 reset role;
 insert into public._ctx values ('T', :'t_v');
 insert into public.team_members (team_id, user_id, role) values (public._g('T'), :bobby, 'admin'), (public._g('T'), :carol, 'editor'), (public._g('T'), :dave, 'member');
-select public._check(5, 'team_create kütüphane Space''i açmaz', (select library_space_id from public.teams where id = public._g('T')) is null
-  and (select count(*) from public.spaces where team_id = public._g('T')) = 0);
+select public._check(5, 'team_create kütüphane Space''i açmaz', (select to_jsonb(t) ->> 'library_space_id' from public.teams t where id = public._g('T')) is null
+  and (select count(*) from public.spaces_with_team where team_id = public._g('T')) = 0);
 select public._check(6, 'yeni ekip: kanal + üye sayıları sağlam', (select channel_count from public.teams where id = public._g('T')) >= 1
   and (select member_count from public.teams where id = public._g('T')) = 4);
 
@@ -83,8 +83,8 @@ select public.team_create_file(:'p_v'::uuid, 'Mutfak') as v \gset f_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F', :'f_v');
 -- (docs/history/368-*) proje geneli alan artık otomatik açılmaz: öğeler dosya alanındadır.
-select s.id as v from public.spaces s where s.team_file_id = :'f_v'::uuid and s.team_area_main \gset a_
-select s.id as v from public.spaces s where s.team_file_id = :'f_v'::uuid and s.team_area_main \gset fa_
+select s.id as v from public.spaces_with_team s where s.team_file_id = :'f_v'::uuid and s.team_area_main \gset a_
+select s.id as v from public.spaces_with_team s where s.team_file_id = :'f_v'::uuid and s.team_area_main \gset fa_
 set role authenticated;
 select public._as_user(:dave);
 insert into public.space_items (space_id, kind, title, body, created_by, updated_by) values (:'fa_v'::uuid, 'note', 'Dave notu', 'a', :dave::uuid, :dave::uuid) returning id as v \gset i1_
@@ -123,12 +123,12 @@ reset role;
 select public._check(17, 'devir sonrası Carol''ın 2 notu Bobby''de, öğe silinmedi', (select count(*) from public.space_items where created_by = :bobby::uuid) = 2 and (select count(*) from public.space_items where space_id in (:'a_v'::uuid, :'fa_v'::uuid)) = 3);
 
 -- 6) Ekip alanları sağlam, eski ekip Space'i artık hiç açılamaz --------------------------------------------------------------------------------
-select public._check(18, 'proje alanı (team_area) yerinde ve gizli', (select count(*) from public.spaces where team_project_id = :'p_v'::uuid and kind = 'team_area' and visibility = 'private') >= 1);
+select public._check(18, 'proje alanı (team_area) yerinde ve gizli', (select count(*) from public.spaces_with_team where team_project_id = :'p_v'::uuid and kind = 'team_area' and visibility = 'private') >= 1);
 set role authenticated;
 select public._as_user(:alice);
 select public._check(19, 'ekip kütüphanesi Space''i oluşturma yolu kalmadı (team_create_space kütüphane türünü reddeder ya da yok)',
   public._try(format($$select public.team_create_space(%L, 'K', '', 'team_library', null, 'all', false)$$, public._g('T'))) <> 'ok'
-  or (select count(*) from public.spaces where team_id = public._g('T') and kind = 'team_library') = 0);
+  or (select count(*) from public.spaces_with_team where team_id = public._g('T') and kind = 'team_library') = 0);
 reset role;
 
 select n, name, ok, detail from public._results where not ok order by n;

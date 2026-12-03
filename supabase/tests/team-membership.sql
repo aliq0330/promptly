@@ -33,7 +33,7 @@ create or replace function public._g(key text) returns uuid language sql stable 
 create or replace function public._role(p_user uuid) returns text language sql security definer as $$ select role from public.team_members where team_id = public._g('T') and user_id = p_user $$;
 create or replace function public._inv() returns boolean language sql security definer as $$
   select not exists (
-    select 1 from public.spaces s where s.team_id is not null and (
+    select 1 from public.spaces_with_team s where s.team_id is not null and (
        (select count(*) from public.space_members x where x.space_id = s.id and x.role = 'owner') <> 1
        or not exists (select 1 from public.team_members tm join public.space_members x on x.user_id = tm.user_id and x.space_id = s.id and x.role = 'owner'
                        where tm.team_id = s.team_id and tm.role = 'owner' and s.owner_id = tm.user_id)
@@ -49,8 +49,16 @@ reset role;
 insert into public._ctx values ('T', :'t_v');
 -- 'LIB' = içeriğin yaşadığı ekip alanı (eski kütüphane Space'i kalktı, docs/history/362-*); sıradan bir ekip Space'i.
 select set_config('promptly.team_sync', '1', false);
+-- 518 Faz 3: ekip alanı sütunları team_areas'a taşınabilir (contract sonrası spaces'te yok) — iki şemada da çalışır
+select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'spaces' and column_name = 'team_id') as legacy_v \gset
+\if :legacy_v
 insert into public.spaces (owner_id, title, description, kind, visibility, team_id, team_creator_id, team_access_mode, updated_by)
   values (:alice, 'Ortak Space', '', 'free', 'private', public._g('T'), :alice, 'all', :alice) returning id as v \gset lib_
+\else
+insert into public.spaces (owner_id, title, description, kind, visibility, updated_by)
+  values (:alice, 'Ortak Space', '', 'free', 'private', :alice) returning id as v \gset lib_
+insert into public.team_areas (space_id, team_id, creator_id, access_mode) values (:'lib_v', public._g('T'), :alice, 'all');
+\endif
 select set_config('promptly.team_sync', '', false);
 insert into public._ctx values ('LIB', :'lib_v');
 
@@ -295,7 +303,7 @@ select public._check(61, 'kendine/ekip dışına devredilemez', public._try(form
 select public.team_transfer_ownership(public._g('T'), :bobby);
 reset role;
 select public._check(62, 'devir: bobby sahip, alice yönetici; ekip Space’lerinin sahibi de bobby', public._role(:bobby) = 'owner' and public._role(:alice) = 'admin'
-  and not exists (select 1 from public.spaces where team_id = public._g('T') and owner_id <> :bobby) and public._inv());
+  and not exists (select 1 from public.spaces_with_team where team_id = public._g('T') and owner_id <> :bobby) and public._inv());
 set role authenticated;
 select public._as_user(:alice);
 select public._check(63, 'eski sahip artık ekibi silemez; yanlış ad onayı reddedilir', public._try(format($$select public.team_delete(%L, 'Atölye Mor')$$, public._g('T'))) like '%team_forbidden%');
@@ -331,7 +339,7 @@ select public._as_user(:gina);
 select public.team_delete(:'t2_v', 'silinecek ekip');
 reset role;
 select public._check(65, 'ekip silinir (ad büyük/küçük harf farksız); Space’ler SİLİNMEZ, sahibin kişisel Space’i olur; üyeler bilgilendirilir',
-  not exists (select 1 from public.teams where id = :'t2_v') and (select team_id is null and owner_id = :gina::uuid from public.spaces where id = :'s2_v')
+  not exists (select 1 from public.teams where id = :'t2_v') and (select team_id is null and owner_id = :gina::uuid from public.spaces_with_team where id = :'s2_v')
   and (select count(*) from public.notifications where recipient_id = :hank and message like '%ekibi silindi%') = 1);
 set role authenticated;
 select public._as_user(:gina);

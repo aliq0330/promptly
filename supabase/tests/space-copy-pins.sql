@@ -53,7 +53,7 @@ select public.team_create_file(:'p_v'::uuid, 'Mutfak Moodboard') as v \gset f_
 select public.team_create_board(:'p_v'::uuid, 'Mutfak Moodboard', :'f_v'::uuid) as v \gset b_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F', :'f_v'), ('B', :'b_v');
-insert into public._ctx select 'MAIN', id::text from public.spaces where team_file_id = public._g('F') and team_area_main;
+insert into public._ctx select 'MAIN', id::text from public.spaces_with_team where team_file_id = public._g('F') and team_area_main;
 
 set role authenticated;
 select public._as_user(:carol);
