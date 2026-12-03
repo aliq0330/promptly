@@ -43,7 +43,7 @@ select public.team_create_project(public._g('T'), 'Villa', '', 'selected', 'view
 select public.team_create_file(:'p_v'::uuid, 'Mutfak') as v \gset f1_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F1', :'f1_v');
-insert into public._ctx select 'A1', id::text from public.spaces where team_file_id = public._g('F1') and team_area_main;
+insert into public._ctx select 'A1', id::text from public.spaces_with_team where team_file_id = public._g('F1') and team_area_main;
 
 -- Öğeler: dave 4 not ekler; n1 bekliyor, n2 değişiklik istendi, n3 onaylandı, n4 taslak kalır.
 set role authenticated;

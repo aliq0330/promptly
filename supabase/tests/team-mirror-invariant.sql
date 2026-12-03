@@ -140,7 +140,7 @@ select public._check(11, 'prompt yansımasının başvuru sütunları asılla ay
 
 -- 8) Asıl öğe görünümü (518 Faz 0b): yalnız ana alandaki asıl öğeler, yansıma yok, ziyaretçiye kapalı
 select public._check(12, 'team_file_items_v yansıma içermez ve ana alandaki asıl öğeleri verir',
-  (select count(*) from public.team_file_items_v) = (select count(*) from public.space_items i join public.spaces s on s.id = i.space_id where i.file_item_id is null and s.team_area_main and s.team_file_id is not null)
+  (select count(*) from public.team_file_items_v) = (select count(*) from public.space_items i join public.spaces_with_team s on s.id = i.space_id where i.file_item_id is null and s.team_area_main and s.team_file_id is not null)
   and (select count(*) from public.team_file_items_v v join public.space_items i on i.id = v.id where i.file_item_id is not null) = 0);
 set role anon;
 select public._check(13, 'team_file_items_v ziyaretçiye kapalı', not has_table_privilege('anon', 'public.team_file_items_v', 'select'));

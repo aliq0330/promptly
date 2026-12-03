@@ -51,8 +51,8 @@ select public.team_create_board(:'p_v'::uuid, 'Pano B', :'f1_v'::uuid) as v \gse
 select public.team_create_board(:'p_v'::uuid, 'Banyo panosu', :'f2_v'::uuid) as v \gset b3_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F1', :'f1_v'), ('F2', :'f2_v'), ('B1', :'b1_v'), ('B2', :'b2_v'), ('B3', :'b3_v');
-insert into public._ctx select 'A1', id::text from public.spaces where team_file_id = public._g('F1') and team_area_main;
-insert into public._ctx select 'A2', id::text from public.spaces where team_file_id = public._g('F2') and team_area_main;
+insert into public._ctx select 'A1', id::text from public.spaces_with_team where team_file_id = public._g('F1') and team_area_main;
+insert into public._ctx select 'A2', id::text from public.spaces_with_team where team_file_id = public._g('F2') and team_area_main;
 
 -- Herkese açık, yayınlanmış bir prompt (başvuru için) ve kişisel bir Space (sızıntı denemesi için).
 insert into public.prompts (id, author_id, title, description, prompt_text, content_type, status, visibility) values
@@ -312,7 +312,7 @@ insert into public.space_items (space_id, kind, media_url, created_by, rev_state
   'https://x.supabase.co/storage/v1/object/public/space-media/' || public._g('B1')::text || '/aaaaaaaa-1111-4111-8111-111111111111.png', :carol::uuid, 'approved');
 set session_replication_role = origin;
 select public._team_backfill_file_items() as v \gset bf_
-select public._check(57, 'dönüşüm bağsız satırları bağlar', :'bf_v'::int >= 3 and (select count(*) from public.space_items s join public.spaces sp on sp.id = s.space_id where sp.team_project_id is not null and sp.team_file_id is not null and not sp.team_area_main and s.file_item_id is null and public._team_file_kind(s.kind, s.attached_item_id)) = 0);
+select public._check(57, 'dönüşüm bağsız satırları bağlar', :'bf_v'::int >= 3 and (select count(*) from public.space_items s join public.spaces_with_team sp on sp.id = s.space_id where sp.team_project_id is not null and sp.team_file_id is not null and not sp.team_area_main and s.file_item_id is null and public._team_file_kind(s.kind, s.attached_item_id)) = 0);
 select public._check(58, 'dönüşüm: değişmez kimlikli içerik (aynı görsel) mevcut asıl öğede birleşir; kimliksiz notlar ayrı kalır',
   (select count(*) from public.space_items_resolved where space_id = public._g('A1') and kind = 'image') = 1
   and (select count(*) from public.space_items_resolved where kind = 'image' and file_item_id is not null) = 2

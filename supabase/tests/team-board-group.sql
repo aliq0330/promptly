@@ -52,8 +52,8 @@ select public.team_create_file(:'p_v'::uuid, 'Mutfak') as v \gset f1_
 select public.team_create_project(public._g('T'), 'Bahçe', '', 'selected', 'view', '[]'::jsonb) as v \gset q_
 reset role;
 insert into public._ctx values ('P', :'p_v'), ('F1', :'f1_v'), ('Q', :'q_v');
-insert into public._ctx select 'A1', id::text from public.spaces where team_file_id = public._g('F1') and team_area_main;
-insert into public._ctx select 'AQ', id::text from public.spaces where team_project_id = public._g('Q') and team_area_main;
+insert into public._ctx select 'A1', id::text from public.spaces_with_team where team_file_id = public._g('F1') and team_area_main;
+insert into public._ctx select 'AQ', id::text from public.spaces_with_team where team_project_id = public._g('Q') and team_area_main;
 
 -- ============================================================================================================================================
 -- 1) Pano grubu: sıra + `areas`
@@ -66,7 +66,7 @@ select public.team_create_board_in_group(:'b1_v'::uuid, 'Sunum') as v \gset b2_
 select public.team_create_board_in_group(:'b1_v'::uuid, 'Referans') as v \gset b3_
 reset role;
 insert into public._ctx values ('B1', :'b1_v'), ('B2', :'b2_v'), ('B3', :'b3_v');
-select public._check(1, 'yeni pano grubun sonuna sıralanır', (select array_agg(id order by team_board_position, created_at) from public.spaces where team_file_id = public._g('F1') and not team_area_main) = array[public._g('B1'), public._g('B2'), public._g('B3')]);
+select public._check(1, 'yeni pano grubun sonuna sıralanır', (select array_agg(id order by team_board_position, created_at) from public.spaces_with_team where team_file_id = public._g('F1') and not team_area_main) = array[public._g('B1'), public._g('B2'), public._g('B3')]);
 set role authenticated;
 select public._as_user(:dave);
 select public._check(2, 'düzenleyici sırayı değiştirir', public._try(format($$select public.team_reorder_boards(%L, %L, array[%L, %L, %L]::uuid[])$$, public._g('P'), public._g('F1'), public._g('B3'), public._g('B1'), public._g('B2'))) = 'ok');
@@ -239,10 +239,10 @@ select public.team_create_board(public._g('P'), 'Bağımsız C', public._g('F1')
 select public.team_create_board(public._g('P'), 'Tek', public._g('F1')) as v \gset gt_
 select public._check(300, 'proje geneli pano açılamaz (dosya şart)', public._try(format($$select public.team_create_board(%L, 'x')$$, public._g('P'))) like '%project_invalid%');
 reset role;
-select public._check(301, 'bağımsız pano grupsuzdur; B1+B2+B3 tek grup', (select team_board_group_id from public.spaces where id = :'gc_v'::uuid) is null
-  and (select count(distinct team_board_group_id) from public.spaces where id in (public._g('B1'), public._g('B2'), public._g('B3'))) = 1
-  and (select team_board_group_id from public.spaces where id = public._g('B1')) is not null);
-select public._check(302, 'grup adı ilk panonun adı', (select g.title from public.team_board_groups g join public.spaces s on s.team_board_group_id = g.id where s.id = public._g('B1')) = 'Taslaklar');
+select public._check(301, 'bağımsız pano grupsuzdur; B1+B2+B3 tek grup', (select team_board_group_id from public.spaces_with_team where id = :'gc_v'::uuid) is null
+  and (select count(distinct team_board_group_id) from public.spaces_with_team where id in (public._g('B1'), public._g('B2'), public._g('B3'))) = 1
+  and (select team_board_group_id from public.spaces_with_team where id = public._g('B1')) is not null);
+select public._check(302, 'grup adı ilk panonun adı', (select g.title from public.team_board_groups g join public.spaces_with_team s on s.team_board_group_id = g.id where s.id = public._g('B1')) = 'Taslaklar');
 set role authenticated;
 select public._as_user(:dave);
 select public.team_project_get(public._g('P')) as v \gset gp_
@@ -252,15 +252,15 @@ select public._check(304, 'grupsuz panoya grup kapsamında sıralama yapılamaz'
 select public._check(305, 'aktarım artık aynı dosyanın her panosu arasında serbest (dosya asıl; pano grubu yalnız düzen aracıdır)', public._try(format($$select public.team_transfer_items(%L, %L, array[gen_random_uuid()]::uuid[], true)$$, :'gc_v', public._g('B1'))) = 'ok');
 select public.team_create_board_in_group(:'gt_v'::uuid, 'Tek ikinci') as v \gset g2_
 select public._check(306, 'bağımsız panodan "Yeni pano" = yeni grup kurar', public._n('select count(*) from public.team_board_groups') = 2);
-select public.team_rename_board_group((select team_board_group_id from public.spaces where id = :'gt_v'::uuid), 'İkili') ;
+select public.team_rename_board_group((select team_board_group_id from public.spaces_with_team where id = :'gt_v'::uuid), 'İkili') ;
 select public._check(307, 'grup yeniden adlandırılır', public._n($$select count(*) from public.team_board_groups where title = 'İkili'$$) = 1);
 select public._as_user(:frank);
 select public._check(308, 'görüntüleyici gruba pano ekleyemez', public._try(format($$select public.team_create_board_in_group(%L, 'x')$$, :'gt_v')) like '%team_forbidden%');
 select public._as_user(:carol);
 select public.team_delete_board(:'g2_v'::uuid);
 reset role;
-select public._check(309, 'grupta tek pano kalınca grup çözülür', (select team_board_group_id from public.spaces where id = :'gt_v'::uuid) is null and (select count(*) from public.team_board_groups where title = 'İkili') = 0);
-select public._check(310, 'dosya grup panoları dışarıdan ayrı: gc grupsuz kaldı', (select team_board_group_id from public.spaces where id = :'gc_v'::uuid) is null);
+select public._check(309, 'grupta tek pano kalınca grup çözülür', (select team_board_group_id from public.spaces_with_team where id = :'gt_v'::uuid) is null and (select count(*) from public.team_board_groups where title = 'İkili') = 0);
+select public._check(310, 'dosya grup panoları dışarıdan ayrı: gc grupsuz kaldı', (select team_board_group_id from public.spaces_with_team where id = :'gc_v'::uuid) is null);
 
 select 'FAILED=' || count(*) from public._results where not ok;
 select n, name, detail from public._results where not ok order by n;

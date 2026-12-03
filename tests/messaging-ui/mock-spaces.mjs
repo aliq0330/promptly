@@ -350,7 +350,7 @@ export function setupSpaces(db) {
     if (handled) return handled;
 
     // ---- tablolar ----
-    if (table === "spaces") {
+    if (table === "spaces" || table === "spaces_with_team") {
       if (method === "GET") return rows(applyFilters(db.spaces, q).filter((s) => canRead(s.id, uid)));
       if (method === "PATCH") {
         const targets = applyFilters(db.spaces, q).filter((s) => roleOf(s.id, uid) === "owner");

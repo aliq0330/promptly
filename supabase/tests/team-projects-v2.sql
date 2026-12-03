@@ -39,7 +39,7 @@ grant execute on function public._check(int, text, boolean, text), public._as_us
 -- (view → viewer; edit/lead → editor; rol yok → satır yok), (d) proje kanalı üyeleri = projeyi görebilenler.
 create or replace function public._inv() returns boolean language sql security definer as $$
   select not exists (
-    select 1 from public.spaces s
+    select 1 from public.spaces_with_team s
      where s.team_project_id is not null and (
        (select count(*) from public.space_members x where x.space_id = s.id and x.role = 'owner') <> 1
        or exists (select 1 from public.space_members x where x.space_id = s.id and not exists (select 1 from public.team_members tm where tm.team_id = s.team_id and tm.user_id = x.user_id))
@@ -92,9 +92,9 @@ reset role;
 insert into public._ctx values ('P1', :'p1_v');
 insert into public._ctx select 'P1C', id::text from public.team_channels where project_id = public._g('P1');
 -- (docs/history/368-*) Yeni proje BOŞ doğar: otomatik "Ortak" alan yok. Eski (canlıda kalan) proje ana alanı bir fixture olarak elle kurulur.
-select public._check(200, 'yeni proje boş doğar: proje geneli alan yok, kanal var', not exists (select 1 from public.spaces where team_project_id = public._g('P1')) and public._g('P1C') is not null);
+select public._check(200, 'yeni proje boş doğar: proje geneli alan yok, kanal var', not exists (select 1 from public.spaces_with_team where team_project_id = public._g('P1')) and public._g('P1C') is not null);
 select public._team_area_make(public._g('P1'), null, 'Villa Projesi', true, :carol);
-insert into public._ctx select 'P1A', id::text from public.spaces where team_project_id = public._g('P1') and team_file_id is null and team_area_main;
+insert into public._ctx select 'P1A', id::text from public.spaces_with_team where team_project_id = public._g('P1') and team_file_id is null and team_area_main;
 
 select public._check(2, 'eski proje ana alanı (fixture) + proje kanalı', public._g('P1A') is not null and public._g('P1C') is not null
   and (select mode from public.team_channels where id = public._g('P1C')) = 'project'
@@ -149,7 +149,7 @@ select public.team_create_file(public._g('P1'), 'Mutfak') as v \gset f1_
 select public.team_create_file(public._g('P1'), 'Banyo', false) as v \gset f2_
 reset role;
 insert into public._ctx values ('F1', :'f1_v'), ('F2', :'f2_v');
-insert into public._ctx select 'F1A', id::text from public.spaces where team_file_id = public._g('F1') and team_area_main;
+insert into public._ctx select 'F1A', id::text from public.spaces_with_team where team_file_id = public._g('F1') and team_area_main;
 select public._check(18, 'dosya: ana alan açıldı; onay varsayılanı projeden (Mutfak açık, Banyo kapalı)',
   public._g('F1A') is not null and (select review_required from public.team_files where id = public._g('F1')) and not (select review_required from public.team_files where id = public._g('F2')));
 select public._check(19, 'DEĞİŞMEZ: dosya alanı da proje rolünü yansıtır', public._inv() and public._sm(public._g('F1A'), :dave) = 'editor' and public._sm(public._g('F1A'), :hank) is null);
@@ -265,7 +265,7 @@ select public._as_user(:carol);
 select public.team_update_project(public._g('P1'), '{"title":"Villa 2","review_default":false}');
 reset role;
 select public._check(50, 'yeniden adlandırma ana alan başlığına yansır', (select title from public.spaces where id = public._g('P1A')) = 'Villa 2' and not (select review_default from public.team_projects where id = public._g('P1')));
-select public._check(51, 'teams.space_count projeleri sayar, alanları değil', (select space_count from public.teams where id = public._g('T')) = 1 + (select count(*) from public.spaces where team_id = public._g('T') and team_project_id is null and archived_at is null), (select space_count::text from public.teams where id = public._g('T')));
+select public._check(51, 'teams.space_count projeleri sayar, alanları değil', (select space_count from public.teams where id = public._g('T')) = 1 + (select count(*) from public.spaces_with_team where team_id = public._g('T') and team_project_id is null and archived_at is null), (select space_count::text from public.teams where id = public._g('T')));
 
 set role authenticated;
 select public._as_user(:dave);
@@ -273,15 +273,15 @@ select public._check(52, 'düzenleyici arşivleyemez', public._try(format($$sele
 select public._as_user(:alice);
 select public.team_archive_project(public._g('P1'), true);
 reset role;
-select public._check(53, 'arşiv: alanlar + kanal arşivlenir, düzenleme kapanır, sayaç düşer', (select count(*) from public.spaces where team_project_id = public._g('P1') and archived_at is null) = 0
-  and (select archived_at from public.team_channels where id = public._g('P1C')) is not null and (select space_count from public.teams where id = public._g('T')) = (select count(*) from public.spaces where team_id = public._g('T') and team_project_id is null and archived_at is null));
+select public._check(53, 'arşiv: alanlar + kanal arşivlenir, düzenleme kapanır, sayaç düşer', (select count(*) from public.spaces_with_team where team_project_id = public._g('P1') and archived_at is null) = 0
+  and (select archived_at from public.team_channels where id = public._g('P1C')) is not null and (select space_count from public.teams where id = public._g('T')) = (select count(*) from public.spaces_with_team where team_id = public._g('T') and team_project_id is null and archived_at is null));
 set role authenticated;
 select public._as_user(:dave);
 select public._check(54, 'arşivli projede düzenleyici düzenleyemez', not public.can_edit_space(public._g('P1A')) and public._try(format($$select public.team_create_board(%L, 'x', %L)$$, public._g('P1'), public._g('F1'))) like '%project_archived%');
 select public._as_user(:alice);
 select public.team_archive_project(public._g('P1'), false);
 reset role;
-select public._check(55, 'arşivden dönünce açılır', (select count(*) from public.spaces where team_project_id = public._g('P1') and archived_at is not null) = 0 and (select archived_at from public.team_channels where id = public._g('P1C')) is null);
+select public._check(55, 'arşivden dönünce açılır', (select count(*) from public.spaces_with_team where team_project_id = public._g('P1') and archived_at is not null) = 0 and (select archived_at from public.team_channels where id = public._g('P1C')) is null);
 
 -- ============================================================================================================================================
 -- 9) Silme
@@ -295,7 +295,7 @@ select public.team_delete_project(public._g('P1'), 'villa 2');
 reset role;
 select public._check(58, 'proje silindi: dosyalar, alanlar, değişkenler, kanal + konuşma gider; oluşturan (ekip düzenleyicisi) silebildi',
   not exists (select 1 from public.team_projects where id = public._g('P1')) and not exists (select 1 from public.team_files where project_id = public._g('P1'))
-  and not exists (select 1 from public.spaces where team_project_id = public._g('P1')) and not exists (select 1 from public.team_variables where project_id = public._g('P1'))
+  and not exists (select 1 from public.spaces_with_team where team_project_id = public._g('P1')) and not exists (select 1 from public.team_variables where project_id = public._g('P1'))
   and not exists (select 1 from public.team_channels where id = public._g('P1C')) and not exists (select 1 from public.conversations where id = public._g('P1C')));
 select public._check(59, 'denetim: project_deleted', public._aud('project_deleted') = 1);
 
@@ -308,7 +308,7 @@ select public.team_create_project(public._g('T'), 'Son proje', '', 'all', 'view'
 reset role;
 select public._try(format($$delete from public.teams where id = %L$$, public._g('T'))) as r \gset dt_
 select public._check(60, 'ekip silinirken (alanlarla birlikte) hata vermez ve projeler gider', :'dt_r' = 'ok' and :'p9_v' <> ''
-  and not exists (select 1 from public.team_projects where id = nullif(:'p9_v', '')::uuid) and not exists (select 1 from public.spaces where team_project_id = nullif(:'p9_v', '')::uuid), :'dt_r' || ' p9=' || :'p9_v');
+  and not exists (select 1 from public.team_projects where id = nullif(:'p9_v', '')::uuid) and not exists (select 1 from public.spaces_with_team where team_project_id = nullif(:'p9_v', '')::uuid), :'dt_r' || ' p9=' || :'p9_v');
 
 set role anon;
 select public._as_user('');
