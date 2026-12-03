@@ -469,6 +469,26 @@ await scenario("5 sayfa: özel Space → ziyaretçi bölümü HİÇ görmez, sah
   assert.ok(!(await page.content()).includes("Özel Lansman"), "Space adı sayfada hiçbir yerde geçmez");
 }, { guest: true, setup: (db) => { db.addSpace(1, { title: "Özel Lansman", visibility: "private" }); db.addWorkflowObjects(1); } });
 
+await scenario("5c sayfa (511): 'Pano' görünümü Space'siz çalışır — ziyaretçi workflow'dan hesaplanan panoyu görür", async ({ page }) => {
+  await page.goto(wfUrl(1));
+  await page.getByRole("heading", { name: /Ürün lansman görseli/ }).first().waitFor();
+  await page.getByRole("tab", { name: "Pano" }).or(page.getByRole("button", { name: "Pano" })).first().click();
+  const board = page.locator("[data-workflow-board]");
+  await board.locator("[data-flow-node]").first().waitFor();
+  assert.equal(await board.locator("[data-flow-node]").count(), 4, "her adım bir düğüm");
+  assert.ok((await board.innerText()).includes("Salt okunur"), "salt okunur notu");
+  assert.equal(await page.locator("#workflow-space").count(), 0, "Space bölümü ziyaretçiye yine yok");
+  assert.ok(!(await page.content()).includes("Özel Lansman"), "Space adı sızmaz");
+}, { guest: true, setup: (db) => { db.addSpace(1, { title: "Özel Lansman", visibility: "private" }); db.addWorkflowObjects(1); } });
+
+await scenario("5d sayfa (511): hiç Space bağı olmayan workflow'da da Pano görünümü çizilir", async ({ page }) => {
+  await page.goto(wfUrl(1));
+  await page.getByRole("heading", { name: /Ürün lansman görseli/ }).first().waitFor();
+  await page.getByRole("tab", { name: "Pano" }).or(page.getByRole("button", { name: "Pano" })).first().click();
+  await page.locator("[data-workflow-board] [data-flow-node]").first().waitFor();
+  assert.equal(await page.locator("[data-workflow-board] [data-flow-node]").count(), 4);
+}, { guest: true });
+
 await scenario("5b sayfa: özel Space → sahibi önizlemeyi 'yalnız sen ve üyeler görür' notuyla görür", async ({ page }) => {
   await page.goto(wfUrl(1));
   const section = page.locator("#workflow-space");
@@ -601,6 +621,14 @@ await scenario("8 telefon: workflow sayfası ve Space panosu taşmaz", async ({ 
   await page.locator("#workflow-space [data-step-card]").first().waitFor();
   assert.ok(await overflowFree(page), "yatay taşma yok");
 }, { viewport: { width: 390, height: 800 }, touch: true, setup: (db) => { db.addSpace(1, { title: "Lansman", visibility: "public" }); db.addWorkflowObjects(1); } });
+
+await scenario("8b telefon (511): Pano görünümü sayfayı yana taşırmaz (diyagram kendi şeridinde kayar)", async ({ page }) => {
+  await page.goto(wfUrl(1));
+  await page.getByRole("heading", { name: /Ürün lansman görseli/ }).first().waitFor();
+  await page.getByRole("tab", { name: "Pano" }).or(page.getByRole("button", { name: "Pano" })).first().click();
+  await page.locator("[data-workflow-board] [data-flow-node]").first().waitFor();
+  assert.ok(await overflowFree(page), "yatay taşma yok");
+}, { viewport: { width: 390, height: 800 }, touch: true, guest: true });
 
 // ---------------------------------------------------------------- docs/history/339-*: tek yol, atomik aktarım, dayanıklı bağ
 
