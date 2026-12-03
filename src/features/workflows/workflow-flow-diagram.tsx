@@ -28,7 +28,8 @@ import type { WorkflowStep } from "@/types";
  * burada yalnız çizilir ve kutuya / genişliğe ölçeklenir. Düzenleme tek yerde kalır: workflow'un kendisi.
  */
 
-export type FlowFit = { mode: "box" } | { mode: "width" };
+/** `fixed`: ölçeği çağıran verir (Pano'nun yakınlaştırması, docs/history/512-*); diyagram kendi boyutunu `layout × scale` olarak alır. */
+export type FlowFit = { mode: "box" } | { mode: "width" } | { mode: "fixed"; scale: number };
 
 export function useWorkflowFlow(workflowId: string | null | undefined): { data: WorkflowFlowData | null; state: "loading" | "ready" | "failed" } {
   const [result, setResult] = useState<{ id: string; data: WorkflowFlowData | null } | null>(null);
@@ -158,17 +159,17 @@ export const WorkflowFlowDiagram = memo(function WorkflowFlowDiagram({
   className,
 }: {
   data: WorkflowFlowData;
-  options: Pick<FlowOptions, "showIo" | "showLinks" | "showRelations">;
+  options: Pick<FlowOptions, "showIo" | "showLinks" | "showRelations" | "perRow" | "gapX">;
   fit: FlowFit;
   lowDetail?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
   const { workflow, steps, relations } = data;
-  const { showIo, showLinks, showRelations } = options;
+  const { showIo, showLinks, showRelations, perRow, gapX } = options;
   const layout = useMemo(
-    () => computeFlowLayout(steps, { showIo, showLinks, showRelations }, relations),
-    [steps, relations, showIo, showLinks, showRelations],
+    () => computeFlowLayout(steps, { showIo, showLinks, showRelations, perRow, gapX }, relations),
+    [steps, relations, showIo, showLinks, showRelations, perRow, gapX],
   );
   const markerId = useId().replace(/:/g, "");
   const hostRef = useRef<HTMLDivElement>(null);
@@ -184,7 +185,8 @@ export const WorkflowFlowDiagram = memo(function WorkflowFlowDiagram({
     return () => observer.disconnect();
   }, []);
 
-  const scale = host && host.w > 0 ? (fit.mode === "width" ? fitScale(layout, { w: host.w }) : fitScale(layout, host)) : 1;
+  const fixed = fit.mode === "fixed";
+  const scale = fit.mode === "fixed" ? fit.scale : host && host.w > 0 ? (fit.mode === "width" ? fitScale(layout, { w: host.w }) : fitScale(layout, host)) : 1;
   const offsetX = fit.mode === "box" && host ? Math.max(0, (host.w - layout.width * scale) / 2) : 0;
   const offsetY = fit.mode === "box" && host ? Math.max(0, (host.h - layout.height * scale) / 2) : 0;
   const stepTitle = (index: number) => steps[index]?.title || t("wfSpace.flow.untitledStep");
@@ -193,8 +195,8 @@ export const WorkflowFlowDiagram = memo(function WorkflowFlowDiagram({
     <div
       ref={hostRef}
       data-workflow-flow={workflow.id}
-      className={cn("relative overflow-hidden", fit.mode === "box" ? "h-full w-full" : "w-full", className)}
-      style={fit.mode === "width" ? { height: Math.round(layout.height * scale) } : undefined}
+      className={cn("relative overflow-hidden", fit.mode === "box" ? "h-full w-full" : fixed ? "shrink-0" : "w-full", className)}
+      style={fixed ? { width: Math.round(layout.width * scale), height: Math.round(layout.height * scale) } : fit.mode === "width" ? { height: Math.round(layout.height * scale) } : undefined}
     >
       <div className="absolute left-0 top-0 origin-top-left" style={{ width: layout.width, height: layout.height, transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})` }}>
         <div className="absolute inset-2 rounded-xl border-2 border-dashed border-border-strong bg-surface/60" aria-hidden />
@@ -236,8 +238,8 @@ export const WorkflowFlowDiagram = memo(function WorkflowFlowDiagram({
             .map((arrow) => (
               <span
                 key={`al${arrow.from}`}
-                className="absolute max-w-[120px] -translate-x-1/2 -translate-y-1/2 truncate rounded-xs border border-border bg-surface px-2 py-0.5 font-mono text-caption text-primary-text"
-                style={{ left: arrow.labelX, top: arrow.labelY }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 truncate rounded-xs border border-border bg-surface px-2 py-0.5 font-mono text-caption text-primary-text"
+                style={{ left: arrow.labelX, top: arrow.labelY, maxWidth: arrow.labelMax }}
               >
                 {arrow.label}
               </span>

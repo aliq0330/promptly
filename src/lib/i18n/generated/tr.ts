@@ -1795,7 +1795,7 @@ const dictionary: Record<string, string> = {
   "workflow.run.viewRun": "Adım adım",
   "workflow.run.viewBoard": "Pano",
   "workflow.board.aria": "Workflow panosu",
-  "workflow.board.hint": "Salt okunur: adımlar ve promptlar workflow'dan kendiliğinden çizilir, workflow değişince güncellenir.",
+  "workflow.board.hint": "Salt okunur: adımlar ve promptlar workflow'dan kendiliğinden çizilir, workflow değişince güncellenir. Yakınlaştırmak için + / − ya da iki parmağını kullan.",
   "workflow.board.failed": "Pano yüklenemedi.",
   "workflow.run.intro": "Promptly sunucularında model çalıştırmaz: her adımın prompt'unu kendi aracında çalıştır, sonucu aşağıya yapıştır — sonraki adımlarda girdi olarak karşına çıkar. İstersen metin adımlarını aşağıdan kendi API anahtarınla otomatik de çalıştırabilirsin. Yazdıkların yalnızca bu tarayıcı oturumunda tutulur, Promptly'ye gönderilmez.",
   "workflow.run.stepsNavAria": "Adımlar",
