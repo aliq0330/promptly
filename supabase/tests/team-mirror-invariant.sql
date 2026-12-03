@@ -1,6 +1,6 @@
 -- Ekip dosyası öğesi değişmezi (docs/history/518-*, Faz 0a): bir yansımanın içerik + onay + başvuru sütunları HER ZAMAN asıl öğeyle aynıdır.
--- Bugün bunu iki yönlü tetikleyiciler (`space_items_mirror_forward`, `space_items_file_fanout`) sağlar; Faz 1'den sonra yansıma içerik TAŞIMAZ
--- ve bu test "yansımada içerik yok + view asıldan çözer" değişmezine çevrilir (`_mirror_diff` o zaman yeniden yazılır).
+-- Bugün bunu iki yönlü tetikleyiciler (`space_items_mirror_forward`, `space_items_file_fanout`) sağlar; contract'tan sonra (yansıma içerik taşımaz)
+-- AYNI değişmez görünüm üzerinden sağlanır — `_mirror_diff` görünümden okuduğu için test iki durumda da geçer.
 -- Çalıştırma: supabase/tests/run-local.sh supabase/tests/team-mirror-invariant.sql ("FAILED=0" beklenir).
 \pset pager off
 \set ON_ERROR_STOP off
@@ -24,9 +24,10 @@ begin
 end $$;
 create or replace function public._g(key text) returns uuid language sql stable as $$ select v::uuid from public._ctx where k = key $$;
 -- Asıl öğesinden farklı yansıma sayısı (içerik, onay ve başvuru sütunları; `updated_at` karşılaştırılmaz: yazan saati tetikleyici koyar).
+-- Yansıma `space_items_resolved` görünümünden okunur: yansımanın kendi sütunları dolu da (bugün) boşaltılmış da (contract sonrası) değişmez AYNI kalır.
 create or replace function public._mirror_diff() returns integer language sql security definer as $$
   select count(*)::integer
-    from public.space_items m join public.space_items c on c.id = m.file_item_id
+    from public.space_items_resolved m join public.space_items c on c.id = m.file_item_id
    where (m.kind, m.title, m.body, m.note, m.is_private, m.rev_state, m.rev_unit, m.rev_note,
           m.prompt_id, m.media_url, m.content_type, m.content_id, m.palette_id, m.is_draft, m.source_prompt_id,
           m.source_workflow_id, m.source_step_id, m.source_role, m.source_step_no, m.created_by)
