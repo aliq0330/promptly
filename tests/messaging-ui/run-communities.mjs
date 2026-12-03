@@ -905,6 +905,8 @@ await scenario("27b. Yönetim · Ayarlar: görünürlük seçicisi mevcut düzey
   const openVisibility = async () => { await page.getByTestId("community-settings-page").locator(".row").filter({ hasText: "Görünürlük" }).first().click(); return page.getByTestId("community-visibility-page"); };
   let v = await openVisibility();
   assert.equal(await v.getByRole("radio", { name: /^Herkese açık/ }).isChecked(), true, "current level is selected");
+  assert.equal(await v.getByRole("radio").count(), 2, "ayarlarda yalnız Herkese açık · Kapalı sunulur");
+  assert.equal(await v.getByRole("radio", { name: /^Tamamen kapalı/ }).count(), 0, "tamamen kapalı = ekip (docs/history/353-*), topluluk ayarlarında yok");
   await v.getByText(/Şu anki/i).waitFor();
   await v.getByRole("radio", { name: /^Kapalı/ }).click();
   await v.getByText("Gönderiler, duyurular ve etkinlikler hemen yalnızca üyelere açılır", { exact: false }).waitFor();
