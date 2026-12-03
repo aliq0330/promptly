@@ -59,6 +59,7 @@ const ERROR_KEYS: Record<GroupErrorCode, TranslationKey> = {
   invalid_state: "groups.error.invalid_state",
   link_not_found: "groups.error.link_not_found",
   link_limit_reached: "groups.error.link_limit_reached",
+  invite_rate_limit: "groups.error.invite_rate_limit",
   user_banned: "groups.error.user_banned",
   not_banned: "groups.error.invalid_state",
   blocked: "groups.error.blocked",
@@ -368,11 +369,13 @@ export async function cancelInvitation(invitationId: string): Promise<void> {
   await callRpc("cancel_chat_group_invitation", { p_invitation_id: invitationId });
 }
 
+export type InvitationOutcome = "accepted" | "declined" | "expired" | "already_member" | "requested";
+
 export async function respondToInvitation(
   invitationId: string,
   accept: boolean,
-): Promise<{ outcome: "accepted" | "declined" | "expired" | "already_member"; groupId: string | null }> {
-  const data = await callRpc<{ outcome: "accepted" | "declined" | "expired" | "already_member"; group_id?: string }>(
+): Promise<{ outcome: InvitationOutcome; groupId: string | null }> {
+  const data = await callRpc<{ outcome: InvitationOutcome; group_id?: string }>(
     "respond_chat_group_invitation",
     { p_invitation_id: invitationId, p_accept: accept },
   );
@@ -640,6 +643,8 @@ export interface GroupInvitation {
   inviter: UserProfile | null;
   createdAt: string;
   expiresAt: string;
+  /** Kapalı toplulukta ÜYE tarafından gönderilen davet: kabul = katılma isteği (docs/history/514-*). Sütun yoksa (eski veritabanı) `undefined`. */
+  requiresApproval?: boolean;
 }
 
 /** Bir grubun bekleyen davetleri (owner/admin; RLS zaten yalnız onlara verir). */
@@ -772,7 +777,7 @@ export async function fetchMyInvitations(userId: string): Promise<GroupInvitatio
   const { data, error } = await supabase
     .from("chat_group_invitations")
     .select(
-      `id, group_id, created_at, expires_at, inviter:inviter_id ( ${PROFILE_EMBED} )`,
+      `id, group_id, created_at, expires_at, requires_approval, inviter:inviter_id ( ${PROFILE_EMBED} )`,
     )
     .eq("invitee_id", userId)
     .eq("status", "pending")
@@ -785,32 +790,88 @@ export async function fetchMyInvitations(userId: string): Promise<GroupInvitatio
     group_id: string;
     created_at: string;
     expires_at: string;
+    requires_approval?: boolean | null;
     inviter: ProfileRow | null;
   };
   const rows = (data ?? []) as unknown as Row[];
   const cards = new Map((await fetchCommunityCards(rows.map((row) => row.group_id))).map((card) => [card.id, card]));
-  return rows.map((row) => {
-    const card = cards.get(row.group_id);
-    return {
+  return rows.map((row) => ({
     id: row.id,
     groupId: row.group_id,
-    group: card
-      ? {
-          name: card.name,
-          description: card.description,
-          avatarUrl: card.avatarUrl,
-          memberCount: card.memberCount,
-          rules: card.rules,
-          rulesRequired: card.rulesRequired,
-          visibility: card.visibility,
-        }
-      : null,
+    group: invitationGroupSummary(cards.get(row.group_id)),
     user: null,
     inviter: row.inviter ? mapProfileRow(row.inviter) : null,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
-    };
-  });
+    requiresApproval: Boolean(row.requires_approval),
+  }));
+}
+
+function invitationGroupSummary(card: CommunityCard | undefined): GroupInvitation["group"] {
+  if (!card) return null;
+  return {
+    name: card.name,
+    description: card.description,
+    avatarUrl: card.avatarUrl,
+    memberCount: card.memberCount,
+    rules: card.rules,
+    rulesRequired: card.rulesRequired,
+    visibility: card.visibility,
+  };
+}
+
+export type InvitationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired";
+
+/** Bildirim ayrıntısındaki davet: durumu + (kabul edildiyse) sonuç — üye mi oldu, yoksa katılma isteği mi bekliyor. */
+export interface InvitationDetail {
+  id: string;
+  groupId: string;
+  status: InvitationStatus;
+  expiresAt: string;
+  requiresApproval: boolean;
+  group: GroupInvitation["group"];
+  inviter: UserProfile | null;
+  /** Kabul edilmiş davette: şu an topluluğun üyesi. */
+  joined: boolean;
+  /** Kabul edilmiş davette: katılma isteği yöneticilerin kararını bekliyor. */
+  requested: boolean;
+}
+
+/**
+ * Tek bir davetin (YALNIZ davetlinin kendisi okur — RLS) durumu. Bildirimin adresindeki `hl=invitation:<id>` ile çağrılır; davet yoksa/başkasınınsa `null`.
+ * Süresi geçmiş ama hâlâ `pending` satır `expired` sayılır (süre dolumu satıra yalnız bir yanıt/yeni davetle yazılır).
+ */
+export async function fetchInvitationById(invitationId: string, userId: string): Promise<InvitationDetail | null> {
+  const { data, error } = await supabase
+    .from("chat_group_invitations")
+    .select(`id, group_id, status, expires_at, requires_approval, inviter:inviter_id ( ${PROFILE_EMBED} )`)
+    .eq("id", invitationId)
+    .eq("invitee_id", userId)
+    .maybeSingle();
+  if (error) throw toGroupError(error);
+  if (!data) return null;
+  const row = data as unknown as { id: string; group_id: string; status: InvitationStatus; expires_at: string; requires_approval?: boolean | null; inviter: ProfileRow | null };
+  const [cards, membership, request] = await Promise.all([
+    fetchCommunityCards([row.group_id]),
+    row.status === "accepted"
+      ? supabase.from("conversation_members").select("user_id").eq("conversation_id", row.group_id).eq("user_id", userId).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    row.status === "accepted"
+      ? supabase.from("chat_group_join_requests").select("id").eq("group_id", row.group_id).eq("user_id", userId).eq("status", "pending").maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const expired = row.status === "pending" && new Date(row.expires_at).getTime() <= Date.now();
+  return {
+    id: row.id,
+    groupId: row.group_id,
+    status: expired ? "expired" : row.status,
+    expiresAt: row.expires_at,
+    requiresApproval: Boolean(row.requires_approval),
+    group: invitationGroupSummary(cards[0]),
+    inviter: row.inviter ? mapProfileRow(row.inviter) : null,
+    joined: Boolean(membership.data),
+    requested: Boolean(request.data),
+  };
 }
 
 export interface MyJoinRequest {

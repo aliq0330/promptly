@@ -106,6 +106,17 @@ export function isGroupManager(role: GroupRole | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
+/**
+ * Kişi davet edebilir mi (docs/history/514-*; SQL `invite_to_chat_group` ile aynı karar): `manage_invites` yeteneği olan HER topluluğa davet eder;
+ * SIRADAN ÜYE yalnız açık (public) ya da kapalı (restricted) ve kapatılmamış toplulukta davet eder, tamamen kapalıda (private) edemez.
+ * Burası yalnız düğmenin görünmesine karar verir; gerçek yetki ve sınırlar (24 saatte ≤ 30 davet, çağrı başına ≤ 10 kişi) sunucudadır.
+ */
+export function canInviteMembers(role: GroupRole | null | undefined, visibility: GroupVisibility, closedAt: string | null | undefined, perms?: RolePermissions): boolean {
+  if (!role) return false;
+  if (can(role, "manage_invites", perms)) return true;
+  return (visibility === "public" || visibility === "restricted") && !closedAt;
+}
+
 /** owner / admin / moderator: katılma isteklerini yönetir, üye çıkarır, mesaj siler. */
 export function isGroupStaff(role: GroupRole | null | undefined): boolean {
   return role === "owner" || role === "admin" || role === "moderator";
@@ -239,6 +250,7 @@ export const GROUP_ERROR_CODES = [
   "invalid_state",
   "link_not_found",
   "link_limit_reached",
+  "invite_rate_limit",
   "user_banned",
   "not_banned",
   "blocked",

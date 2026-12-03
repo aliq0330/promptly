@@ -55,6 +55,25 @@ export const communityTranslations = {
   "communities.invite.noticeOne": { tr: "Davetin var", en: "You're invited" },
   "communities.invite.noticeMany": { tr: "{{count}} davetin var", en: "{{count}} invitations" },
   "communities.invite.noticeOpen": { tr: "Gör", en: "View" },
+  // Üye daveti + kapalı toplulukta kabul = katılma isteği (docs/history/514-*)
+  "communities.invite.hintOpen": { tr: "Kabul edersen topluluğa hemen katılırsın.", en: "If you accept, you join the community right away." },
+  "communities.invite.hintClosed": {
+    tr: "Bu topluluk kapalı: kabul edersen yöneticilere bir katılma isteği gider, onaylanınca üye olursun.",
+    en: "This community is closed: accepting sends a join request to its moderators, and you become a member once it's approved.",
+  },
+  "communities.invite.requestedToast": { tr: "Katılma isteğin yöneticilere gönderildi.", en: "Your join request was sent to the moderators." },
+  "communities.invite.acceptClosed": { tr: "İstek gönder", en: "Send request" },
+  "communities.memberInvite.title": { tr: "Üye davet et", en: "Invite a member" },
+  "communities.memberInvite.openHelp": {
+    tr: "Kullanıcı adını yaz. Davetli kabul edince topluluğa hemen katılır.",
+    en: "Enter a username. The person joins the community right away when they accept.",
+  },
+  "communities.memberInvite.closedHelp": {
+    tr: "Kullanıcı adını yaz. Bu topluluk kapalı: davetli kabul ederse yöneticilere katılma isteği gider, onaylanınca üye olur.",
+    en: "Enter a username. This community is closed: if the person accepts, a join request goes to the moderators and they become a member once approved.",
+  },
+  "communities.memberInvite.placeholder": { tr: "@kullanıcı", en: "@username" },
+  "communities.memberInvite.sent": { tr: "@{{name}} davet edildi.", en: "@{{name}} was invited." },
   "communities.home.posts.emptyMember": { tr: "Henüz gönderi yok", en: "No posts yet" },
   "communities.home.posts.emptyMemberHelp": { tr: "Üye olduğun topluluklarda gönderi paylaşıldığında burada görünür.", en: "Posts shared in the communities you've joined will show up here." },
   "communities.home.posts.emptyNone": { tr: "Henüz bir topluluğa üye değilsin", en: "You haven't joined a community yet" },

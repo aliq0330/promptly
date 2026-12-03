@@ -42,9 +42,10 @@ import { CommunityStrip } from "./community-strip";
 import { OnlineCountText } from "@/features/presence/presence-ui";
 import { useCommunityPresenceCount } from "@/features/presence/community-presence";
 import { CommunityCover } from "./community-cover";
+import { MemberInviteDialog } from "./member-invite-dialog";
 import { Eyebrow } from "@/features/content/detail-parts";
 import { accessibleTabs, communityChatHref, communityHref, communityTopicLabelKey, resolveCommunityView, type CommunityTab } from "@/lib/communities";
-import { can, leaveOutcome } from "@/lib/chat-groups";
+import { can, canInviteMembers, leaveOutcome } from "@/lib/chat-groups";
 import { membersSections } from "@/lib/communities";
 import { LeaveCommunityDialog } from "@/features/groups/leave-community-dialog";
 import { memberCountText } from "@/lib/group-labels";
@@ -106,6 +107,7 @@ function CommunityPageInner() {
   const onlineCount = useCommunityPresenceCount(id);
   const { openReport } = useReport();
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   function goTab(next: CommunityTab, section?: string) {
     if (id) router.replace(communityHref(id, next, section));
@@ -237,6 +239,17 @@ function CommunityPageInner() {
                       onClick={() => {
                         close();
                         goTab("members", "invites");
+                      }}
+                    />
+                  )}
+                  {role && !membersSections(role, g.rolePermissions).includes("invites") && canInviteMembers(role, g.visibility, g.closedAt, g.rolePermissions) && (
+                    // Sıradan üye (docs/history/514-*): davet sayfası yetkililere özeldir, üye kullanıcı adıyla küçük pencereden davet eder.
+                    <MenuItem
+                      icon={<UserPlus size={16} />}
+                      label={t("communities.memberInvite.title")}
+                      onClick={() => {
+                        close();
+                        setInviteOpen(true);
                       }}
                     />
                   )}
@@ -373,6 +386,7 @@ function CommunityPageInner() {
             onClose={() => setLeaveOpen(false)}
           />
         )}
+        {inviteOpen && role && <MemberInviteDialog group={g} onClose={() => setInviteOpen(false)} onToast={show} />}
         {toastNode}
       </div>
     </div>

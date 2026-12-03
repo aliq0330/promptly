@@ -3,10 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
+import { UserPlus } from "@/components/icons/user-plus";
+import { Button } from "@/components/ui/button";
 import { GroupMembersSection } from "@/features/groups/group-members-section";
 import { GroupRequestsSection } from "@/features/groups/group-requests-section";
 import type { CommunityTabProps } from "./community-page";
 import { communityHref, membersSections, type MembersSection } from "@/lib/communities";
+import { canInviteMembers } from "@/lib/chat-groups";
+import { MemberInviteDialog } from "./member-invite-dialog";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { GroupRole } from "@/types";
 import { ScrollRow } from "@/components/ui/scroll-row";
@@ -29,10 +33,13 @@ export function MembersTab({ group, role, viewerId, reload, onToast, section }: 
   const { t } = useTranslation();
   const router = useRouter();
   const [filter, setFilter] = useState<MemberFilter>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const phone = useMediaQuery("(max-width: 767px)");
   const searchParams = useSearchParams();
   const available = membersSections(role, group.rolePermissions);
   const active: MembersSection = (available.find((key) => key === section) ?? "list") as MembersSection;
+  // Davet sayfası yetkililere özeldir; sıradan üye açık/kapalı toplulukta kullanıcı adıyla pencereden davet eder (docs/history/514-*).
+  const memberInvite = Boolean(role) && !available.includes("invites") && canInviteMembers(role, group.visibility, group.closedAt, group.rolePermissions);
   if (!viewerId) return null;
   const invitesPage = (root: boolean) => (
     <InvitesPage root={root} group={group} onChanged={reload} onToast={onToast} sub={searchParams.get("sub")} setSub={(next) => router.replace(`${communityHref(group.id, "members", "invites")}${next ? `&sub=${next}` : ""}`)} />
@@ -59,6 +66,13 @@ export function MembersTab({ group, role, viewerId, reload, onToast, section }: 
       )}
       {active === "list" && (
         <>
+          {memberInvite && (
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" onClick={() => setInviteOpen(true)} data-member-invite-open>
+                <UserPlus size={16} aria-hidden /> {t("communities.memberInvite.title")}
+              </Button>
+            </div>
+          )}
           <ScrollRow className="flex gap-1.5 pb-1 md:flex-wrap md:overflow-visible" role="group" aria-label={t("communities.members.filterAria")}>
             {FILTERS.map((value) => (
               <Chip key={value ?? "all"} selected={filter === value} onClick={() => setFilter(value)}>
@@ -87,6 +101,7 @@ export function MembersTab({ group, role, viewerId, reload, onToast, section }: 
       )}
       {active === "requests" && <GroupRequestsSection group={group} onChanged={reload} onToast={onToast} />}
       {active === "invites" && invitesPage(true)}
+      {inviteOpen && <MemberInviteDialog group={group} onClose={() => setInviteOpen(false)} onToast={onToast} />}
     </div>
   );
 }
