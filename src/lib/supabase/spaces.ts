@@ -751,9 +751,23 @@ function itemInsertRow(item: NewSpaceItem, userId: string): Record<string, unkno
   };
 }
 
+/**
+ * Ekip dosyasının ana alanları (docs/history/520-*): asıl öğeler `team_items` alt tablosuna yazılır, öteki her şey `space_items`'a. Hangi alanın
+ * ana alan olduğunu istemci bilmez; ilk ekleme `team_item_use_team_items` ile reddedilirse aynı satırlar `team_items`'a yeniden yazılır ve alan
+ * bu oturum için hatırlanır (ana alan olmak değişmez). Okuma/güncelleme/silme her iki tabloda da üst tablo adıyla çalışır.
+ */
+const canonSpaceIds = new Set<string>();
+
 export async function addSpaceItems(items: NewSpaceItem[], userId: string): Promise<SpaceItem[]> {
   if (items.length === 0) return [];
-  const { data, error } = await supabase.from("space_items").insert(items.map((item) => itemInsertRow(item, userId))).select(ITEM_COLS);
+  const rows = items.map((item) => itemInsertRow(item, userId));
+  const insertInto = (table: "space_items" | "team_items") => supabase.from(table).insert(rows).select(ITEM_COLS);
+  let result = await insertInto(items.every((item) => canonSpaceIds.has(item.spaceId)) ? "team_items" : "space_items");
+  if (result.error && /team_item_use_team_items/.test(result.error.message ?? "")) {
+    for (const item of items) canonSpaceIds.add(item.spaceId);
+    result = await insertInto("team_items");
+  }
+  const { data, error } = result;
   if (error) throw toSpaceError(error);
   if (!data || data.length !== items.length) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
   return (await resolveMirrorRows(data as SpaceItemRow[])).map(mapSpaceItem);

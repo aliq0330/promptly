@@ -55,7 +55,7 @@ begin
      order by i.created_at limit 1;
     if v_canon is null then
       new.created_by := coalesce(new.created_by, v_uid);
-      insert into public.space_items (space_id, kind, x, y, w, h, z, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id,
+      insert into public.team_items (space_id, kind, x, y, w, h, z, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id,
                                       content_type, content_id, palette_id, title, body, note, color, is_private, created_by,
                                       source_workflow_id, source_step_id, source_role, source_step_no)
       values (v_main, new.kind, new.x, new.y, new.w, new.h, new.z, new.prompt_id, new.media_url, new.media_width, new.media_height, new.is_draft,
@@ -112,6 +112,7 @@ end $function$;
 
 -- 1.8) Asıl → yansıma yayma artık anlamsız (yansımada saklanan içerik yok): tetikleyici ve işlev düşer. Yansıma → asıl yönü yalnız kayrak olarak kalır.
 drop trigger if exists zz_space_items_file_fanout on public.space_items;
+drop trigger if exists zz_space_items_file_fanout on public.team_items;
 drop function if exists public.space_items_file_fanout();
 
 create or replace function public.space_items_mirror_forward() returns trigger
@@ -168,7 +169,7 @@ begin
                 and x.source_step_no is not distinct from r.source_step_no))
      order by x.created_at limit 1;
     if v_canon is null then
-      insert into public.space_items (space_id, kind, x, y, w, h, z, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id,
+      insert into public.team_items (space_id, kind, x, y, w, h, z, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id,
                                       content_type, content_id, palette_id, title, body, note, color, is_private, created_by,
                                       source_workflow_id, source_step_id, source_role, source_step_no)
       values (v_main, r.kind, r.x, r.y, r.w, r.h, r.z, r.prompt_id, r.media_url, r.media_width, r.media_height, r.is_draft, r.source_prompt_id,

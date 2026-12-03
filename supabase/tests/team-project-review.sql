@@ -62,11 +62,11 @@ insert into public._ctx select 'AP', id::text from public.spaces_with_team where
 -- ============================================================================================================================================
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dolap notu', 'mat beyaz', :dave::uuid) returning id as v \gset n1_
-insert into public.space_items (space_id, kind, title, body, created_by, rev_state) values (public._g('A1'), 'note', 'Sahte onaylı', '', :dave::uuid, 'approved') returning id as v \gset n2_
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A2'), 'note', 'Banyo notu', '', :dave::uuid) returning id as v \gset n3_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dolap notu', 'mat beyaz', :dave::uuid) returning id as v \gset n1_
+insert into public.team_items (space_id, kind, title, body, created_by, rev_state) values (public._g('A1'), 'note', 'Sahte onaylı', '', :dave::uuid, 'approved') returning id as v \gset n2_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A2'), 'note', 'Banyo notu', '', :dave::uuid) returning id as v \gset n3_
 select public._as_user(:carol);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Lider notu', '', :carol::uuid) returning id as v \gset n4_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Lider notu', '', :carol::uuid) returning id as v \gset n4_
 reset role;
 select public._check(1, 'onay açık dosyada düzenleyicinin notu taslak başlar', public._state(:'n1_v'::uuid) = 'draft');
 select public._check(2, 'istemci durum SAHTE veremez (approved yazsa da taslak)', public._state(:'n2_v'::uuid) = 'draft');
@@ -226,7 +226,7 @@ select public._as_user(:carol);
 delete from public.space_items where id = :'n4_v'::uuid;
 select public._check(59, 'lider onaylı öğeyi siler', (select count(*) from public.space_items where id = :'n4_v'::uuid) = 0);
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Silinecek taslak', '', :dave::uuid) returning id as v \gset dd_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Silinecek taslak', '', :dave::uuid) returning id as v \gset dd_
 delete from public.space_items where id = :'dd_v'::uuid;
 select public._check(60, 'ekleyen kendi taslağını siler', (select count(*) from public.space_items where id = :'dd_v'::uuid) = 0);
 reset role;
@@ -237,9 +237,9 @@ reset role;
 insert into public.workflows (creator_id, title) values (:dave::uuid, 'Plan → render') returning id as v \gset wf_
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by, source_workflow_id, source_role) values (public._g('A1'), 'note', 'Adım 1', '>> girdi', :dave::uuid, :'wf_v'::uuid, 'step') returning id as v \gset w1_
-insert into public.space_items (space_id, kind, title, body, created_by, source_workflow_id, source_role) values (public._g('A1'), 'note', 'Adım 2', '<< çıktı', :dave::uuid, :'wf_v'::uuid, 'step') returning id as v \gset w2_
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Bağımsız', '', :dave::uuid) returning id as v \gset w3_
+insert into public.team_items (space_id, kind, title, body, created_by, source_workflow_id, source_role) values (public._g('A1'), 'note', 'Adım 1', '>> girdi', :dave::uuid, :'wf_v'::uuid, 'step') returning id as v \gset w1_
+insert into public.team_items (space_id, kind, title, body, created_by, source_workflow_id, source_role) values (public._g('A1'), 'note', 'Adım 2', '<< çıktı', :dave::uuid, :'wf_v'::uuid, 'step') returning id as v \gset w2_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Bağımsız', '', :dave::uuid) returning id as v \gset w3_
 select public.team_review_submit(array[:'w1_v'::uuid]) as v \gset ws_
 reset role;
 select public._check(61, 'paket: tek öğeyi göndermek tüm paketi gönderir; bağımsız öğe taslak kalır', :'ws_v'::int = 2 and public._state(:'w1_v'::uuid) = 'pending' and public._state(:'w2_v'::uuid) = 'pending' and public._state(:'w3_v'::uuid) = 'draft');
@@ -261,11 +261,11 @@ select public._as_user(:carol);
 update public.space_items set locked = true where id = :'w3_v'::uuid;
 select public._check(65, 'kilitli bekleyen öğe yine de onaylanabilir (kilit onay sütunlarını engellemez)', public.team_review_decide(array[:'w3_v'::uuid], 'approve') = 1);
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Kapanmadan önce', '', :dave::uuid) returning id as v \gset ko_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Kapanmadan önce', '', :dave::uuid) returning id as v \gset ko_
 select public._as_user(:carol);
 select public.team_file_set_review(public._g('F1'), false) as v \gset off_
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Kapandıktan sonra', '', :dave::uuid) returning id as v \gset ks_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Kapandıktan sonra', '', :dave::uuid) returning id as v \gset ks_
 reset role;
 select public._check(66, 'onay kapanınca: eski taslak KENDİLİĞİNDEN onaylanmaz (sayı yalnız lidere görünenleri sayar), yeni öğe doğrudan onaylı', :'off_v'::int = 0 and public._state(:'ko_v'::uuid) = 'draft' and public._state(:'ks_v'::uuid) = 'approved');
 select public._check(67, 'denetim: file_review_toggled', public._aud('file_review_toggled') = 1);
@@ -288,7 +288,7 @@ insert into storage.objects (bucket_id, name, owner) values ('space-media', :'ob
 grant select on storage.objects to authenticated, anon;
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by, media_url) values (public._g('A1'), 'image', 'Dolap görseli', '', :dave::uuid, :'url_v') returning id as v \gset img_
+insert into public.team_items (space_id, kind, title, body, created_by, media_url) values (public._g('A1'), 'image', 'Dolap görseli', '', :dave::uuid, :'url_v') returning id as v \gset img_
 select public._check(69, 'taslak görsel: ekleyen dosyayı okur', (select count(*) from storage.objects where bucket_id = 'space-media' and name = :'obj_v') = 1);
 select public._as_user(:carol);
 select public._check(70, 'taslak görsel: lider dosyayı OKUYAMAZ (onaya gönderilene kadar)', (select count(*) from storage.objects where bucket_id = 'space-media' and name = :'obj_v') = 0);

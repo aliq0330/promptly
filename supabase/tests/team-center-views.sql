@@ -48,10 +48,10 @@ insert into public._ctx select 'A1', id::text from public.spaces_with_team where
 -- Öğeler: dave 4 not ekler; n1 bekliyor, n2 değişiklik istendi, n3 onaylandı, n4 taslak kalır.
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not bir', 'a', :dave::uuid) returning id as v \gset n1_
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not iki', 'b', :dave::uuid) returning id as v \gset n2_
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not üç', 'c', :dave::uuid) returning id as v \gset n3_
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not dört', 'd', :dave::uuid) returning id as v \gset n4_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not bir', 'a', :dave::uuid) returning id as v \gset n1_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not iki', 'b', :dave::uuid) returning id as v \gset n2_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not üç', 'c', :dave::uuid) returning id as v \gset n3_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Not dört', 'd', :dave::uuid) returning id as v \gset n4_
 select public.team_review_submit(array[:'n1_v'::uuid, :'n2_v'::uuid, :'n3_v'::uuid]);
 select public._as_user(:carol);
 select public.team_review_decide(array[:'n2_v'::uuid], 'changes', 'Daha kısa yaz');

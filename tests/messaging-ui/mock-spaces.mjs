@@ -386,7 +386,8 @@ export function setupSpaces(db) {
     }
     for (const [name, key] of [["space_items", "spaceItems"], ["space_groups", "spaceGroups"], ["space_palettes", "spacePalettes"], ["space_connections", "spaceConnections"]]) {
       // `space_items_resolved` (docs/history/518-*) okuma görünümüdür: tabloyla aynı satırları verir (yansıma içeriği asıldan çözülür).
-      if ((table === "space_items_resolved" ? "space_items" : table) !== name) continue;
+      // `team_items` (docs/history/520-*) `space_items`'ın alt tablosudur: aynı satırlar (okuma/yazma ikisinde de üst adla çalışır).
+      if ((table === "space_items_resolved" || table === "team_items" ? "space_items" : table) !== name) continue;
       if (method === "GET") {
         let list = applyFilters(db[key], q).filter((r) => canRead(r.space_id, uid));
         if (name === "space_items") list = list.filter((r) => !r.is_private || roleOf(r.space_id, uid));
@@ -401,6 +402,10 @@ export function setupSpaces(db) {
             if (db.spaceFail.connectionLimit) return err("space_connection_limit");
           }
         }
+        // Ekip dosyasının ana alanına asıl öğe yalnız `team_items`'tan eklenir (üst tabloya yazmak sunucuda reddedilir).
+        if (name === "space_items" && table === "space_items" && input.some((r) => db.teamMainAreas?.has(r.space_id))) {
+          return json(400, { code: "P0001", message: "team_item_use_team_items" });
+        }
         if (name === "space_items") {
           for (const r of input) {
             if (r.kind === "image" && db.spaceItems.some((i) => i.space_id === r.space_id && i.kind === "image" && i.media_url === r.media_url)) {
@@ -409,6 +414,7 @@ export function setupSpaces(db) {
             if (db.spaceFail.sourceUnavailable && r.prompt_id) return err("space_source_unavailable");
           }
         }
+        if (table === "team_items") db.teamItemPosts = (db.teamItemPosts ?? 0) + 1;
         const created = input.map((r) => ({ created_at: now(), updated_at: now(), colors: [], description: "", source: "manual", ...r }));
         db[key].push(...created);
         return rows(created);

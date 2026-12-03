@@ -84,21 +84,21 @@ reset role;
 -- ============================================================================================================================================
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dolap notu', 'mat', :dave::uuid) returning id as v \gset n1_
-insert into public.space_items (space_id, kind, title, created_by, w, h, data) values (public._g('A1'), 'frame', 'Çerçeve 1', :dave::uuid, 400, 300, '{}') returning id as v \gset fr_
-insert into public.space_items (space_id, kind, body, created_by, data) values (public._g('A1'), 'text', 'Başlık', :dave::uuid, '{"size":24}') returning id as v \gset tx_
-insert into public.space_items (space_id, kind, created_by, data) values (public._g('A1'), 'shape', :dave::uuid, '{"shape":"arrow","points":[[0,0.5],[1,0.5]]}') returning id as v \gset sh_
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dolap notu', 'mat', :dave::uuid) returning id as v \gset n1_
+insert into public.team_items (space_id, kind, title, created_by, w, h, data) values (public._g('A1'), 'frame', 'Çerçeve 1', :dave::uuid, 400, 300, '{}') returning id as v \gset fr_
+insert into public.team_items (space_id, kind, body, created_by, data) values (public._g('A1'), 'text', 'Başlık', :dave::uuid, '{"size":24}') returning id as v \gset tx_
+insert into public.team_items (space_id, kind, created_by, data) values (public._g('A1'), 'shape', :dave::uuid, '{"shape":"arrow","points":[[0,0.5],[1,0.5]]}') returning id as v \gset sh_
 reset role;
 select public._check(7, 'içerik öğesi (not) taslak başlar', public._state(:'n1_v'::uuid) = 'draft');
 select public._check(8, 'çerçeve/metin/şekil onaya tabi değil (hep approved)', public._state(:'fr_v'::uuid) = 'approved' and public._state(:'tx_v'::uuid) = 'approved' and public._state(:'sh_v'::uuid) = 'approved');
 set role authenticated;
 select public._as_user(:dave);
-select public._check(9, 'geçersiz şekil türü reddedilir', public._try(format($$insert into public.space_items (space_id, kind, created_by, data) values (%L, 'shape', %L, '{"shape":"star"}')$$, public._g('A1'), :dave)) like '%space_items_data_shape%');
-select public._check(10, 'şekilsiz shape reddedilir', public._try(format($$insert into public.space_items (space_id, kind, created_by) values (%L, 'shape', %L)$$, public._g('A1'), :dave)) like '%space_items_data_shape%');
+select public._check(9, 'geçersiz şekil türü reddedilir', public._try(format($$insert into public.team_items (space_id, kind, created_by, data) values (%L, 'shape', %L, '{"shape":"star"}')$$, public._g('A1'), :dave)) like '%space_items_data_shape%');
+select public._check(10, 'şekilsiz shape reddedilir', public._try(format($$insert into public.team_items (space_id, kind, created_by) values (%L, 'shape', %L)$$, public._g('A1'), :dave)) like '%space_items_data_shape%');
 select public._try(format($$update public.space_items set title = 'Yeni' where id = %L$$, :'fr_v')) as v \gset up_
 select public._check(11, 'düzenleyici çerçeve başlığını sonradan da değiştirir', :'up_v' = 'ok' and (select title from public.space_items where id = :'fr_v'::uuid) = 'Yeni');
 select public._as_user(:frank);
-select public._check(12, 'görüntüleyici çizim öğesi ekleyemez', public._try(format($$insert into public.space_items (space_id, kind, created_by, data) values (%L, 'frame', %L, '{}')$$, public._g('A1'), :frank)) like '%row-level security%');
+select public._check(12, 'görüntüleyici çizim öğesi ekleyemez', public._try(format($$insert into public.team_items (space_id, kind, created_by, data) values (%L, 'frame', %L, '{}')$$, public._g('A1'), :frank)) like '%row-level security%');
 select public._as_user(:dave);
 select public._check(13, 'düzenleyici çizim öğesini siler', public._try(format($$delete from public.space_items where id = %L$$, :'sh_v')) = 'ok');
 select public._check(14, '"N öğe" yalnız içerik öğelerini sayar', (public.team_project_get(public._g('P')) -> 'areas' -> 1 ->> 'item_count')::int is not null);
@@ -110,8 +110,8 @@ select public._check(15, 'alan öğe sayısı çerçeve/metni saymaz', public._n
 -- ============================================================================================================================================
 set role authenticated;
 select public._as_user(:carol);
-insert into public.space_items (space_id, kind, title, body, created_by, x, y) values (public._g('A1'), 'note', 'Lider notu', 'onaylı', :carol::uuid, 10, 10) returning id as v \gset ln_
-insert into public.space_items (space_id, kind, title, body, created_by, x, y) values (public._g('A1'), 'note', 'İkinci', '', :carol::uuid, 300, 10) returning id as v \gset ln2_
+insert into public.team_items (space_id, kind, title, body, created_by, x, y) values (public._g('A1'), 'note', 'Lider notu', 'onaylı', :carol::uuid, 10, 10) returning id as v \gset ln_
+insert into public.team_items (space_id, kind, title, body, created_by, x, y) values (public._g('A1'), 'note', 'İkinci', '', :carol::uuid, 300, 10) returning id as v \gset ln2_
 insert into public.space_connections (space_id, from_item_id, to_item_id, created_by) values (public._g('A1'), :'ln_v', :'ln2_v', :carol::uuid);
 select public._as_user(:dave);
 select public.team_transfer_items(public._g('A1'), public._g('B1'), array[:'ln_v'::uuid, :'ln2_v'::uuid], true) as v \gset cp_
@@ -160,7 +160,7 @@ select public.pin_comment_create(public._g('A1'), 'Görüntüleyici yorumu', 120
 select public._as_user(:dave);
 reset role;
 select public._as_user(:carol);
-insert into public.space_items (space_id, kind, title, created_by, x, y) values (public._g('A1'), 'note', 'Pin hedefi', :carol::uuid, 300, 10) returning id as v \gset pn_
+insert into public.team_items (space_id, kind, title, created_by, x, y) values (public._g('A1'), 'note', 'Pin hedefi', :carol::uuid, 300, 10) returning id as v \gset pn_
 set role authenticated;
 select public._as_user(:dave);
 select public.pin_comment_create(public._g('A1'), '@bobby bakar mısın?', 300, 40, :'pn_v'::uuid, 12, 8) as v \gset c2_
@@ -200,7 +200,7 @@ reset role;
 -- Taslak öğeye bağlı yorum yalnız ekleyene ve liderlere görünür.
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, created_by) values (public._g('A1'), 'note', 'Gizli taslak', :dave::uuid) returning id as v \gset dr_
+insert into public.team_items (space_id, kind, title, created_by) values (public._g('A1'), 'note', 'Gizli taslak', :dave::uuid) returning id as v \gset dr_
 select public.pin_comment_create(public._g('A1'), 'taslak yorumu', 50, 50, :'dr_v'::uuid, 5, 5) as v \gset c3_
 select public._as_user(:frank);
 select public._check(48, 'görüntüleyici taslak öğenin yorumunu GÖRMEZ', public._cnt(format($$select count(*) from public.space_pin_comments where id = %L$$, :'c3_v')) = 0);
