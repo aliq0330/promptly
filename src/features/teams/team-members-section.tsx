@@ -1,18 +1,33 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Check } from "@/components/icons/check";
-import { ChevronRight } from "@/components/icons/chevron-right";
-import { Search } from "@/components/icons/search";
+import { useEffect, useMemo, useState } from "react";
+import { ShieldCheck as Shield } from "@/components/icons/shield-check";
 import { UserMinus } from "@/components/icons/user-minus";
+import { UserRound } from "@/components/icons/user-round";
+import { Users } from "@/components/icons/users";
+import { X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { OptionGroup } from "@/components/ui/option-group";
+import { useAuth } from "@/features/auth/auth-provider";
 import { usePagedList } from "@/features/content/use-paged-list";
 import { PagedListState } from "@/features/feed/paged-list-state";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { useToast } from "@/features/groups/use-toast";
-import { PresenceAvatar, PresenceStatusText } from "@/features/presence/presence-ui";
+import {
+  MemberList,
+  MemberRow,
+  MembersAsideCard,
+  MembersFilterChips,
+  MembersLayout,
+  MembersLinkCard,
+  MembersSearchRow,
+  MembersSections,
+  RolesMatrixTable,
+  type MemberFilterChip,
+  type MemberTone,
+} from "@/features/hub/members-kit";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchMemberProjectRoles, type MemberProjectRoles } from "@/lib/supabase/team-center";
@@ -20,11 +35,13 @@ import { memberRoleSummary } from "@/lib/team-center";
 import { TeamMemberSx } from "./notify-sx";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import {
+  cancelInvitation,
   leaveTeam,
   listPendingInvites,
   listTeamGroups,
   listTeamGuests,
   listTeamMembers,
+  listTeamOnlineMembers,
   memberContentSummary,
   removeMember,
   setMemberRole,
@@ -35,13 +52,14 @@ import {
   type TeamPendingInvite,
 } from "@/lib/supabase/teams";
 import { teamRank, teamRoleCan, type TeamCapability, type TeamRole } from "@/lib/teams";
-import { cn } from "@/lib/utils";
 import { InviteCard, InviteDialog } from "./team-invites";
 import type { TeamCtx } from "./team-page";
-import { PersonRow, formatShortDate, roleLabelKey } from "./team-ui";
-import { ScrollRow } from "@/components/ui/scroll-row";
+import { formatShortDate, roleLabelKey } from "./team-ui";
 
-type MembersView = "members" | "guests" | "invites" | "groups";
+type MembersView = "members" | "guests" | "invites";
+type RoleFilter = "all" | "online" | "owner" | "admin" | "editor" | "member";
+
+const FILTER_ROLES: RoleFilter[] = ["all", "online", "owner", "admin", "editor", "member"];
 
 const MATRIX: { key: TranslationKey; cap: TeamCapability }[] = [
   { key: "tm.matrix.manageMembers", cap: "manage_members" },
@@ -58,66 +76,51 @@ const MATRIX_ROLES: { role: TeamRole; key: TranslationKey }[] = [
   { role: "guest", key: "tm.role.short.guest" },
 ];
 
-/** "Roller ve yetkiler" (mockup 4): yetki role değil yeteneğe bağlıdır; tablo `teamRoleCan` ile aynı kuraldan çizilir. */
+/** "Roller ve yetkiler": yetki role değil yeteneğe bağlıdır; tablo `teamRoleCan` ile aynı kuraldan çizilir. Ekip ve Topluluk aynı `RolesMatrixTable`'ı kullanır. */
 function RolesMatrix({ ctx }: { ctx: TeamCtx }) {
   const { t } = useTranslation();
   const policy = ctx.policy
     ? { publish_external_role: ctx.policy.publishExternalRole, guest_invite_role: ctx.policy.guestInviteRole, export_role: ctx.policy.exportRole }
     : undefined;
   return (
-    <div data-roles-matrix>
-      <p className="mb-3 text-small text-text-secondary">{t("tm.matrix.hint")}</p>
-      <table className="w-full text-small">
-        <thead>
-          <tr className="text-caption font-semibold text-text-muted">
-            <th className="pb-2 text-left font-semibold" />
-            {MATRIX_ROLES.map((r) => (
-              <th key={r.role} className="w-10 pb-2 text-center font-semibold">
-                {t(r.key)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {MATRIX.map((row) => (
-            <tr key={row.cap} className="border-t border-border-soft">
-              <td className="py-2 pr-2 text-text">{t(row.key)}</td>
-              {MATRIX_ROLES.map((r) => {
-                const allowed = teamRoleCan(r.role, row.cap, policy);
-                return (
-                  <td key={r.role} className="py-2 text-center">
-                    {allowed ? <Check size={16} className="mx-auto text-success" aria-label="✓" /> : <span className="text-text-muted" aria-label="–">–</span>}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-3 text-caption text-text-muted">{t("tm.matrix.guestNote")}</p>
-    </div>
+    <RolesMatrixTable
+      hint={t("tm.matrix.hint")}
+      note={t("tm.matrix.guestNote")}
+      columns={MATRIX_ROLES.map((r) => ({ key: r.role, label: t(r.key) }))}
+      rows={MATRIX.map((row) => ({ key: row.cap, label: t(row.key), allowed: Object.fromEntries(MATRIX_ROLES.map((r) => [r.role, teamRoleCan(r.role, row.cap, policy)])) }))}
+    />
   );
 }
 
-const ROLE_CHIP_TONE: Record<TeamRole, string> = {
-  owner: "bg-primary-soft text-primary-text",
-  admin: "bg-primary-soft text-primary-text",
-  editor: "bg-success-soft text-success",
-  member: "bg-surface-soft text-text-secondary",
-  guest: "bg-warning-soft text-warning",
-};
+const toneOf = (role: TeamRole): MemberTone => role;
+
+const asMember = (guest: TeamGuest): TeamMember => ({
+  userId: guest.userId,
+  username: guest.username,
+  displayName: guest.displayName,
+  avatarUrl: guest.avatarUrl,
+  role: "guest",
+  joinedAt: guest.joinedAt,
+  guestOrg: guest.guestOrg,
+  guestUntil: guest.guestUntil,
+  groupIds: null,
+  groupNames: null,
+});
 
 /**
- * Üyeler sekmesi (mockup 4 / P5): üstte Üyeler · Konuklar · Bekleyen davetler · Gruplar sayaç çipleri, tablo (Üye · Rol · Grup · Durum) ve sağda
- * "Roller ve yetkiler" matrisi + Gruplar özeti. Rol değiştirme, çıkarma (içerik devri seçenekli), ekipten ayrılma ve davet korunur.
+ * Üyeler sekmesi (docs/history/517-*): Topluluk "Üyeler"iyle AYNI ortak parçalar (`hub/members-kit`) — bölüm sekmeleri (Üyeler · Konuklar · Davetler),
+ * arama + "Davet et", rol/çevrimiçi süzgeç çipleri, tek kartlı satır listesi (rol rozeti · son görülme · proje özeti · ⋮ menüsü) ve `xl`+ yan sütun
+ * (davet kartı · Roller ve yetkiler · Gruplar). `xl` altında Gruplar dördüncü bölümdür. Rol değiştirme, çıkarma (içerik devri seçenekli),
+ * ekipten ayrılma ve davet korunur; gerçek yetki her işlemde sunucudadır.
  */
 export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { team, can } = ctx;
+  const { user } = useAuth();
   const { node: toastNode, show } = useToast();
   const [view, setView] = useState<MembersView>("members");
+  const [filter, setFilter] = useState<RoleFilter>("all");
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [version, setVersion] = useState(0);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -128,6 +131,7 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
   const [groups, setGroups] = useState<TeamGroup[]>([]);
   const [pending, setPending] = useState<TeamPendingInvite[]>([]);
   const [guests, setGuests] = useState<TeamGuest[]>([]);
+  const [online, setOnline] = useState<{ key: string; items: TeamMember[] } | null>(null);
   const canManage = can("manage_members");
   const [projectRoles, setProjectRoles] = useState<Map<string, MemberProjectRoles>>(new Map());
   useEffect(() => {
@@ -149,7 +153,26 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
     }
   }, [team.id, canManage, version]);
 
-  const list = usePagedList<TeamMember>(`team-members|${team.id}|${query}|${version}`, view === "members", (offset) => listTeamMembers(team.id, query, null, offset), (m) => m.userId);
+  const onlineOnly = view === "members" && filter === "online";
+  const roleParam = filter === "all" || filter === "online" ? null : filter;
+  const onlineKey = `${team.id}|${version}`;
+  useEffect(() => {
+    if (!onlineOnly) return;
+    let cancelled = false;
+    void listTeamOnlineMembers(team.id, 100).then(
+      (items) => !cancelled && setOnline({ key: onlineKey, items }),
+      () => !cancelled && setOnline({ key: onlineKey, items: [] }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [onlineOnly, team.id, onlineKey]);
+
+  const list = usePagedList<TeamMember>(`team-members|${team.id}|${query}|${roleParam ?? ""}|${version}`, view === "members" && !onlineOnly, (offset) => listTeamMembers(team.id, query, roleParam, offset), (m) => m.userId);
+  const onlineItems = useMemo(() => {
+    const q = query.toLocaleLowerCase();
+    return (online && online.key === onlineKey ? online.items : []).filter((m) => !q || m.username.toLocaleLowerCase().includes(q) || (m.displayName || "").toLocaleLowerCase().includes(q));
+  }, [online, onlineKey, query]);
   const refresh = () => setVersion((v) => v + 1);
   const changeRole = async (member: TeamMember, role: TeamRole) => {
     try {
@@ -161,189 +184,203 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
     }
   };
   const myRank = teamRank(team.myRole);
+  const matches = (name: string, username: string) => {
+    const q = query.toLocaleLowerCase();
+    return !q || name.toLocaleLowerCase().includes(q) || username.toLocaleLowerCase().includes(q);
+  };
 
-  const views: { key: MembersView; label: string; count: number | null; show: boolean }[] = [
+  const views: { key: MembersView; label: string; count: number | undefined; show: boolean }[] = [
     { key: "members", label: t("tm.members.viewMembers"), count: team.memberCount, show: true },
     { key: "guests", label: t("tm.members.viewGuests"), count: canManage ? guests.length : team.guestCount, show: team.guestCount > 0 || canManage },
     { key: "invites", label: t("tm.members.viewInvites"), count: pending.length, show: canManage },
-    { key: "groups", label: t("tm.members.viewGroups"), count: groups.length, show: true },
   ];
+  const sections = views.filter((v) => v.show).map((v) => ({ key: v.key, label: v.label, count: v.count }));
+  const activeView: MembersView = sections.some((s) => s.key === view) ? view : "members";
+
+  const chips: MemberFilterChip<RoleFilter>[] = FILTER_ROLES.map((key) => ({
+    key,
+    label: key === "all" ? t("communities.filter.all") : key === "online" ? t("presence.filterOnline") : t(roleLabelKey(key)),
+    online: key === "online",
+  }));
+
+  const metaOf = (member: TeamMember) => {
+    if (member.role === "owner" || member.role === "admin") return t("tm.members.allProjectsLead");
+    const summary = memberRoleSummary(projectRoles.get(member.userId));
+    return summary.length > 0 ? summary.map((entry) => t(`tc.members.in.${entry.role}` as "tc.members.in.lead", { count: entry.count })).join(" · ") : t("tc.members.noProject");
+  };
+
+  const renderMember = (member: TeamMember) => {
+    const manageable = canManage && member.role !== "owner" && teamRank(member.role) < myRank && member.userId !== user?.id;
+    const name = member.displayName || member.username;
+    const roles = (["admin", "editor", "member"] as TeamRole[]).filter((role) => role !== member.role && teamRank(role) < myRank);
+    return (
+      <MemberRow
+        key={member.userId}
+        data-member={member.username}
+        userId={member.userId}
+        name={name}
+        username={member.username}
+        avatarUrl={member.avatarUrl}
+        tone={toneOf(member.role)}
+        roleLabel={t(roleLabelKey(member.role))}
+        you={member.userId === user?.id}
+        meta={metaOf(member)}
+        menuLabel={t("members.menuFor", { name })}
+        menuItems={
+          manageable
+            ? [
+                ...roles.map((role) => ({ key: `role-${role}`, label: t(`tm.members.makeRole.${role}` as "tm.members.makeRole.admin"), icon: role === "member" ? UserRound : Shield, onSelect: () => void changeRole(member, role) })),
+                { key: "projects", label: t("tm.members.projectRoles"), icon: Users, onSelect: () => setOpenMember(member) },
+                { key: "remove", label: t("tm.members.removeFromTeam"), icon: UserMinus, danger: true, onSelect: () => setRemoving(member) },
+              ]
+            : []
+        }
+      />
+    );
+  };
+
+  const empty = (text: string) => <EmptyState scene="members" icon={Users} title={text} compact />;
+
+  const guestRows = guests.filter((g) => matches(g.displayName || g.username, g.username));
+  const inviteRows = pending.filter((p) => matches(p.inviteeName || p.inviteeUsername, p.inviteeUsername));
+
+  const rolesCard = (cls?: string, attr: "data-roles-open" | "data-roles-open-aside" = "data-roles-open") => (
+    <MembersLinkCard title={t("tm.matrix.title")} subtitle={t("tm.matrix.subtitle")} onClick={() => setMatrixOpen(true)} className={cls} {...{ [attr]: "" }} />
+  );
+
+  const groupsCard = (cls?: string) =>
+    groups.length > 0 ? (
+      <MembersAsideCard title={t("tm.members.viewGroups")} data-members-groups-card="" className={cls}>
+        <div className="flex flex-wrap gap-2">
+          {groups.map((g) => (
+            <span key={g.id} className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-surface-soft px-3 text-caption font-semibold text-text">
+              {g.name}
+              <span className="font-medium text-text-muted">{g.memberCount}</span>
+            </span>
+          ))}
+        </div>
+      </MembersAsideCard>
+    ) : null;
+
+  const aside = (
+    <>
+      {canManage && <InviteCard ctx={ctx} onDone={refresh} />}
+      {rolesCard(undefined, "data-roles-open-aside")}
+      {groupsCard()}
+    </>
+  );
 
   return (
-    <section className="space-y-4" data-testid="team-members">
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-label={t("tm.members.search")} aria-pressed={searchOpen} data-members-search className="ml-auto grid h-11 w-11 place-items-center rounded-sm bg-surface-soft text-text-secondary md:ml-0 md:order-last">
-          <Search size={20} aria-hidden />
-        </button>
-      </div>
-      {searchOpen && <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("tm.members.search")} aria-label={t("tm.members.search")} autoFocus className="h-11 w-full rounded-sm border border-border bg-surface px-4 text-small" />}
-      <ScrollRow className="-mt-1 flex gap-2 pb-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label={t("tm.members.filter")}>
-        {views
-          .filter((v) => v.show)
-          .map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              role="tab"
-              aria-selected={view === v.key}
-              onClick={() => setView(v.key)}
-              data-members-view={v.key}
-              className={cn("inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border px-4 text-small transition-colors", view === v.key ? "border-primary bg-primary-soft font-semibold text-primary-text" : "border-border-soft bg-surface text-text-secondary hover:bg-surface-soft")}
-            >
-              {v.label}
-              {v.count !== null && <span className="tabular-nums">{v.count}</span>}
-            </button>
+    <section data-testid="team-members">
+      <MembersLayout aside={aside} asideLabel={t("tm.members.viewGroups")}>
+        <MembersSections items={sections} active={activeView} onChange={setView} ariaLabel={t("members.sectionsAria")} />
+        <MembersSearchRow value={search} onChange={setSearch} placeholder={t("members.search")} onInvite={canManage ? () => setInviteOpen(true) : undefined} inviteLabel={t("members.invite")} />
+        {activeView === "members" && <MembersFilterChips chips={chips} active={filter} onChange={setFilter} ariaLabel={t("members.filterAria")} />}
+
+        {activeView === "members" && !onlineOnly && (
+          <PagedListState list={list}>
+            {list.items.length === 0 ? (
+              empty(t("members.noMatch"))
+            ) : (
+              <MemberList label={t("tm.members.viewMembers")} data-testid="team-members-list">
+                {list.items.map(renderMember)}
+              </MemberList>
+            )}
+          </PagedListState>
+        )}
+        {activeView === "members" && onlineOnly &&
+          (!online || online.key !== onlineKey ? (
+            <p role="status" className="py-8 text-center text-small text-text-muted">
+              {t("common.loading")}
+            </p>
+          ) : onlineItems.length === 0 ? (
+            empty(t("presence.onlineMembersEmpty"))
+          ) : (
+            <MemberList label={t("tm.members.viewMembers")} data-testid="team-members-list">
+              {onlineItems.map(renderMember)}
+            </MemberList>
           ))}
-      </ScrollRow>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0">
-          {view === "members" && (
-            <PagedListState list={list}>
-              <ul className="grid gap-0 max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:border-border-soft max-md:bg-surface md:grid-cols-3 md:gap-4" data-testid="team-members-list">
-                {list.items.map((member) => {
-                  const manageable = canManage && member.role !== "owner" && teamRank(member.role) < myRank;
-                  const name = member.displayName || member.username;
-                  const summary = memberRoleSummary(projectRoles.get(member.userId));
-                  return (
-                    <li
-                      key={member.userId}
-                      data-member={member.username}
-                      onClick={manageable ? () => setOpenMember(member) : undefined}
-                      className="flex items-center gap-3 border-b border-border-soft px-4 py-2.5 last:border-b-0 md:flex-col md:gap-1 md:rounded-xl md:border md:bg-surface md:px-4 md:py-[18px] md:text-center md:last:border-b"
-                    >
-                      <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt={name} size={40} />
-                      <span className="min-w-0 flex-1 md:w-full md:flex-none">
-                        <span className="block truncate text-body font-semibold text-text">{name}</span>
-                        <span className="block truncate text-caption text-text-muted">
-                          @{member.username}{" "}
-                          <PresenceStatusText userId={member.userId} className="before:mr-1 before:content-['·']" />
-                        </span>
-                      </span>
-                      <span className="md:my-1">
-                        {manageable ? (
-                          <select
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={t("tm.members.changeRole")}
-                            value={member.role}
-                            onChange={(event) => void changeRole(member, event.target.value as TeamRole)}
-                            className={cn("h-9 appearance-none rounded-sm border-0 px-3 text-caption font-semibold", ROLE_CHIP_TONE[member.role])}
-                          >
-                            {(["admin", "editor", "member", "guest"] as TeamRole[])
-                              .filter((role) => teamRank(role) < myRank)
-                              .map((role) => (
-                                <option key={role} value={role} disabled={role === "guest" && member.role !== "guest"}>
-                                  {t(roleLabelKey(role))}
-                                </option>
-                              ))}
-                          </select>
-                        ) : (
-                          <span className={cn("inline-flex h-8 items-center rounded-sm px-3 text-caption font-semibold max-lg:text-body", ROLE_CHIP_TONE[member.role])}>{t(roleLabelKey(member.role))}</span>
-                        )}
-                      </span>
-                      <span className="hidden w-full border-t border-border-soft pt-2 text-caption text-text-secondary md:block" data-member-projects>
-                        {summary.length > 0 ? summary.map((entry) => t(`tc.members.in.${entry.role}` as "tc.members.in.lead", { count: entry.count })).join(" · ") : member.groupNames?.join(", ") || t("tc.members.noProject")}
-                      </span>
-                      {manageable && (
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setRemoving(member); }} data-member-remove className="hidden h-9 items-center rounded-sm border border-border px-3 text-caption font-semibold text-text-secondary hover:border-danger/40 hover:bg-danger-soft hover:text-danger md:inline-flex">
-                          {t("tm.members.remove")}
-                        </button>
-                      )}
-                      {manageable && (
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setRemoving(member); }} data-member-remove-phone aria-label={t("tm.members.remove")} className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-danger-soft hover:text-danger md:hidden">
-                          <UserMinus size={20} aria-hidden />
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </PagedListState>
-          )}
-          {view === "guests" && (
-            <ul className="divide-y divide-border-soft rounded-lg card-flat px-4" data-members-guests>
-              {guests.length === 0 && <li className="py-5 text-small text-text-muted">{t("tm.guests.empty")}</li>}
-              {guests.map((g) => (
-                <li key={g.userId}>
-                  <PersonRow name={g.displayName || g.username} username={g.username} avatarUrl={g.avatarUrl} sub={[g.guestOrg, g.guestUntil ? t("tm.members.guestUntil", { date: formatShortDate(g.guestUntil, "tr") }) : null].filter(Boolean).join(" · ")} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {view === "invites" && (
-            <ul className="divide-y divide-border-soft rounded-lg card-flat px-4" data-members-invites>
-              {pending.length === 0 && <li className="py-5 text-small text-text-muted">{t("tm.admin.invites.none")}</li>}
-              {pending.map((p) => (
-                <li key={p.id}>
-                  <PersonRow name={p.inviteeName || p.inviteeUsername} username={p.inviteeUsername} avatarUrl={p.inviteeAvatarUrl} sub={`@${p.inviteeUsername} · ${t(roleLabelKey(p.role))}`} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {view === "groups" && (
-            <ul className="divide-y divide-border-soft rounded-lg card-flat px-4" data-members-groups>
-              {groups.length === 0 && <li className="py-5 text-small text-text-muted">{t("tm.groups.empty")}</li>}
-              {groups.map((g) => (
-                <li key={g.id} className="flex items-center justify-between py-3 text-small">
-                  <span className="font-semibold text-text">{g.name}</span>
-                  <span className="text-text-muted">{t("tm.members.groupCount", { count: g.memberCount })}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        {activeView === "guests" &&
+          (guestRows.length === 0 ? (
+            empty(guests.length === 0 ? t("tm.guests.empty") : t("members.noMatch"))
+          ) : (
+            <MemberList label={t("tm.members.viewGuests")} data-members-guests="">
+              {guestRows.map((g) => {
+                const name = g.displayName || g.username;
+                const removable = canManage && g.userId !== user?.id && teamRank("guest") < myRank;
+                return (
+                  <MemberRow
+                    key={g.userId}
+                    data-member={g.username}
+                    userId={g.userId}
+                    name={name}
+                    username={g.username}
+                    avatarUrl={g.avatarUrl}
+                    tone="guest"
+                    roleLabel={t("tm.role.guest")}
+                    meta={[g.guestOrg, g.guestUntil ? t("tm.members.guestUntil", { date: formatShortDate(g.guestUntil, language) }) : null].filter(Boolean).join(" · ") || undefined}
+                    menuLabel={t("members.menuFor", { name })}
+                    menuItems={removable ? [{ key: "remove", label: t("tm.members.removeFromTeam"), icon: UserMinus, danger: true, onSelect: () => setRemoving(asMember(g)) }] : []}
+                  />
+                );
+              })}
+            </MemberList>
+          ))}
 
-          {team.myRole !== "owner" && (
-            <div className="mt-4 flex justify-end">
-              <Button type="button" variant="outline" onClick={() => setLeaveOpen(true)} data-team-leave>
-                {t("tm.members.leave")}
-              </Button>
-            </div>
-          )}
-          <button type="button" onClick={() => setMatrixOpen(true)} className="mt-4 flex w-full items-center gap-3 rounded-lg card-flat px-4 py-4 text-left lg:hidden" data-roles-open>
-            <span className="min-w-0 flex-1">
-              <span className="block text-small font-semibold text-text">{t("tm.matrix.title")}</span>
-              <span className="block text-caption text-text-secondary">{t("tm.matrix.subtitle")}</span>
-            </span>
-            <ChevronRight size={20} className="text-text-muted" aria-hidden />
-          </button>
-        </div>
+        {activeView === "invites" &&
+          (inviteRows.length === 0 ? (
+            empty(pending.length === 0 ? t("tm.admin.invites.none") : t("members.noMatch"))
+          ) : (
+            <MemberList label={t("tm.members.viewInvites")} data-members-invites="">
+              {inviteRows.map((p) => {
+                const name = p.inviteeName || p.inviteeUsername;
+                return (
+                  <MemberRow
+                    key={p.id}
+                    data-invite={p.inviteeUsername}
+                    userId={p.inviteeId}
+                    name={name}
+                    username={p.inviteeUsername}
+                    avatarUrl={p.inviteeAvatarUrl}
+                    tone={toneOf(p.role)}
+                    roleLabel={t(roleLabelKey(p.role))}
+                    subtitle={<span className="truncate">{`@${p.inviteeUsername} · ${t("tm.members.inviteWaiting")}`}</span>}
+                    meta={t("tm.members.invitedOn", { date: formatShortDate(p.createdAt, language) })}
+                    menuLabel={t("members.menuFor", { name })}
+                    menuItems={[
+                      {
+                        key: "cancel",
+                        label: t("tm.members.cancelInvite"),
+                        icon: X,
+                        danger: true,
+                        onSelect: () => {
+                          void cancelInvitation(p.id).then(
+                            () => {
+                              show(t("tm.members.inviteCancelled"));
+                              refresh();
+                            },
+                            (error: TeamActionError) => show(error.message),
+                          );
+                        },
+                      },
+                    ]}
+                  />
+                );
+              })}
+            </MemberList>
+          ))}
 
-        <aside className="space-y-4 max-lg:hidden" data-testid="team-members-aside">
-          {canManage && <InviteCard ctx={ctx} onDone={refresh} />}
-          {canManage && pending.length > 0 && (
-            <section className="rounded-lg card-flat p-4" data-testid="team-members-pending">
-              <h3 className="mb-1 font-display text-body font-bold text-text">{t("tc.members.pending", { count: pending.length })}</h3>
-              <ul>
-                {pending.map((invite) => (
-                  <li key={invite.id} className="border-t border-border-soft py-2 text-small first:border-t-0">
-                    <b className="text-text">@{invite.inviteeUsername}</b> · {t(roleLabelKey(invite.role))}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <button type="button" onClick={() => setMatrixOpen(true)} className="flex w-full items-center gap-3 rounded-lg card-flat px-4 py-4 text-left" data-roles-open-aside>
-            <span className="min-w-0 flex-1">
-              <span className="block text-small font-semibold text-text">{t("tm.matrix.title")}</span>
-              <span className="block text-caption text-text-secondary">{t("tm.matrix.subtitle")}</span>
-            </span>
-            <ChevronRight size={20} className="text-text-muted" aria-hidden />
-          </button>
-          {groups.length > 0 && (
-            <section className="rounded-lg card-flat p-4" data-members-groups-card>
-              <h2 className="mb-3 font-display text-body font-bold">{t("tm.members.viewGroups")}</h2>
-              <div className="flex flex-wrap gap-2">
-                {groups.map((g) => (
-                  <span key={g.id} className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-surface-soft px-3 text-caption font-semibold text-text">
-                    {g.name}
-                    <span className="font-medium text-text-muted">{g.memberCount}</span>
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-        </aside>
-      </div>
+        {team.myRole !== "owner" && (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={() => setLeaveOpen(true)} data-team-leave>
+              {t("tm.members.leave")}
+            </Button>
+          </div>
+        )}
+        {rolesCard("xl:hidden")}
+        {groupsCard("xl:hidden")}
+      </MembersLayout>
 
       {toastNode}
       {matrixOpen && (
@@ -351,7 +388,7 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
           <RolesMatrix ctx={ctx} />
         </SpaceDialog>
       )}
-      {inviteOpen && <InviteDialog ctx={ctx} onClose={() => setInviteOpen(false)} onDone={() => undefined} />}
+      {inviteOpen && <InviteDialog ctx={ctx} onClose={() => setInviteOpen(false)} onDone={refresh} />}
       {openMember && !removing && (
         <TeamMemberSx
           ctx={ctx}

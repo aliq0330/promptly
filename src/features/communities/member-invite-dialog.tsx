@@ -17,12 +17,10 @@ import type { ChatGroup } from "@/types";
 const problem = (message: string) => new GroupActionError(null, message);
 
 /**
- * Sıradan üyenin kullanıcı adıyla davet gönderdiği küçük pencere (docs/history/514-*). Açık ve kapalı toplulukta üye davet edebilir;
- * davetli kabul edince açık toplulukta doğrudan üye olur, kapalı toplulukta yöneticilere katılma isteği gider (karar sunucudadır —
- * `invite_to_chat_group` / `respond_chat_group_invitation`; burası yalnız ipucunu seçer). Yetkililerin tam davet sayfası (bağlantılar,
- * bekleyenler, iptal) ayrıdır ve değişmedi.
+ * Kullanıcı adıyla davet gönderme mantığı: "Üye davet et" penceresi ve Üyeler yan sütunundaki davet kartı AYNI kuralı kullanır
+ * (docs/history/517-*). Sunucu kişiyi atladıysa (zaten üye, engel, yasak, zaten davetli…) "davet edildi" DENMEZ: neden yazılır.
  */
-export function MemberInviteDialog({ group, onClose, onToast }: { group: ChatGroup; onClose: () => void; onToast: (message: string) => void }) {
+export function useMemberInvite(group: ChatGroup, onToast: (message: string) => void, onSent?: () => void) {
   const { t } = useTranslation();
   const [username, setUsername] = useState("@");
   const invite = useAsyncAction();
@@ -34,7 +32,6 @@ export function MemberInviteDialog({ group, onClose, onToast }: { group: ChatGro
       const profile = await fetchProfileByUsername(name);
       if (!profile) throw problem(t("ay.invites.notFound"));
       const result = await inviteToChatGroup(group.id, [profile.id]);
-      // Sunucu kişiyi atladıysa (zaten üye, engel, yasak, zaten davetli…) "davet edildi" DENMEZ: neden yazılır.
       if (result.invitedCount === 0) {
         const reason = result.skipped[0]?.reason;
         throw problem(reason ? t(`groups.invite.skip.${reason}` as TranslationKey) : t("ay.invites.notFound"));
@@ -43,8 +40,21 @@ export function MemberInviteDialog({ group, onClose, onToast }: { group: ChatGro
     });
     if (!done) return;
     onToast(t("communities.memberInvite.sent", { name }));
-    onClose();
+    setUsername("@");
+    onSent?.();
   }
+  return { username, setUsername, invite, send };
+}
+
+/**
+ * Sıradan üyenin kullanıcı adıyla davet gönderdiği küçük pencere (docs/history/514-*). Açık ve kapalı toplulukta üye davet edebilir;
+ * davetli kabul edince açık toplulukta doğrudan üye olur, kapalı toplulukta yöneticilere katılma isteği gider (karar sunucudadır —
+ * `invite_to_chat_group` / `respond_chat_group_invitation`; burası yalnız ipucunu seçer). Yetkililerin tam davet sayfası (bağlantılar,
+ * bekleyenler, iptal) ayrıdır ve değişmedi.
+ */
+export function MemberInviteDialog({ group, onClose, onToast }: { group: ChatGroup; onClose: () => void; onToast: (message: string) => void }) {
+  const { t } = useTranslation();
+  const { username, setUsername, invite, send } = useMemberInvite(group, onToast, onClose);
 
   return (
     <Modal onClose={onClose} labelledBy="member-invite-title" centered>

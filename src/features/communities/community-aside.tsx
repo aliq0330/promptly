@@ -4,6 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons/arrow-right";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { MembersAsideCard, MembersLinkCard } from "@/features/hub/members-kit";
+import { useMemberInvite } from "./member-invite-dialog";
+import { CommunityRolesDialog } from "./community-roles-dialog";
+import { canInviteMembers } from "@/lib/chat-groups";
+import type { GroupRole } from "@/types";
 import { useCommunityOnlineMembers } from "@/features/presence/community-presence";
 import { PresenceAvatar } from "@/features/presence/presence-ui";
 import { fetchCommunityMembers, type CommunityMember } from "@/lib/supabase/communities";
@@ -114,5 +122,69 @@ export function MemberStack({ people }: { people: CommunityMember[] }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * "Üyeler" sekmesinin yan sütunu (docs/history/517-*; yalnız `xl`+): Ekip "Üyeler"iyle AYNI üç kart — Üye davet et (kullanıcı adı + "Davet gönder";
+ * yetkililer için davet bağlantıları "Davet et" ile Davetler bölümündedir) · Roller ve yetkiler (salt okunur matris) · Çevrimiçi (avatar yığını).
+ */
+export function CommunityMembersAside({ group, role, onToast }: { group: ChatGroup; role: GroupRole | null; onToast: (message: string) => void }) {
+  const { t } = useTranslation();
+  const [rolesOpen, setRolesOpen] = useState(false);
+  const { username, setUsername, invite, send } = useMemberInvite(group, onToast);
+  const online = useCommunityOnlineMembers(group.id, { limit: 8, enabled: Boolean(role) });
+  const canInvite = canInviteMembers(role, group.visibility, group.closedAt, group.rolePermissions);
+
+  return (
+    <>
+      {canInvite && (
+        <MembersAsideCard title={t("members.inviteTitle")} data-community-aside="invite">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+          >
+            <label htmlFor="community-aside-invite" className="mb-1.5 block text-caption font-semibold text-text-secondary">
+              {t("ay.invites.username")}
+            </label>
+            <Input
+              id="community-aside-invite"
+              dense
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder={t("communities.memberInvite.placeholder")}
+              autoCapitalize="none"
+              autoCorrect="off"
+              invalid={Boolean(invite.error)}
+              data-member-invite-input
+            />
+            {invite.error && <InlineAlert className="mt-2">{invite.error}</InlineAlert>}
+            <Button type="submit" size="md" className="mt-3 w-full" disabled={invite.busy} data-member-invite-send>
+              {t("members.inviteSend")}
+            </Button>
+          </form>
+        </MembersAsideCard>
+      )}
+      <MembersLinkCard title={t("tm.matrix.title")} subtitle={t("tm.matrix.subtitle")} onClick={() => setRolesOpen(true)} data-roles-open-aside="" />
+      {online.enabled && online.members.length > 0 && (
+        <MembersAsideCard title={`${t("communities.aside.online")} · ${online.members.length >= 8 ? "8+" : online.members.length}`} data-community-aside="online">
+          <div className="flex items-center">
+            <ul className="flex -space-x-2">
+              {online.members.map((member) => (
+                <li key={member.userId} className="inline-flex rounded-full ring-2 ring-surface">
+                  <Link href={profileHref({ username: member.username })} aria-label={member.displayName}>
+                    <PresenceAvatar userId={member.userId} src={member.avatarUrl} alt="" size={32} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <span className="ml-3 text-caption text-text-secondary">{t("communities.aside.onlineNow")}</span>
+          </div>
+        </MembersAsideCard>
+      )}
+      {rolesOpen && <CommunityRolesDialog group={group} onClose={() => setRolesOpen(false)} />}
+    </>
   );
 }

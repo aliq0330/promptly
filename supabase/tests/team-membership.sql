@@ -303,6 +303,22 @@ select public._as_user(:bobby);
 select public._check(64, 'ekip adı yanlışsa silinmez', public._try(format($$select public.team_delete(%L, 'yanlis')$$, public._g('T'))) like '%team_confirm_mismatch%');
 reset role;
 
+-- 9b) Çevrimiçi üyeler (docs/history/517-*): devirden sonra bobby sahip, alice yönetici; carol da üye. Ekip silinmeden ÖNCE denenir.
+update public.presence_state set mode = 'auto', audience = 'everyone', last_active_at = now() - interval '1 minute' where user_id in (:alice, :bobby, :carol);
+update public.presence_state set audience = 'nobody' where user_id = :carol;
+update public.presence_state set last_active_at = now() - interval '30 minutes' where user_id = :alice;
+set role authenticated;
+select public._as_user(:bobby);
+create temp table _tm1 as select * from public.team_online_members(public._g('T'), 50);
+grant all on _tm1 to public;
+select public._as_user(:hank);
+create temp table _tm2 as select public._try(format($$select * from public.team_online_members(%L, 50)$$, public._g('T'))) as r;
+grant all on _tm2 to public;
+reset role;
+select public._check(70, 'çevrimiçi ekip üyeleri: yalnız son 5 dk nabzı olan ve görünürlüğü izin verenler (bobby kendini görür; alice 30 dk önce, carol "hiç kimse")',
+  (select array_agg(username order by username) from _tm1) = array['bobby'], (select string_agg(username, ',') from _tm1));
+select public._check(71, 'ekip dışı kişi çevrimiçi listeyi ALAMAZ (team_not_found)', (select r from _tm2) like '%team_not_found%');
+
 -- İkinci ekip: silme (Space’ler kişisel kalır) ve hesap silinirken sahiplik
 set role authenticated;
 select public._as_user(:gina);
@@ -350,6 +366,7 @@ select public._check(69, 'anon üyelik RPC’lerini çağıramaz', public._try(f
   and public._try($$select * from public.my_team_invitations()$$) like '%permission denied%'
   and public._try($$select public.join_team_via_link('x')$$) like '%permission denied%'
   and public._try('select count(*) from public.team_invitations') like '%permission denied%');
+select public._check(72, 'anon çevrimiçi ekip listesini çağıramaz', public._try(format($$select * from public.team_online_members(%L, 5)$$, public._g('T'))) like '%permission denied%');
 reset role;
 
 select n, name, ok, detail from public._results where not ok order by n;

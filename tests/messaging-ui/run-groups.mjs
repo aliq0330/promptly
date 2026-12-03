@@ -44,6 +44,7 @@ const openThread = async (page, id = G) => { await page.goto(`${BASE}/messages/l
 const openInfo = async (page) => { await page.locator("button[aria-haspopup='dialog'][aria-label*='topluluk bilgisini aç'], button[aria-haspopup='dialog'][aria-label*='Open info']").first().click(); await dlg(page).locator("#group-info-title").waitFor(); };
 // Kişi/ayar yönetimi topluluk sayfasındadır: `tab` ve `section` adres parametreleri.
 const openCommunity = async (page, tab, section) => { await page.goto(`${BASE}/communities/local?id=${G}${tab ? `&tab=${tab}` : ""}${section ? `&section=${section}` : ""}`); await page.locator("h1").first().waitFor(); await page.waitForTimeout(300); };
+const shot = (page, name) => (process.env.SHOT ? page.screenshot({ path: `${process.env.SHOT}/${name}.png` }).catch(() => undefined) : undefined);
 const tabNames = async (page, index = 0) => page.getByRole("tablist").nth(index).getByRole("tab").allInnerTexts().then((list) => list.map((t) => t.split("\n")[0].replace(/\d+$/, "").trim()));
 const seed = (db, opts = {}) => {
   // Varsayılan "kapalı" topluluk: tamamen kapalı (private) artık EKİP'tir ve kendi rotasında/diliyle açılır (docs/history/350-*, 351-*).
@@ -322,6 +323,50 @@ await scenario("19b. Admin: başka yöneticiye ve sahibe işlem menüsü yok; mo
   assert.equal(await page.getByRole("menuitem", { name: "Sahipliği devret" }).count(), 0, "only the owner transfers");
 }, { setup: (db) => seed(db, { myRole: "admin", members: [[U.bob, "owner"], [U.erin, "admin"], [U.carol, "moderator"], [U.dave, "member"]] }) });
 
+await scenario("19d. Üyeler ekranı Ekip ile ORTAK parçalarla (docs/history/517-*): her satırda rol rozeti (normal üye dahil), '(sen)', katılma bilgisi; arama süzer; yan sütun: davet kartı → invite_to_chat_group, Roller ve yetkiler matrisi", async ({ page, db }) => {
+  await openCommunity(page, "members");
+  const list = page.locator("ul[aria-label='Topluluk üyeleri']");
+  await list.locator("li").first().waitFor();
+  assert.equal(await list.locator("[data-member-role=owner]").count(), 1, "owner badge");
+  assert.equal(await list.locator("li[data-member=dave] [data-member-role=member]").count(), 1, "plain members carry a Üye badge too");
+  await list.locator("li").first().getByText("(sen)").waitFor();
+  await list.locator("li[data-member=dave]").getByText(/Katıldı:/).waitFor();
+  await page.locator("[data-members-search] input, input[data-members-search]").first().fill("dav");
+  await page.waitForFunction(() => document.querySelectorAll("ul[aria-label='Topluluk üyeleri'] li").length === 1);
+  await page.locator("[data-members-search] input, input[data-members-search]").first().fill("");
+  // yan sütun (xl): davet kartı
+  const aside = page.getByTestId("hub-aside");
+  await shot(page, "community_members_desktop");
+  await aside.getByText("Üye davet et").waitFor();
+  await aside.locator("[data-member-invite-input]").fill("@amy");
+  await aside.getByRole("button", { name: "Davet gönder" }).click();
+  await page.getByText("@amy davet edildi.").waitFor();
+  assert.deepEqual(calls(db, "rpc/invite_to_chat_group").at(-1).body.p_user_ids, [U.amy.id]);
+  // Roller ve yetkiler
+  await aside.locator("[data-roles-open-aside]").click();
+  const matrix = page.locator("[data-roles-matrix]");
+  await matrix.waitFor();
+  for (const role of ["Sahip", "Yönetici", "Moderatör", "Üye"]) await matrix.getByRole("columnheader", { name: role }).waitFor();
+  await matrix.getByText("Rol atama").waitFor();
+}, { setup: (db) => seed(db, { myRole: "owner" }) });
+
+await scenario("19e. Üyeler (tablet): yan sütun yok, 'Roller ve yetkiler' kartı listenin altında; 'Çevrimiçi' çipi var", async ({ page }) => {
+  await openCommunity(page, "members");
+  await page.locator("ul[aria-label='Topluluk üyeleri'] li").first().waitFor();
+  assert.equal(await page.getByTestId("hub-aside").isVisible(), false, "aside hidden below xl");
+  await page.locator("[data-roles-open]").click();
+  await page.locator("[data-roles-matrix]").waitFor();
+  await page.locator("[data-members-chip=online]").waitFor();
+}, { viewport: { width: 820, height: 1000 }, setup: (db) => seed(db, { myRole: "owner" }) });
+
+await scenario("19f. Üyeler (telefon): yatay taşma yok; arama + Davet et simgesi, çipler, satırlar", async ({ page }) => {
+  await openCommunity(page, "members");
+  await page.locator("ul[aria-label='Topluluk üyeleri'] li").first().waitFor();
+  await page.locator("[data-members-search-row]").waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no horizontal overflow");
+  await shot(page, "community_members_phone");
+}, { viewport: { width: 390, height: 844 }, setup: (db) => seed(db, { myRole: "owner" }) });
+
 await scenario("19c. Sohbet bilgi penceresindeki üye listesi salt okunur: owner için bile rol/çıkarma menüsü yok; 'topluluk sayfasında yönet' bağlantısı var", async ({ page }) => {
   await openThread(page); await openInfo(page);
   await dlg(page).locator("button[aria-controls='info-members-panel']").click();
@@ -334,7 +379,7 @@ await scenario("19c. Sohbet bilgi penceresindeki üye listesi salt okunur: owner
 // 20
 await scenario("20. Davetler (Üyeler → Davet): kullanıcı adıyla davet; zaten üye olan 'davet edildi' DENMEZ (neden yazar); gönderim; bekleyen davet; bağlantı yalnızca bir kez gösterilir", async ({ page, db }) => {
   await openCommunity(page, "members", "invites");
-  assert.deepEqual(await tabNames(page, 1), ["Üyeler", "Katılım istekleri", "Davet"]);
+  assert.deepEqual(await tabNames(page, 1), ["Üyeler", "Katılım istekleri", "Davetler"]);
   const field = page.getByLabel("Kullanıcı adı");
   await field.fill("@dave");
   await page.getByRole("button", { name: "Davet et" }).click();
