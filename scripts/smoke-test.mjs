@@ -137,6 +137,7 @@ const CHECKS = [
   { name: "rpc preview_team_link (davet bağlantısı; yalnız oturumlu)", rpc: "preview_team_link", body: { p_token: "x" }, deniedOk: true, soft: true },
   { name: "rpc team_report_message (ekip kanalı mesajı şikâyeti; yalnız oturumlu)", rpc: "team_report_message", body: { p_message: "00000000-0000-4000-8000-000000000000", p_reason_code: "spam" }, deniedOk: true, soft: true },
   { name: "spaces_with_team (ekip alanı sütunları team_areas'ta, docs/history/518-*)", get: () => `spaces_with_team?select=id,team_id,team_project_id,team_file_id,team_area_main,team_board_group_id,team_board_position,team_access_mode,team_creator_id&limit=1` },
+  { name: "team_items (518 Faz 2: asıl ekip öğeleri, space_items'ın alt tablosu)", get: () => `team_items?select=id,space_id,kind,title,rev_state,file_item_id&limit=1` },
   { name: "team_areas (518 Faz 3)", get: () => `team_areas?select=space_id,team_id,project_id,file_id,area_main,board_group_id,board_position,access_mode,creator_id&limit=1` },
   { name: "rpc team_create_project_channel ziyaretçiye KAPALI olmalı (docs/history/360-*)", rpc: "team_create_project_channel", body: { p_space: "00000000-0000-4000-8000-000000000000" }, mustBeDenied: true },
   { name: "rpc team_my_space_levels ziyaretçiye KAPALI olmalı (proje seviyelerim, docs/history/360-*)", rpc: "team_my_space_levels", body: { p_team: "00000000-0000-4000-8000-000000000000" }, mustBeDenied: true },

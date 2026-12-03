@@ -87,11 +87,11 @@ select s.id as v from public.spaces_with_team s where s.team_file_id = :'f_v'::u
 select s.id as v from public.spaces_with_team s where s.team_file_id = :'f_v'::uuid and s.team_area_main \gset fa_
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by, updated_by) values (:'fa_v'::uuid, 'note', 'Dave notu', 'a', :dave::uuid, :dave::uuid) returning id as v \gset i1_
+insert into public.team_items (space_id, kind, title, body, created_by, updated_by) values (:'fa_v'::uuid, 'note', 'Dave notu', 'a', :dave::uuid, :dave::uuid) returning id as v \gset i1_
 select public.team_review_submit(array[:'i1_v'::uuid]) as v \gset sub_
 select public._as_user(:carol);
-insert into public.space_items (space_id, kind, title, body, created_by, updated_by) values (:'a_v'::uuid, 'note', 'Not 1', 'a', :carol::uuid, :carol::uuid);
-insert into public.space_items (space_id, kind, title, body, created_by, updated_by) values (:'a_v'::uuid, 'note', 'Not 2', 'b', :carol::uuid, :carol::uuid);
+insert into public.team_items (space_id, kind, title, body, created_by, updated_by) values (:'a_v'::uuid, 'note', 'Not 1', 'a', :carol::uuid, :carol::uuid);
+insert into public.team_items (space_id, kind, title, body, created_by, updated_by) values (:'a_v'::uuid, 'note', 'Not 2', 'b', :carol::uuid, :carol::uuid);
 select public._as_user(:alice);
 select public.team_insights(public._g('T'), 30)::text as v \gset ins_
 select public._check(10, 'team_insights proje etkinliğini sayar (eklenen/bekleyen/katkı/proje)',

@@ -1342,6 +1342,8 @@ await scenario("45c. Öğe çekmecesi ⋯ → 'Gruba ekle': aynı karo penceresi
 await scenario("45h. Klasörün içinden Ekle → Not: yeni not doğrudan o gruba girer ('X grubuna ekle' etiketi), var olan öğelere dokunulmaz", async ({ page, db }) => {
   db.spaceGroups.push({ id: GROUP1, space_id: AREA_FILE, name: "Cephe", color: "primary", position: 0, created_by: ME, created_at: "2026-11-01T00:00:00Z" });
   db.spaceItems.find((row) => row.id === IMAGE(1)).group_id = GROUP1;
+  // docs/history/520-*: ana alana asıl öğe yalnız `team_items`'tan eklenir; üst tabloya yazan ilk deneme reddedilir, istemci `team_items`'a yeniden yazar.
+  db.teamMainAreas = new Set([AREA_FILE]);
   await page.goto(projectUrl(`&file=${FILE}`));
   await page.locator("[data-area-view=groups]").click();
   await page.locator(`[data-area-folder="${GROUP1}"]`).click();
@@ -1354,6 +1356,7 @@ await scenario("45h. Klasörün içinden Ekle → Not: yeni not doğrudan o grub
   await page.getByTestId("area-rows").getByText("Cephe notu").waitFor();
   for (let i = 0; i < 30 && !db.spaceItems.find((row) => row.title === "Cephe notu")?.group_id; i += 1) await page.waitForTimeout(100);
   assert.equal(db.spaceItems.find((row) => row.title === "Cephe notu").group_id, GROUP1, "yeni not Cephe grubuna girdi");
+  assert.ok((db.teamItemPosts ?? 0) >= 1, "asıl öğe team_items'a yazıldı (ilk deneme team_item_use_team_items ile reddedildi)");
   assert.equal(db.spaceItems.find((row) => row.id === IMAGE(1)).group_id, GROUP1, "var olan öğeye dokunulmadı");
 }, { items: detailItems });
 

@@ -114,7 +114,7 @@ reset role;
 -- 12-13: ekip dosyası → kişisel (dave düzenleyici: taslak notu yalnız kendisi görür; kopya kişisel Space'te onaylı)
 set role authenticated;
 select public._as_user(:dave);
-insert into public.space_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dave taslağı', 'd', :dave::uuid);
+insert into public.team_items (space_id, kind, title, body, created_by) values (public._g('A1'), 'note', 'Dave taslağı', 'd', :dave::uuid);
 select public._set('S3', public.create_space('Dave kopya', '', 'free', 'private')::text);
 select public.space_copy_items(public._g('A1'), public._g('S3')) as v \gset c3_
 select public._check(12, 'ekip dosyası → kişisel Space: görünen öğeler kopyalanır (onaylı not + kendi taslağı), onay durumu taşınmaz',
