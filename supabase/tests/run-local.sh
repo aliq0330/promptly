@@ -41,6 +41,15 @@ else
   createdb -T "$TPL" "$DB"
 fi
 echo "migrations OK"
+# Contract sonrası durum (docs/history/518-*): PROMPTLY_CONTRACT=1 ise `supabase/contract/*.sql` (CI'ın otomatik uygulamadığı, istemci yayınlandıktan sonra elle
+# çalışan adımlar) migration'ların üstüne oynatılır; aynı testler iki durumda da geçmelidir.
+if [ "${PROMPTLY_CONTRACT:-}" = 1 ]; then
+  for f in contract/*.sql; do
+    [ -e "$f" ] || continue
+    psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null 2>/tmp/contract-err-$$.txt || { echo "CONTRACT FAILED: $f"; cat /tmp/contract-err-$$.txt; exit 1; }
+  done
+  echo "contract OK"
+fi
 # Eski topluluk fixture'ları 'private' düzeyi kurar; canlıda bu düzey yeni girişe kapalıdır (20261112100000). Yalnız test veritabanında açılır.
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "alter database \"$DB\" set promptly.allow_private_community = 'on'" >/dev/null
 for t in "${TESTS[@]}"; do

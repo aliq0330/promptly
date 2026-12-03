@@ -290,7 +290,7 @@ export function SpaceProvider({ initial, userId, children }: { initial: SpaceDat
   }, []);
 
   const patchItem = useCallback(async (id: string, patch: SpaceItemPatch) => {
-    const updated = await updateSpaceItem(id, patch);
+    const updated = await updateSpaceItem(id, patch, itemsRef.current.find((item) => item.id === id)?.fileItemId ?? null);
     setItemsState((list) => list.map((item) => (item.id === id ? { ...updated, x: item.x, y: item.y, w: item.w, h: item.h, z: item.z } : item)));
     return updated;
   }, []);

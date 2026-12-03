@@ -71,7 +71,7 @@ set role authenticated;
 select public._as_user(:carol);
 select public.team_board_place_items(public._g('B2'), array[public._g('C1')], 5, 5);
 reset role;
-select public._check(2, 'ekleme + yerleştirme sonrası yansımalar asıl öğeyle aynı', public._mirror_diff() = 0 and (select count(*) from public.space_items where file_item_id = public._g('C1')) = 2);
+select public._check(2, 'ekleme + yerleştirme sonrası yansımalar asıl öğeyle aynı', public._mirror_diff() = 0 and (select count(*) from public.space_items_resolved where file_item_id = public._g('C1')) = 2);
 
 -- 3) İçerik düzenleme: yansıma kimliğiyle → asıl + öteki yansıma
 set role authenticated;
@@ -79,7 +79,7 @@ select public._as_user(:carol);
 update public.space_items set title = 'Dolap v2', body = 'koyu gri', note = 'not', is_private = true where id = public._g('N1');
 reset role;
 select public._check(3, 'yansımadan düzenleme asıla ve öteki yansımaya iner',
-  (select count(*) from public.space_items where (id = public._g('C1') or file_item_id = public._g('C1')) and title = 'Dolap v2' and body = 'koyu gri' and note = 'not' and is_private) = 3
+  (select count(*) from public.space_items_resolved where (id = public._g('C1') or file_item_id = public._g('C1')) and title = 'Dolap v2' and body = 'koyu gri' and note = 'not' and is_private) = 3
   and public._mirror_diff() = 0);
 
 -- 4) İçerik düzenleme: asıl öğe kimliğiyle → bütün yansımalar
@@ -88,7 +88,7 @@ select public._as_user(:carol);
 update public.space_items set title = 'Dolap v3', is_private = false where id = public._g('C1');
 reset role;
 select public._check(4, 'asıl öğeden düzenleme bütün yansımalara iner',
-  (select count(*) from public.space_items where (id = public._g('C1') or file_item_id = public._g('C1')) and title = 'Dolap v3' and not is_private) = 3
+  (select count(*) from public.space_items_resolved where (id = public._g('C1') or file_item_id = public._g('C1')) and title = 'Dolap v3' and not is_private) = 3
   and public._mirror_diff() = 0);
 
 -- 5) Onay akışı: düzenleyici ekler (taslak), gönderir, lider onaylar; her adımda aynı
@@ -98,19 +98,19 @@ insert into public.space_items (space_id, kind, title, body, created_by) values 
 reset role;
 insert into public._ctx values ('DN', :'dn_v');
 select public._check(5, 'taslak: yansıma ve asıl aynı (rev_state dahil)', public._mirror_diff() = 0
-  and (select rev_state from public.space_items where id = public._g('DN')) = 'draft');
+  and (select rev_state from public.space_items_resolved where id = public._g('DN')) = 'draft');
 set role authenticated;
 select public._as_user(:dave);
 select public.team_review_submit(array[public._g('DN')]);
 reset role;
 select public._check(6, 'onaya gönderildi: ikisi pending ve aynı', public._mirror_diff() = 0
-  and (select rev_state from public.space_items where id = public._g('DN')) = 'pending');
+  and (select rev_state from public.space_items_resolved where id = public._g('DN')) = 'pending');
 set role authenticated;
 select public._as_user(:carol);
 select public.team_review_decide(array[public._g('DN')], 'changes', 'düzelt');
 reset role;
 select public._check(7, 'değişiklik istendi: ikisi changes, not aynı', public._mirror_diff() = 0
-  and (select rev_state from public.space_items where id = public._g('DN')) = 'changes');
+  and (select rev_state from public.space_items_resolved where id = public._g('DN')) = 'changes');
 set role authenticated;
 select public._as_user(:dave);
 update public.space_items set body = 'düzeltildi' where id = public._g('DN');
@@ -119,20 +119,20 @@ select public._as_user(:carol);
 select public.team_review_decide(array[public._g('DN')], 'approve');
 reset role;
 select public._check(8, 'onaylandı: ikisi approved ve içerik aynı', public._mirror_diff() = 0
-  and (select rev_state from public.space_items where id = public._g('DN')) = 'approved'
-  and (select body from public.space_items where id = public._g('DN')) = 'düzeltildi');
+  and (select rev_state from public.space_items_resolved where id = public._g('DN')) = 'approved'
+  and (select body from public.space_items_resolved where id = public._g('DN')) = 'düzeltildi');
 
 -- 6) Yansımayı panodan kaldırmak asılı etkilemez; asıl silinince yansımalar gider
 set role authenticated;
 select public._as_user(:carol);
 delete from public.space_items where id = public._g('N1');
 reset role;
-select public._check(9, 'yansıma silinince asıl durur, değişmez doğru', (select count(*) from public.space_items where id = public._g('C1')) = 1 and public._mirror_diff() = 0);
+select public._check(9, 'yansıma silinince asıl durur, değişmez doğru', (select count(*) from public.space_items_resolved where id = public._g('C1')) = 1 and public._mirror_diff() = 0);
 set role authenticated;
 select public._as_user(:carol);
 select public.team_item_delete(public._g('C1'));
 reset role;
-select public._check(10, 'asıl silinince yansımaları da gider', (select count(*) from public.space_items where id = public._g('C1') or file_item_id = public._g('C1')) = 0 and public._mirror_diff() = 0);
+select public._check(10, 'asıl silinince yansımaları da gider', (select count(*) from public.space_items_resolved where id = public._g('C1') or file_item_id = public._g('C1')) = 0 and public._mirror_diff() = 0);
 
 -- 7) Başvuru (prompt) sütunları yansımada asıldan kopyalanır
 select public._check(11, 'prompt yansımasının başvuru sütunları asılla aynı', public._mirror_diff() = 0

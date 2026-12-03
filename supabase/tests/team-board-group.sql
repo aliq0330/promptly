@@ -116,7 +116,7 @@ insert into public.space_connections (space_id, from_item_id, to_item_id, create
 select public._as_user(:dave);
 select public.team_transfer_items(public._g('A1'), public._g('B1'), array[:'ln_v'::uuid, :'ln2_v'::uuid], true) as v \gset cp_
 reset role;
-select public._check(16, 'düzenleyici KOPYALAYABİLİR (kaynakta kalır, hedefte yeni öğe)', (:'cp_v'::jsonb ->> 'done')::int = 2 and public._n(format($$select count(*) from public.space_items where space_id = %L and title in ('Lider notu','İkinci')$$, public._g('A1'))) = 2 and public._n(format($$select count(*) from public.space_items where space_id = %L and title in ('Lider notu','İkinci')$$, public._g('B1'))) = 2);
+select public._check(16, 'düzenleyici KOPYALAYABİLİR (kaynakta kalır, hedefte yeni öğe)', (:'cp_v'::jsonb ->> 'done')::int = 2 and public._n(format($$select count(*) from public.space_items_resolved where space_id = %L and title in ('Lider notu','İkinci')$$, public._g('A1'))) = 2 and public._n(format($$select count(*) from public.space_items_resolved where space_id = %L and title in ('Lider notu','İkinci')$$, public._g('B1'))) = 2);
 select public._check(17, 'kopyada uçları aktarılan ok da gelir', public._n(format($$select count(*) from public.space_connections where space_id = %L$$, public._g('B1'))) = 1);
 select public._check(18, 'yerleştirilen öğeler asıl öğenin onay durumunu taşır (lider eklediği için onaylı)', public._n(format($$select count(*) from public.space_items where space_id = %L and rev_state = 'approved' and file_item_id is not null$$, public._g('B1'))) = 2);
 set role authenticated;

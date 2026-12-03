@@ -365,7 +365,7 @@ export interface SpaceItemRow {
 
 // `flow_show_*` (docs/history/261-*) yoksa istek sütunsuz yeniden denenir (server-errors.ts OPTIONAL_COLUMNS) — Space'ler migration'dan önce de açılır.
 const ITEM_COLS =
-  "id, space_id, kind, x, y, w, h, z, group_id, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id, content_type, content_id, palette_id, title, body, note, color, attached_item_id, is_private, flow_show_io, flow_show_links, flow_show_relations, source_workflow_id, source_step_id, source_role, source_step_no, locked, data, approved_at, approved_by, review_requested_at, review_requested_by, rev_state, rev_note, rev_submitted_at, rev_decided_at, rev_unit, file_item_id, created_by, updated_by, created_at, updated_at";
+  "id, space_id, kind, x, y, w, h, z, group_id, prompt_id, media_url, media_width, media_height, is_draft, source_prompt_id, content_type, content_id, palette_id, title, body, note, color, attached_item_id, is_private, flow_show_io, flow_show_links, flow_show_relations, source_workflow_id, source_step_id, source_role, source_step_no, locked, data, rev_state, rev_note, rev_submitted_at, rev_decided_at, rev_unit, file_item_id, created_by, updated_by, created_at, updated_at";
 
 export function mapSpaceItem(row: SpaceItemRow): SpaceItem {
   return {
@@ -605,10 +605,24 @@ export async function fetchMyRole(spaceId: string, userId: string | null): Promi
   return (data as SpaceRole | null) ?? null;
 }
 
+/**
+ * Pano öğeleri `space_items_resolved` görünümünden okunur (docs/history/518-*): ekip dosyasındaki bir YANSIMANIN başlık/metin/not/onay bilgisi asıl öğeden
+ * çözülür (yansımanın kendi sütunları boş olabilir). Kişisel Space satırları için görünüm tabloyla aynı satırı verir.
+ */
 export async function fetchSpaceItems(spaceId: string): Promise<SpaceItem[]> {
-  const { data, error } = await supabase.from("space_items").select(ITEM_COLS).eq("space_id", spaceId).order("z", { ascending: true }).limit(1000);
+  const { data, error } = await supabase.from("space_items_resolved").select(ITEM_COLS).eq("space_id", spaceId).order("z", { ascending: true }).limit(1000);
   if (error) throw toSpaceError(error);
   return (data ?? []).map((row) => mapSpaceItem(row as SpaceItemRow));
+}
+
+/** Yazma yanıtındaki yansıma satırlarının içeriğini çözümlenmiş görünümden yeniden okur (tablo satırı yansımada içerik taşımayabilir). */
+async function resolveMirrorRows(rows: SpaceItemRow[]): Promise<SpaceItemRow[]> {
+  const mirrorIds = rows.filter((row) => row.file_item_id).map((row) => row.id);
+  if (mirrorIds.length === 0) return rows;
+  const { data, error } = await supabase.from("space_items_resolved").select(ITEM_COLS).in("id", mirrorIds);
+  if (error) throw toSpaceError(error);
+  const resolved = new Map((data ?? []).map((row) => [(row as SpaceItemRow).id, row as SpaceItemRow]));
+  return rows.map((row) => resolved.get(row.id) ?? row);
 }
 
 export async function fetchSpaceGroups(spaceId: string): Promise<SpaceGroup[]> {
@@ -743,7 +757,7 @@ export async function addSpaceItems(items: NewSpaceItem[], userId: string): Prom
   const { data, error } = await supabase.from("space_items").insert(items.map((item) => itemInsertRow(item, userId))).select(ITEM_COLS);
   if (error) throw toSpaceError(error);
   if (!data || data.length !== items.length) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
-  return data.map((row) => mapSpaceItem(row as SpaceItemRow));
+  return (await resolveMirrorRows(data as SpaceItemRow[])).map(mapSpaceItem);
 }
 
 /** Kaldırılmış bir öğeyi aynı kimlikle geri koyar (geri al). Kaynağı artık okunamıyorsa sunucu reddeder. */
@@ -753,24 +767,55 @@ export async function restoreSpaceItems(items: SpaceItem[], userId: string): Pro
 
 export type SpaceItemPatch = Partial<Pick<SpaceItem, "title" | "body" | "note" | "color" | "isPrivate" | "attachedItemId" | "groupId" | "flowShowIo" | "flowShowLinks" | "flowShowRelations" | "locked" | "data">>;
 
-export async function updateSpaceItem(id: string, patch: SpaceItemPatch): Promise<SpaceItem> {
-  const body: Record<string, unknown> = {};
-  if (patch.title !== undefined) body.title = patch.title;
-  if (patch.body !== undefined) body.body = patch.body;
-  if (patch.note !== undefined) body.note = patch.note;
-  if (patch.color !== undefined) body.color = patch.color;
-  if (patch.isPrivate !== undefined) body.is_private = patch.isPrivate;
-  if (patch.attachedItemId !== undefined) body.attached_item_id = patch.attachedItemId;
-  if (patch.groupId !== undefined) body.group_id = patch.groupId;
-  if (patch.flowShowIo !== undefined) body.flow_show_io = patch.flowShowIo;
-  if (patch.flowShowLinks !== undefined) body.flow_show_links = patch.flowShowLinks;
-  if (patch.flowShowRelations !== undefined) body.flow_show_relations = patch.flowShowRelations;
-  if (patch.locked !== undefined) body.locked = patch.locked;
-  if (patch.data !== undefined) body.data = patch.data;
-  const { data, error } = await supabase.from("space_items").update(body).eq("id", id).select(ITEM_COLS).maybeSingle();
+/**
+ * Öğeyi günceller. İÇERİK alanları (başlık/metin/not/gizli) ekip dosyasındaki bir yansımada ASIL öğeye yazılır (yansıma içerik taşımaz,
+ * docs/history/518-*); konum/renk/grup/kilit/akış alanları satırın kendisinedir. `fileItemId`: çağıran satırın yansıma olup olmadığını biliyorsa verir
+ * (`null` = yansıma değil); verilmezse yalnız içerik yazılırken tek bir sorguyla öğrenilir.
+ */
+export async function updateSpaceItem(id: string, patch: SpaceItemPatch, fileItemId?: string | null): Promise<SpaceItem> {
+  const content: Record<string, unknown> = {};
+  const placement: Record<string, unknown> = {};
+  if (patch.title !== undefined) content.title = patch.title;
+  if (patch.body !== undefined) content.body = patch.body;
+  if (patch.note !== undefined) content.note = patch.note;
+  if (patch.isPrivate !== undefined) content.is_private = patch.isPrivate;
+  if (patch.color !== undefined) placement.color = patch.color;
+  if (patch.attachedItemId !== undefined) placement.attached_item_id = patch.attachedItemId;
+  if (patch.groupId !== undefined) placement.group_id = patch.groupId;
+  if (patch.flowShowIo !== undefined) placement.flow_show_io = patch.flowShowIo;
+  if (patch.flowShowLinks !== undefined) placement.flow_show_links = patch.flowShowLinks;
+  if (patch.flowShowRelations !== undefined) placement.flow_show_relations = patch.flowShowRelations;
+  if (patch.locked !== undefined) placement.locked = patch.locked;
+  if (patch.data !== undefined) placement.data = patch.data;
+
+  const hasContent = Object.keys(content).length > 0;
+  let canon: string | null = fileItemId ?? null;
+  if (hasContent && fileItemId === undefined) {
+    const { data: row, error: lookupError } = await supabase.from("space_items").select("file_item_id").eq("id", id).maybeSingle();
+    if (lookupError) throw toSpaceError(lookupError);
+    canon = (row as { file_item_id: string | null } | null)?.file_item_id ?? null;
+  }
+
+  if (canon && hasContent) {
+    const { data: written, error: contentError } = await supabase.from("space_items").update(content).eq("id", canon).select("id").maybeSingle();
+    if (contentError) throw toSpaceError(contentError);
+    if (!written) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
+    if (Object.keys(placement).length > 0) {
+      const { data: placed, error: placeError } = await supabase.from("space_items").update(placement).eq("id", id).select("id").maybeSingle();
+      if (placeError) throw toSpaceError(placeError);
+      if (!placed) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
+    }
+    const { data: fresh, error: freshError } = await supabase.from("space_items_resolved").select(ITEM_COLS).eq("id", id).maybeSingle();
+    if (freshError) throw toSpaceError(freshError);
+    if (!fresh) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
+    return mapSpaceItem(fresh as SpaceItemRow);
+  }
+
+  const { data, error } = await supabase.from("space_items").update({ ...content, ...placement }).eq("id", id).select(ITEM_COLS).maybeSingle();
   if (error) throw toSpaceError(error);
   if (!data) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
-  return mapSpaceItem(data as SpaceItemRow);
+  const [row] = await resolveMirrorRows([data as SpaceItemRow]);
+  return mapSpaceItem(row);
 }
 
 /** Silinen kimlikleri döner (başkası zaten silmişse eksik gelir; çağıran yine yerelden düşer). */
