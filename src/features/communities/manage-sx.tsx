@@ -421,7 +421,9 @@ function VisibilityInner({ group, open, onClose, onChanged, onToast }: { group: 
         options={[
           { key: "public", label: t("ay.vis.public"), description: t("ay.vis.publicHelp") },
           { key: "restricted", label: t("ay.vis.restricted"), description: t("ay.vis.restrictedHelp") },
-          { key: "private", label: t("ay.vis.private"), description: t("ay.vis.privateHelp") },
+          // "Tamamen kapalı" artık seçilemez (docs/history/353-*; `chat_groups_reject_new_private` yeni 'private'ı reddeder). Yalnız zaten o düzeydeki
+          // eski bir topluluk için mevcut değer olarak görünür; böylece seçili radyo boş kalmaz.
+          ...(group.visibility === "private" ? [{ key: "private" as const, label: t("ay.vis.private"), description: t("ay.vis.privateHelp") }] : []),
         ]}
       />
       <SxGap h={18} />
