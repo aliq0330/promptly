@@ -1,4 +1,5 @@
 import { isGroupedKey, notificationPrefKey, parseNotificationHref, type NotificationPrefKeyName, type NotificationTargetKind } from "./notification-mirror.ts";
+import { isCommunityNotification } from "./notification-scope.ts";
 import type { NotificationCard } from "../types/index.ts";
 
 /**
@@ -17,6 +18,8 @@ export type QuickActionKind =
   | "suggestion"
   /** Mesaj isteği: Kabul / Reddet. */
   | "messageRequest"
+  /** Topluluk daveti (`system` + `/communities…&hl=invitation:<id>`): Kabul / Reddet (docs/history/514-*). */
+  | "communityInvite"
   /** Kilometre taşı: İstatistiği gör + Paylaş. */
   | "milestone"
   /** Hızlı eylemi olmayan kart (yalnız Ayrıntı). */
@@ -43,10 +46,23 @@ export function quickActionKind(card: Pick<NotificationCard, "type" | "targetHre
     case "message_request":
       return href.kind === "message" && href.id ? "messageRequest" : "none";
     case "system":
+      if (communityInvitationId(card)) return "communityInvite";
       return href.kind === "insights" ? "milestone" : "none";
     default:
       return "none";
   }
+}
+
+const INVITATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Topluluk davetinin kimliği: sunucu davet bildirimini `/communities?tab=invites&hl=invitation:<id>` adresiyle yazar (`_group_invite_one`);
+ * eski bildirimler migration'la aynı adrese çevrildi. Topluluk sayfası dışındaki bir `system` adresi ya da uuid olmayan değer = null.
+ */
+export function communityInvitationId(card: Pick<NotificationCard, "type" | "targetHref">): string | null {
+  if (card.type !== "system" || !isCommunityNotification(card.type, card.targetHref)) return null;
+  const href = parseNotificationHref(card.targetHref);
+  return href.hlKind === "invitation" && href.hlId && INVITATION_ID.test(href.hlId) ? href.hlId : null;
 }
 
 export interface CommentReplyTarget {

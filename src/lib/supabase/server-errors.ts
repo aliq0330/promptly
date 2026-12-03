@@ -124,6 +124,8 @@ const OPTIONAL_COLUMNS = [
   "cover_path",
   // Topluluk alanı (docs/history/426-*): sütun yoksa topluluk yine açılır, yalnız konu etiketi görünmez.
   "domain",
+  // Üye daveti (docs/history/514-*): sütun yoksa davetler yine okunur, yalnız "kabul = istek" ipucu görünmez.
+  "requires_approval",
   // Bildirim standardı Faz 2 (docs/history/486-*): sütun yoksa üyelik yine okunur, yalnız "Bahsetmeler/Tüm mesajlar" düzeyi varsayılan görünür.
   "chat_notify_level",
   // İstek sahibinin seçim notu (docs/history/497-*): sütun yoksa istek yine açılır, yalnız not görünmez.

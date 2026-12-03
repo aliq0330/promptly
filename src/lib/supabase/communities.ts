@@ -5,7 +5,7 @@ import { PROMPT_SELECT, mapPromptRow, type PromptRow } from "./prompts";
 import { REQUEST_SELECT, mapRequestRow, type RequestRow } from "./requests";
 import { WORKFLOW_SELECT, mapWorkflowRow, type WorkflowRow } from "./workflows";
 import { PRESET_SELECT, mapPresetRow, type PresetRow } from "./presets";
-import { callRpc, fetchCommunityCards, fetchCommunityDomains, forgetCommunityDomain, PROFILE_EMBED, toGroupError, type CommunityCard } from "./chat-groups";
+import { callRpc, fetchCommunityCards, fetchCommunityDomains, forgetCommunityDomain, PROFILE_EMBED, toGroupError, type CommunityCard, type InvitationOutcome } from "./chat-groups";
 import { fetchOwnShareableSkillsWindow, fetchSkillsByIds } from "./skills";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/lib/chat-groups";
 import type { ReportReasonCode } from "@/lib/report-reasons";
@@ -156,8 +156,8 @@ export async function respondToCommunityInvitation(
   invitationId: string,
   accept: boolean,
   acceptRules: boolean,
-): Promise<{ outcome: "accepted" | "declined" | "already_member" | "expired"; groupId: string | null }> {
-  const data = await callRpc<{ outcome: "accepted" | "declined" | "already_member" | "expired"; group_id?: string }>("respond_community_invitation", {
+): Promise<{ outcome: InvitationOutcome; groupId: string | null }> {
+  const data = await callRpc<{ outcome: InvitationOutcome; group_id?: string }>("respond_community_invitation", {
     p_invitation_id: invitationId,
     p_accept: accept,
     p_accept_rules: acceptRules,

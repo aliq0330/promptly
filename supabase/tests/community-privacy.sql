@@ -499,7 +499,8 @@ select public._check(400, 'rol: sıradan üye yönetim yeteneklerinden HİÇBİR
     format($q$select public.remove_chat_group_member(%L, %L, false, null)$q$, public._g('public'), public._uid('carol')),
     format($q$select public.remove_chat_group_member(%L, %L, true, 'x')$q$, public._g('public'), public._uid('carol')),
     format($q$select public.set_chat_group_visibility(%L, 'private')$q$, public._g('public')),
-    format($q$select public.invite_to_chat_group(%L, array[%L]::uuid[])$q$, public._g('public'), public._uid('erin')),
+    -- Açık/kapalı toplulukta üye (moderatör dahil) ARTIK davet edebilir (docs/history/514-*, member-invites.sql); tamamen kapalıda yalnız `manage_invites`.
+    format($q$select public.invite_to_chat_group(%L, array[%L]::uuid[])$q$, public._g('private'), public._uid('erin')),
     format($q$select public.create_chat_group_link(%L, 24, null)$q$, public._g('public')),
     format($q$select public.update_community(%L, '{"category":"audio"}'::jsonb)$q$, public._g('public')),
     format($q$select public.update_chat_group(%L, '{"name":"ele geçti"}'::jsonb)$q$, public._g('public')),
@@ -519,7 +520,8 @@ select public._check(401, 'rol: moderatör rol/yasak/görünürlük/davet/ayar/k
     format($q$select public.set_chat_group_member_role(%L, %L, 'admin')$q$, public._g('public'), public._uid('dave')),
     format($q$select public.remove_chat_group_member(%L, %L, true, 'x')$q$, public._g('public'), public._uid('dave')),
     format($q$select public.set_chat_group_visibility(%L, 'private')$q$, public._g('public')),
-    format($q$select public.invite_to_chat_group(%L, array[%L]::uuid[])$q$, public._g('public'), public._uid('erin')),
+    -- Açık/kapalı toplulukta üye (moderatör dahil) ARTIK davet edebilir (docs/history/514-*, member-invites.sql); tamamen kapalıda yalnız `manage_invites`.
+    format($q$select public.invite_to_chat_group(%L, array[%L]::uuid[])$q$, public._g('private'), public._uid('erin')),
     format($q$select public.create_chat_group_link(%L, 24, null)$q$, public._g('public')),
     format($q$select public.update_community(%L, '{"category":"audio"}'::jsonb)$q$, public._g('public')),
     format($q$select public.update_chat_group_owner_settings(%L, '{"history_visible":true}'::jsonb)$q$, public._g('public')),

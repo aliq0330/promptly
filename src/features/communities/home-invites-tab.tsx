@@ -160,6 +160,11 @@ function IncomingRequestsView({ managed }: { managed: CommunitySummary[] }) {
   );
 }
 
+/** Kapalı topluluk + üye daveti: kabul bir katılma isteği gönderir (karar sunucuda `requires_approval` ile verilir; burası yalnız etiketi seçer). */
+function inviteAsRequest(invitation: GroupInvitation): boolean {
+  return Boolean(invitation.requiresApproval) && invitation.group?.visibility === "restricted";
+}
+
 interface InvitesState {
   key: string;
   invitations: GroupInvitation[];
@@ -221,6 +226,10 @@ export function InvitesView({
       if (result.outcome === "expired") {
         onToast(t("groups.invites.expiredToast"));
         setReloadKey((k) => k + 1);
+      } else if (result.outcome === "requested") {
+        // Kapalı topluluk + üye daveti: kabul = katılma isteği (docs/history/514-*); üyelik yöneticinin kararıyla olur.
+        onToast(t("communities.invite.requestedToast"));
+        setReloadKey((k) => k + 1);
       } else if (accept && result.groupId) {
         onToast(t("groups.page.joinedToast", { name: invitation.group?.name ?? "" }));
         onJoined(result.groupId);
@@ -274,6 +283,7 @@ export function InvitesView({
                     </>
                   )}
                 </p>
+                {inviteAsRequest(invitation) && <p className="text-caption text-text-muted" data-invite-hint="closed">{t("communities.invite.hintClosed")}</p>}
               </div>
             </div>
             <div className="flex justify-end gap-2">
@@ -287,7 +297,7 @@ export function InvitesView({
                 disabled={action.busy}
               >
                 {busyId === invitation.id && action.busy ? <Loader2 size={16} className="animate-spin" /> : null}
-                {t("groups.invites.accept")}
+                {t(inviteAsRequest(invitation) ? "communities.invite.acceptClosed" : "groups.invites.accept")}
               </Button>
             </div>
           </li>
@@ -297,7 +307,7 @@ export function InvitesView({
         <RulesAcceptModal
           name={rulesFor.group.name}
           rules={rulesFor.group.rules ?? ""}
-          confirmLabel={t("communities.rules.acceptAndJoin")}
+          confirmLabel={t(inviteAsRequest(rulesFor) ? "communities.invite.acceptClosed" : "communities.rules.acceptAndJoin")}
           busy={action.busy}
           error={action.error}
           onClose={() => setRulesFor(null)}
