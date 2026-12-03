@@ -14,7 +14,7 @@ import { QuotedArt, QuotedKicker, quotedTypeIcon, type QuotedSource } from "./qu
  * Kartın alt satırında içeriğin sahibi ve "Orijinal içeriği aç" durur; beğeni/yorum/paylaş ALINTININ eylem satırındadır (sayaçlar karışmaz).
  * İçerik gizlendiyse/silindiyse bağlantısız bir "artık görünmüyor" yüzeyi çizilir.
  */
-export function QuotedContentCard({ source }: { source: QuotedSource }) {
+export function QuotedContentCard({ source, goneLabel }: { source: QuotedSource; goneLabel?: string }) {
   const { t } = useTranslation();
   const summary = source.content ? summarizeContent(source.content) : null;
   const skill = source.skill ?? null;
@@ -24,7 +24,7 @@ export function QuotedContentCard({ source }: { source: QuotedSource }) {
   if (!href || !title) {
     return (
       <div data-quoted-card="" data-card-media className="relative max-w-md overflow-hidden rounded-md bg-primary-soft">
-        <QuotedArt source={source} summary={summary} />
+        <QuotedArt source={source} summary={summary} goneLabel={goneLabel} />
       </div>
     );
   }

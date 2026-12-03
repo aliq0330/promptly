@@ -28,7 +28,7 @@ export interface QuotedSource {
 }
 
 /** Kartın görseli: içeriğin çıktısı/kapağı/yazısı; Skill'de özet; içerik gittiyse "artık görünmüyor". */
-export function QuotedArt({ source, summary }: { source: QuotedSource; summary: ContentSummary | null }) {
+export function QuotedArt({ source, summary, goneLabel }: { source: QuotedSource; summary: ContentSummary | null; /** İçerik gittiyse yazı (varsayılan: alıntı metni; başvuru sayfası kendi metnini verir). */ goneLabel?: string }) {
   const { t } = useTranslation();
   const skill = source.skill ?? null;
   if (summary) {
@@ -49,7 +49,7 @@ export function QuotedArt({ source, summary }: { source: QuotedSource; summary: 
   }
   return (
     <p className="flex aspect-[4/3] w-full items-center justify-center gap-2 bg-surface-soft px-3 text-small text-text-muted">
-      <EyeOff size={16} aria-hidden /> {t("quotes.card.contentGone")}
+      <EyeOff size={16} aria-hidden /> {goneLabel ?? t("quotes.card.contentGone")}
     </p>
   );
 }

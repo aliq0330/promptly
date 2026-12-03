@@ -175,7 +175,7 @@ export function CommunityPostPage() {
       </section>
 
       <div className="mx-auto w-full max-w-6xl space-y-8 px-3 py-4 pb-16 sm:px-6 lg:px-8 lg:py-6">
-        <QuotedContentCard source={post} />
+        <QuotedContentCard source={post} goneLabel={t("communities.feed.contentGone")} />
         <div className="max-w-3xl">
           <DetailComments>
             <CommentSection target={{ communityPostId: post.id }} disabledReason={commentsDisabledReason} highlightCommentId={highlightCommentId} headless />

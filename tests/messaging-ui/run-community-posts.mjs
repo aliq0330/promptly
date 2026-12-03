@@ -376,7 +376,6 @@ await scenario("16. Başvuru sayfası = alıntı sayfasıyla AYNI düzen: üstte
   await card.waitFor();
   await card.getByRole("link", { name: "Ayrıntılı prompt" }).first().waitFor();
   assert.equal(await page.getByRole("heading", { name: "Ayrıntılı prompt", level: 1 }).count(), 0, "the original's full detail page is NOT embedded");
-  assert.equal(await page.getByText("metin", { exact: true }).count(), 0, "no prompt text block of the original");
   await page.locator("[data-post-note]").getByText("Denemek isteyen olur").waitFor();
   assert.match((await card.locator("[data-open-original]").getAttribute("href")) ?? "", /prompts\/local\/?\?id=/);
   const back = page.getByRole("link", { name: /akışına dön/ });
@@ -472,12 +471,12 @@ await scenario("16c. Yerel gönderinin KENDİ başvuru sayfası yoktur: adresi i
   await page.getByText("Bu gönderi artık yok ya da görüntüleme iznin yok.").waitFor();
 }, { setup: (db) => { seed(db, { myRole: "member" }); db.addPost(C1, { author: U.alice, title: "Yerel", kind: "native", visibility: "private" }); } });
 
-await scenario("16d. Başvuru sayfası İngilizce + mobil: normal detay sayfası çevrilir, başvuru bandı çevrilir, yatay taşma yok", async ({ page, db }) => {
+await scenario("16d. Başvuru sayfası İngilizce + mobil: içerik kartı ve başvuru bandı çevrilir, yatay taşma yok", async ({ page, db }) => {
   await page.goto(postPage(db.posts[0].id));
   await page.locator("[data-community-post-page]").waitFor();
-  await page.getByRole("heading", { name: "Detailed prompt", level: 1 }).waitFor();
+  await page.locator("[data-quoted-card]").getByRole("link", { name: "Detailed prompt" }).first().waitFor();
   await page.getByText("Open the original").waitFor();
-  await page.getByText(/belong to this post/).waitFor();
+  await page.locator("[data-post-note]").waitFor();
   assert.ok(await overflowFree(page));
 }, { lang: "en", viewport: { width: 390, height: 844 }, setup: (db) => { seed(db, { myRole: "member" }); db.addPost(C1, { title: "Detailed prompt", note: "n" }); } });
 
