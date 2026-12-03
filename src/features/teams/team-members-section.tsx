@@ -36,7 +36,7 @@ import {
 } from "@/lib/supabase/teams";
 import { teamRank, teamRoleCan, type TeamCapability, type TeamRole } from "@/lib/teams";
 import { cn } from "@/lib/utils";
-import { InviteCard, InviteDialog } from "./team-invites";
+import { InviteCard } from "./team-invites";
 import type { TeamCtx } from "./team-page";
 import { PersonRow, formatShortDate, roleLabelKey } from "./team-ui";
 import { ScrollRow } from "@/components/ui/scroll-row";
@@ -120,7 +120,6 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [version, setVersion] = useState(0);
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
   const [openMember, setOpenMember] = useState<TeamMember | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -309,7 +308,7 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
         </div>
 
         <aside className="space-y-4 max-lg:hidden" data-testid="team-members-aside">
-          {canManage && <InviteCard ctx={ctx} onDone={refresh} />}
+          {canManage && <InviteCard ctx={ctx} />}
           {canManage && pending.length > 0 && (
             <section className="rounded-lg card-flat p-4" data-testid="team-members-pending">
               <h3 className="mb-1 font-display text-body font-bold text-text">{t("tc.members.pending", { count: pending.length })}</h3>
@@ -351,7 +350,6 @@ export function TeamMembersSection({ ctx }: { ctx: TeamCtx }) {
           <RolesMatrix ctx={ctx} />
         </SpaceDialog>
       )}
-      {inviteOpen && <InviteDialog ctx={ctx} onClose={() => setInviteOpen(false)} onDone={() => undefined} />}
       {openMember && !removing && (
         <TeamMemberSx
           ctx={ctx}

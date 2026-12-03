@@ -312,7 +312,9 @@ await scenario("15. Ekip başlığı (mockup): Ekip rozeti, üye · proje · Yal
   assert.equal(await band.locator("[data-hub-back]").count(), 0, "bantta geri oku yok (mockup)");
   await band.locator("[data-team-menu]").click();
   await band.locator("[data-team-invite-header]").waitFor();
-  await page.keyboard.press("Escape");
+  // «Davet et» küçük pencere değil Yönetim → Davetler ekranını açar (tüm ekip davet girişleri aynı ekran).
+  await band.locator("[data-team-invite-header]").click();
+  await page.waitForURL(/tab=admin&section=invites/);
   const sidebar = page.getByTestId("sidebar-teams");
   await sidebar.getByText("Atölye Mor").waitFor();
   await sidebar.getByText("Ekiplerim").waitFor();
@@ -973,18 +975,16 @@ await scenario("45. Onaylar: üye yalnız kendi öğesini görür (Gönderdikler
   assert.equal(await page.locator("[data-board-approve]").count(), 0);
 }, { role: "member", setup: boardSetup([boardItem("m1", "pending", { can_decide: false, mine: true })]) });
 
-await scenario("46. Üyeler (Merkez): kartlar (proje rol özeti), Davet et formu → team_invite_user, bekleyen davetler", async ({ page, db }) => {
+await scenario("46. Üyeler (Merkez): kartlar (proje rol özeti), Davet et kartı Yönetim → Davetler ekranına götürür, bekleyen davetler", async ({ page, db }) => {
   await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
   const card = page.locator('[data-member="elifk"]');
   await card.waitFor();
   await card.locator("[data-member-projects]").getByText("2 projede lider").waitFor();
   const invite = page.getByTestId("team-invite-card");
   await invite.waitFor();
-  await invite.locator("#team-invite-card-username").fill("@mert");
   await invite.locator("[data-invite-card-send]").click();
-  await invite.getByText("Davet gönderildi.").waitFor();
-  const body = called(db, "team_invite_user").at(-1)?.body;
-  assert.equal(body.p_username.replace("@", ""), "mert");
+  await page.waitForURL(/tab=admin&section=invites/);
+  await page.goto(`${BASE}/teams/local?id=atolye-mor&tab=members`);
   await page.getByTestId("team-members-pending").getByText("@zeynep").waitFor();
 }, { setup: (db) => {
   db.rpc.team_list_members = () => ({ body: [member("u-aylin", "Aylin Demir", "aylin", "owner"), member("u-elif", "Elif Kaya", "elifk", "editor")] });

@@ -35,7 +35,6 @@ import {
   VariableDialog,
 } from "./project-dialogs";
 import type { PathCrumb } from "./project-path-bar";
-import { InviteDialog } from "./team-invites";
 import type { TeamBoardConfig } from "./board/board-types";
 import { boardGroupPagesOf, boardPageHref, fileBoardEntries } from "@/lib/team-board";
 import { ProjectPeopleList } from "./project-people";
@@ -821,7 +820,7 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
   const params = useSearchParams();
   const { team } = ctx;
   const { project, myRole } = detail;
-  const [dialog, setDialog] = useUrlDialog<"info" | "access" | "settings" | "invite">();
+  const [dialog, setDialog] = useUrlDialog<"info" | "access" | "settings">();
   const fileParam = params.get("file");
   const boardParam = params.get("board");
   const focus = params.get("focus") || null;
@@ -861,7 +860,7 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
       archived: Boolean(project.archivedAt),
       accessMode: project.accessMode === "all" ? "all" : "selected",
       canInvite: ctx.can("manage_members") && team.myRole !== "guest",
-      onInvite: () => setDialog("invite"),
+      onInvite: () => router.push(teamLink(team.id, "admin", { section: "invites" })),
       canEditAccess: lead,
       onEditAccess: () => setDialog("access"),
       onInfo: () => setDialog("info"),
@@ -904,7 +903,6 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
           onDeleted={() => router.replace(projectLink(team.id))}
         />
       )}
-      {dialog === "invite" && <InviteDialog ctx={ctx} onClose={() => setDialog(null)} onDone={() => undefined} />}
     </div>
   );
 }

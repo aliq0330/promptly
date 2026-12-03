@@ -9,7 +9,6 @@ import { Briefcase } from "@/components/icons/briefcase";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { HUB_PAGE_CLASS } from "@/features/hub/hub-kit";
-import { InviteDialog } from "./team-invites";
 import { useAuth } from "@/features/auth/auth-provider";
 import { LanguageTermScope, useTranslation } from "@/lib/i18n/language-provider";
 import { rewriteAreaTerms } from "@/lib/team-area-terms";
@@ -145,7 +144,6 @@ function TeamPageInner() {
   // Telefonda açık bir onay satırı (docs/history/475-*) tam ekran ayrıntı sayfasıdır: bant ve sekmeler gizlenir, Geri listeye döner.
   const decisionOpen = tab === "approvals" && Boolean(params.get("decision"));
   const hideChrome = boardMode || (phone && (drilled || adminSub || decisionOpen || notifyOpen));
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
 
   if (state === "loading") {
@@ -204,7 +202,7 @@ function TeamPageInner() {
     <div className={boardMode ? "mx-auto w-full max-w-none" : cn(HUB_PAGE_CLASS, "space-y-4")} data-testid="team-page" data-team-id={team.id} data-board-mode={boardMode ? "" : undefined}>
       {!hideChrome && (
         <div className="space-y-4 max-md:space-y-0" data-team-chrome>
-          <TeamBand team={team} canInvite={can("manage_members") && !isGuest} onInvite={() => setInviteOpen(true)} onLeave={team.myRole !== "owner" ? () => setLeaveOpen(true) : undefined} menuItems={menuItems} onOpenInfo={() => void openTeamInfo()} />
+          <TeamBand team={team} canInvite={can("manage_members") && !isGuest} onInvite={() => router.push(teamLink(id, "admin", { section: "invites" }))} onLeave={team.myRole !== "owner" ? () => setLeaveOpen(true) : undefined} menuItems={menuItems} onOpenInfo={() => void openTeamInfo()} />
           <TeamTabs teamId={team.id} items={items} active={tab} ariaLabel={t("tm.tab.aria")} />
         </div>
       )}
@@ -214,7 +212,6 @@ function TeamPageInner() {
       <div data-team-tab={tab}>
         {body}
       </div>
-      {inviteOpen && <InviteDialog ctx={ctx} onClose={() => setInviteOpen(false)} onDone={() => undefined} />}
       {leaveOpen && <LeaveDialog ctx={ctx} onClose={() => setLeaveOpen(false)} />}
     </div>
   );
