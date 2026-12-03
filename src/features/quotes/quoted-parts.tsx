@@ -19,7 +19,7 @@ import type { Skill } from "@/types";
 
 /**
  * Kartı çizilen "kaynak": alıntı (`Quote`) ve topluluk başvuru gönderisi (`CommunityPost`) ikisi de bu biçime uyar — alıntı sayfası ile başvuru
- * sayfası aynı kartı çizer (docs/history/512-*). `skill` yalnız alıntıda ayrı gelir; gönderide Skill `content` içindedir.
+ * sayfası aynı kartı çizer (docs/history/513-*). `skill` yalnız alıntıda ayrı gelir; gönderide Skill `content` içindedir.
  */
 export interface QuotedSource {
   id: string;

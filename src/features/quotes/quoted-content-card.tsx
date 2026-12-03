@@ -10,7 +10,7 @@ import { skillHref } from "@/lib/utils";
 import { QuotedArt, QuotedKicker, quotedTypeIcon, type QuotedSource } from "./quoted-parts";
 
 /**
- * Alıntı SAYFASINDA alıntılanan gönderi (ve topluluk başvuru sayfasında başvurulan içerik, docs/history/512-*): içeriğin detay sayfası yerine yalnız normal görsel kartı (`ContentCardPost`, akıştaki gönderi kartıyla aynı).
+ * Alıntı SAYFASINDA alıntılanan gönderi (ve topluluk başvuru sayfasında başvurulan içerik, docs/history/513-*): içeriğin detay sayfası yerine yalnız normal görsel kartı (`ContentCardPost`, akıştaki gönderi kartıyla aynı).
  * Kartın alt satırında içeriğin sahibi ve "Orijinal içeriği aç" durur; beğeni/yorum/paylaş ALINTININ eylem satırındadır (sayaçlar karışmaz).
  * İçerik gizlendiyse/silindiyse bağlantısız bir "artık görünmüyor" yüzeyi çizilir.
  */

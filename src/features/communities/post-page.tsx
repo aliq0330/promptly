@@ -133,7 +133,7 @@ export function CommunityPostPage() {
 
   return (
     <div data-community-post-page={post.id}>
-      {/* Alıntı sayfasıyla AYNI düzen (docs/history/512-*): başvuru şeridi (başvuran + rozet + ⋮ + not) ve HEMEN altında gönderinin eylem satırı, sonra başvurulan içeriğin YALNIZ kartı ve gönderinin yorumları. */}
+      {/* Alıntı sayfasıyla AYNI düzen (docs/history/513-*): başvuru şeridi (başvuran + rozet + ⋮ + not) ve HEMEN altında gönderinin eylem satırı, sonra başvurulan içeriğin YALNIZ kartı ve gönderinin yorumları. */}
       <section aria-label={t("communities.post.linked.appliedLabel")} className="border-b border-border-soft bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 lg:px-10">
           <Link href={feedHref} className="inline-flex items-center gap-1.5 text-small text-text-muted hover:text-text">

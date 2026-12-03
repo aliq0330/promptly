@@ -65,7 +65,7 @@ function RowsWithoutPerson({ extras, close, sheet, open }: { extras: PostMenuExt
 }
 
 /**
- * Başvuru gönderisi sayfasının ⋮ menüsü (docs/history/512-*): alıntı sayfasındaki `QuoteMenu` ile AYNI kabuk ve aynı düzen — İstatistik (gönderinin KENDİ
+ * Başvuru gönderisi sayfasının ⋮ menüsü (docs/history/513-*): alıntı sayfasındaki `QuoteMenu` ile AYNI kabuk ve aynı düzen — İstatistik (gönderinin KENDİ
  * sayaçları) · gönderi işleri (notu düzenle, şikâyet, yönetici olarak kaldır, sil: `extras`) · başkasının gönderisinde Sessize al / Engelle. Başvurulan
  * içeriğin kendi yönetimi orijinalin sayfasında kalır.
  */
