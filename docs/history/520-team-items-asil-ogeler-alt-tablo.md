@@ -36,3 +36,7 @@ elle uygulanır). Test: `supabase/tests/team-items.sql` (31 senaryo) + 142 mevcu
 - Ana alana asıl öğe yazan yeni bir SQL işlevi `insert into public.team_items` yazar; üst tabloya yazarsa koruma tetikleyicisi `team_item_use_team_items` fırlatır (testte yakalanır).
 - Ana alandaki satırları SAYAN/süzen sorgu `only space_items` ile değil üst tablo adıyla yazılır (asıl öğeler dahil); yalnız yerleşim satırları gerekiyorsa `only` kullanılır.
 - `space_items`'a eklenen bir sütun alt tabloya kendiliğinden geçer (miras); ama dizin/tetikleyici/politika alt tabloya ayrıca yazılır.
+
+## Canlı durum (2026-12-04)
+
+Migration `20270107100000` deploy hattıyla uygulandı. İki contract dosyası (mirror_blank, team_areas_contract) elle ve tek işlemde canlıya uygulandı; sonrasında `canvas_access_reconcile()` farkı 0, yansıma içeriği 0, `spaces.team_*` sütunları 0. Contract dosyaları `supabase/contract/` altında kayıt olarak kalır; yeniden uygulanmaz.
