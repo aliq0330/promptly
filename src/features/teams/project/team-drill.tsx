@@ -51,6 +51,7 @@ export function DrillHeader({
   markName,
   chatHref,
   onInfo,
+  trailing,
 }: {
   backHref: string;
   parent: string;
@@ -60,6 +61,8 @@ export function DrillHeader({
   markName?: string;
   chatHref?: string | null;
   onInfo?: () => void;
+  /** Başlık satırının sağı (ör. kişi yüzleri). */
+  trailing?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const iconButton = "grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text hover:bg-surface/60";
@@ -90,6 +93,7 @@ export function DrillHeader({
             </h1>
             {sub && <div className="text-caption font-semibold text-primary-text">{sub}</div>}
           </div>
+          {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
         </div>
       ) : (
         <div className="px-3">

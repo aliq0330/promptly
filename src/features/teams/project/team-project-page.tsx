@@ -26,6 +26,7 @@ import { effectiveVariables } from "@/lib/team-projects";
 import { teamLink } from "@/lib/teams";
 import { teamHubHref } from "@/lib/team-chat";
 import { canAddToArea, canReview, projectLink } from "@/lib/team-projects";
+import { Avatar } from "@/components/ui/avatar";
 import { Breadcrumbs, DrillHeader } from "./team-drill";
 import { BAND_TONE } from "../team-band";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ import type { PathCrumb } from "./project-path-bar";
 import { InviteDialog } from "../admin/team-invites";
 import type { TeamBoardConfig } from "../board/board-types";
 import { boardPageHref, fileBoardPagesOf } from "@/lib/team-board";
+import { ProjectFilesList } from "./project-files-list";
 import { ProjectPeopleList } from "./project-people";
 import { ExplorerDrawer, TeamExplorer, useExplorerProjects } from "./team-explorer";
 import { ProjectRoleChip, projectRoleLabelKey } from "./project-ui";
@@ -48,7 +50,7 @@ import type { AreaItemContext } from "../file/team-item-detail";
 import type { BoardChoice } from "../file/team-add-to-board";
 import { TeamReviewInbox } from "../review/team-review-inbox";
 import type { TeamCtx } from "../team-page";
-import { SectionError, TeamMark, toneClass } from "../team-ui";
+import { SectionError, TeamMark } from "../team-ui";
 import { addProjectChannel, type TeamActionError } from "@/lib/supabase/teams";
 import { MuteCard } from "../admin/mute-card";
 import { FileSettingsSx, ProjectAccessSx, ProjectSettingsSx } from "./project-sx";
@@ -156,18 +158,6 @@ function useItemParams(): { item: string | null; focus: string | null } {
 }
 
 /** Başlık bloğu: büyük ad + tek satır özet; sağda isteğe bağlı eylemler. */
-
-/** Sağ altta sabit tek ana eylem (telefonda alt menünün üstünde). */
-function FloatingAction({ onClick, label, attrs }: { onClick: () => void; label: string; attrs?: Record<string, string> }) {
-  return (
-    <div className="pointer-events-none sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-end pt-2 md:bottom-6">
-      <Button type="button" onClick={onClick} className="pointer-events-auto h-12 gap-2 rounded-sm px-5 shadow-md" {...attrs}>
-        <Plus size={20} aria-hidden />
-        {label}
-      </Button>
-    </div>
-  );
-}
 
 /** Dosya ekranındaki pano satırları: dosyanın panoları düz listedir (docs/history/522-*). `fileId = null` = eski proje geneli panolar (salt okunur kalıntı). */
 function boardRows(detail: ProjectDetail, teamId: string, fileId: string | null): AreaBoardRow[] {
@@ -338,141 +328,138 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
   const { project, myRole } = detail;
   const lead = canReview(myRole);
   const [dialog, setDialog] = useUrlDialog<"info" | "file" | "access" | "settings">();
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const explorerProjects = useExplorerProjects(team.id, detail);
   const archived = Boolean(project.archivedAt);
   // Proje BOŞ doğar (docs/history/368-*): proje geneli alan/pano açılmaz. Önceki sürümden kalan veri varsa yalnız OKUNUR/açılır, silinmez.
   const sharedBoards = boardRows(detail, team.id, null);
   const legacyShared = Boolean(detail.mainAreaId) && (detail.itemCount > 0 || sharedBoards.length > 0);
   const overview = teamLink(team.id);
   const chatHref = detail.channelId ? teamHubHref(team.id, project.id, detail.channelId) : null;
-  const reviewOnNames = detail.files.filter((file) => file.reviewRequired).map((file) => file.title);
-  const FILE_TONES = ["primary", "plum", "success", "warning"] as const;
+  const itemsTotal = detail.files.reduce((sum, file) => sum + file.itemCount, 0);
+  const summary = [t("tp.home.summaryFiles", { count: detail.files.length }), t("tp.home.summaryItems", { count: itemsTotal })];
+  const people = detail.people.filter((person) => person.type === "member");
+
+  const explorer = (onNavigate?: () => void) => (
+    <TeamExplorer teamId={team.id} projects={explorerProjects} currentProjectId={project.id} currentFileId={null} canCreateFile={lead && !archived} onNewFile={() => setDialog("file")} onNavigate={onNavigate} />
+  );
 
   return (
-    <div className="space-y-4" data-testid="team-project-home" data-project-id={project.id} data-project-role={myRole}>
-      <DrillHeader backHref={overview} parent={`${team.name} › ${t("tp.list.title")}`} title={project.title} sub={`${t("tp.page.yourRole")} ${t(projectRoleLabelKey(myRole))}`} tone={project.tone} markName={project.title} chatHref={chatHref} onInfo={() => setDialog("info")} />
-      <Breadcrumbs crumbs={[{ label: t("tc.tab.overview"), href: overview }, { label: t("tp.list.title"), href: overview }, { label: project.title }]} />
+    <div className="xl:grid xl:grid-cols-[14.375rem_minmax(0,1fr)] xl:items-start xl:gap-6" data-testid="team-project-layout">
+      <aside className="sticky top-4 hidden xl:block" data-testid="team-explorer-pane">
+        {explorer()}
+      </aside>
+      <div className="min-w-0 space-y-4" data-testid="team-project-home" data-project-id={project.id} data-project-role={myRole}>
+        <DrillHeader
+          backHref={overview}
+          parent={`${team.name} › ${t("tp.list.title")}`}
+          title={project.title}
+          sub={[t(projectRoleLabelKey(myRole)), ...summary].join(" · ")}
+          tone={project.tone}
+          markName={project.title}
+          chatHref={chatHref}
+          onInfo={() => setDialog("info")}
+          trailing={
+            people.length > 0 ? (
+              <span className="flex" aria-hidden data-project-faces="">
+                {people.slice(0, 3).map((person, index) => (
+                  <Avatar key={person.id} src={person.avatarUrl} alt="" size={24} className={cn("border-2 border-surface", index > 0 && "-ml-2")} />
+                ))}
+              </span>
+            ) : null
+          }
+        />
+        <Breadcrumbs crumbs={[{ label: t("tc.tab.overview"), href: overview }, { label: t("tp.list.title"), href: overview }, { label: project.title }]} />
 
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_var(--aside-w)] xl:items-start xl:gap-5">
-        <div className="min-w-0 space-y-4">
-          <header className={cn("hidden items-center gap-4 rounded-xl px-[18px] py-4 md:flex", BAND_TONE[project.tone] ?? BAND_TONE.primary)} data-project-header>
-            <TeamMark name={project.title} tone={project.tone} solid size={56} className="rounded-lg" />
-            <div className="min-w-0 flex-1">
-              <p className="text-caption font-semibold text-primary-text">
-                {t("tp.page.kicker")} · {t("tc.proj.yourRole")}: {t(projectRoleLabelKey(myRole)).toLocaleUpperCase()}
-              </p>
-              <h1 className="break-words font-display text-h2 font-extrabold leading-tight text-text" data-project-title>
-                {project.title}
-              </h1>
-            </div>
-            {chatHref && (
-              <Link href={chatHref} className={buttonClassName({ variant: "outline", className: "gap-2 bg-surface" })} data-project-open-chat>
-                <MessageCircle size={16} aria-hidden />
-                {t("tp.page.openChat")}
-              </Link>
-            )}
-            {lead && !archived && (
-              <Button type="button" onClick={() => setDialog("file")} data-project-new-file>
-                {t("tp.file.new")}
-              </Button>
-            )}
-            <button type="button" onClick={() => setDialog("info")} aria-label={t("tp.info.open")} data-path-info className="grid h-10 w-10 place-items-center rounded-sm bg-surface text-primary-text xl:hidden">
-              <Info size={20} aria-hidden />
-            </button>
-          </header>
-          {project.description && <p className="max-w-2xl whitespace-pre-wrap break-words px-1 text-small text-text-secondary">{project.description}</p>}
-
-          {archived && (
-            <p role="status" className="rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-small text-text">
-              {t("tp.page.archivedNotice")}
+        <header className={cn("hidden items-center gap-4 rounded-xl px-[18px] py-4 md:flex", BAND_TONE[project.tone] ?? BAND_TONE.primary)} data-project-header>
+          <button type="button" onClick={() => setExplorerOpen(true)} data-explorer-open="" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-small font-semibold text-text hover:bg-surface-soft xl:hidden">
+            <List size={20} aria-hidden />
+            {t("tf.explorer.open")}
+          </button>
+          <TeamMark name={project.title} tone={project.tone} solid size={56} className="rounded-lg" />
+          <div className="min-w-0 flex-1">
+            <p className="text-caption font-semibold text-primary-text">
+              {t("tp.page.kicker")} · {t("tc.proj.yourRole")}: {t(projectRoleLabelKey(myRole)).toLocaleUpperCase()}
             </p>
-          )}
-
-          {lead && (detail.pendingCount ?? 0) > 0 && (
-            <Link href={projectLink(team.id, project.id, { view: "review" })} className="flex min-h-12 items-center gap-3 rounded-sm card-flat px-4 py-3 text-small hover:shadow-card" data-project-review-link>
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-heart" />
-              <span className="min-w-0 flex-1 font-semibold text-text">{t("tc.proj.waitingBanner", { count: detail.pendingCount ?? 0 })}</span>
-              <span className="font-semibold text-primary-text">{t("tc.over.open")}</span>
+            <h1 className="break-words font-display text-h2 font-extrabold leading-tight text-text" data-project-title>
+              {project.title}
+            </h1>
+            <p className="text-small text-text-secondary" data-project-summary="">
+              {[t(projectRoleLabelKey(myRole)), ...summary, t("tp.home.summaryPeople", { count: detail.people.length })].join(" · ")}
+            </p>
+          </div>
+          {chatHref && (
+            <Link href={chatHref} className={buttonClassName({ variant: "outline", className: "gap-2 bg-surface" })} data-project-open-chat>
+              <MessageCircle size={16} aria-hidden />
+              {t("tp.page.openChat")}
             </Link>
           )}
-
-          <div className="flex items-center gap-3">
-            <h2 className="min-w-0 flex-1 font-display text-h3 font-bold text-text">{t("tp.files.title")}</h2>
-            {reviewOnNames.length > 0 && <span className="truncate text-small text-text-muted max-md:hidden">{t("tc.proj.reviewOn", { names: reviewOnNames.join(", ") })}</span>}
-          </div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3" data-testid="project-files">
-            {legacyShared && detail.mainAreaId && (
-              <li>
-                <FileCard
-                  href={projectLink(team.id, project.id, { board: detail.mainAreaId })}
-                  title={t("tb.file.legacyTitle")}
-                  meta={t("tp.home.sharedSub", { items: detail.itemCount })}
-                  tone="plum"
-                  attrs={{ "data-project-main-area": "" }}
-                  chip={t("tc.proj.projectWide")}
-                  chipTone="primary"
-                />
-              </li>
-            )}
-            {detail.files.map((file, index) => (
-              <li key={file.id}>
-                <FileCard
-                  href={projectLink(team.id, project.id, { file: file.id })}
-                  title={file.title}
-                  attrs={{ "data-file-card": file.id }}
-                  meta={`${t("tp.file.counts", { items: file.itemCount, boards: file.boardCount ?? 0 })} · ${t(file.reviewRequired ? "tp.file.reviewOn" : "tp.file.reviewOff")}`}
-                  tone={FILE_TONES[index % FILE_TONES.length]}
-                  chip={lead && (file.pendingCount ?? 0) > 0 ? t("tc.proj.filePending", { count: file.pendingCount ?? 0 }) : file.reviewRequired ? undefined : t("tc.proj.directPublish")}
-                  chipTone={lead && (file.pendingCount ?? 0) > 0 ? "warning" : "neutral"}
-                />
-              </li>
-            ))}
-            {lead && !archived && (
-              <li className="max-md:hidden">
-                <button type="button" onClick={() => setDialog("file")} className="grid min-h-[11rem] w-full place-items-center rounded-lg border border-dashed border-border text-small font-semibold text-text-muted hover:bg-surface-soft" data-project-new-file-card>
-                  + {t("tp.file.new")}
-                </button>
-              </li>
-            )}
-          </ul>
-          {detail.files.length === 0 && <p className="rounded-xl border border-dashed border-border-soft p-5 text-small text-text-muted">{t(lead ? "tp.files.emptyLead" : "tp.files.empty")}</p>}
-
-          {legacyShared && sharedBoards.length > 0 && (
-            <>
-              <h2 className="font-display text-h3 font-bold text-text">{t("tc.proj.boards")}</h2>
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-3" data-testid="project-boards">
-                {sharedBoards.map((board) => (
-                  <li key={board.id}>
-                    <Link href={board.href} className="block rounded-lg card-flat px-4 py-3 hover:shadow-card" data-project-board={board.id}>
-                      <span className="block truncate font-semibold text-text">{board.title}</span>
-                      <span className="block text-caption text-text-muted">{t("tp.board.items", { count: board.itemCount })}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+          <Button type="button" variant="outline" onClick={() => setDialog("info")} className="gap-2 bg-surface" data-path-info="" data-project-people-button="">
+            <UsersRound size={16} aria-hidden />
+            {t("tp.home.peopleRoles")}
+          </Button>
+          {lead && !archived && (
+            <Button type="button" onClick={() => setDialog("file")} data-project-new-file>
+              {t("tp.file.new")}
+            </Button>
           )}
-        </div>
+        </header>
 
-        <aside className="mt-4 hidden gap-3 md:grid md:grid-cols-2 xl:mt-0 xl:block xl:space-y-4" data-testid="project-side">
-          <section className="rounded-lg card-flat p-4" data-testid="project-people">
-            <div className="mb-1 flex items-center gap-2">
-              <h3 className="min-w-0 flex-1 font-display text-body font-bold text-text">{t("tp.people.title")}</h3>
-              {lead && (
-                <button type="button" onClick={() => setDialog("access")} className="text-small font-semibold text-primary-text" data-project-edit-access>
-                  {t("tc.proj.edit")}
-                </button>
-              )}
-            </div>
-            <ProjectPeopleList detail={detail} lead={lead} onChanged={onChanged} />
-          </section>
-        </aside>
+        {archived && (
+          <p role="status" className="rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-small text-text">
+            {t("tp.page.archivedNotice")}
+          </p>
+        )}
+
+        {lead && (detail.pendingCount ?? 0) > 0 && (
+          <Link href={projectLink(team.id, project.id, { view: "review" })} className="flex min-h-12 items-center gap-3 rounded-lg bg-warning-soft px-4 py-2.5 text-small hover:shadow-card" data-project-review-link>
+            <span className="min-w-0 flex-1 font-semibold text-text">{t("tc.proj.waitingBanner", { count: detail.pendingCount ?? 0 })}</span>
+            <span className="font-semibold text-primary-text">{t("tp.home.queueOpen")}</span>
+          </Link>
+        )}
+
+        {project.description ? (
+          <p className="line-clamp-2 max-w-2xl whitespace-pre-wrap break-words px-1 text-small text-text-secondary" data-project-description="">
+            {project.description}
+          </p>
+        ) : (
+          lead &&
+          !archived && (
+            <button type="button" onClick={() => setDialog("settings")} className="flex min-h-11 w-full items-center gap-2 px-1 text-left text-small text-text-secondary hover:text-text" data-project-add-description="">
+              <Pencil size={16} aria-hidden />
+              <span className="flex-1">{t("tp.home.addDescription")}</span>
+              <span className="text-caption text-text-muted">{t("tp.home.leadOnly")}</span>
+            </button>
+          )
+        )}
+
+        <ProjectFilesList teamId={team.id} detail={detail} lead={lead} legacy={legacyShared && detail.mainAreaId ? { href: projectLink(team.id, project.id, { board: detail.mainAreaId }), itemCount: detail.itemCount } : null} onChanged={onChanged} />
+
+        {legacyShared && sharedBoards.length > 0 && (
+          <>
+            <h2 className="font-display text-h3 font-bold text-text">{t("tc.proj.boards")}</h2>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-3" data-testid="project-boards">
+              {sharedBoards.map((board) => (
+                <li key={board.id}>
+                  <Link href={board.href} className="block rounded-lg card-flat px-4 py-3 hover:shadow-card" data-project-board={board.id}>
+                    <span className="block truncate font-semibold text-text">{board.title}</span>
+                    <span className="block text-caption text-text-muted">{t("tp.board.items", { count: board.itemCount })}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {lead && !archived && (
+          <div className="pointer-events-none sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 pt-2 md:hidden" data-keyboard-hide="">
+            <Button type="button" onClick={() => setDialog("file")} className="pointer-events-auto h-12 w-full gap-2 rounded-sm shadow-md" data-project-new-file-phone="">
+              <Plus size={20} aria-hidden />
+              {t("tp.file.new")}
+            </Button>
+          </div>
+        )}
       </div>
-
-      {lead && !archived && (
-        <div className="md:hidden">
-          <FloatingAction onClick={() => setDialog("file")} label={t("tp.file.new")} attrs={{ "data-project-new-file-phone": "" }} />
-        </div>
-      )}
 
       {dialog === "info" && (
         <ProjectInfoSheet ctx={ctx} detail={detail} onClose={() => setDialog(null)} onAccess={() => setDialog("access")} onSettings={() => setDialog("settings")} onChanged={onChanged} />
@@ -509,30 +496,8 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
           onDeleted={() => router.replace(projectLink(team.id))}
         />
       )}
+      {explorerOpen && <ExplorerDrawer onClose={() => setExplorerOpen(false)}>{explorer(() => setExplorerOpen(false))}</ExplorerDrawer>}
     </div>
-  );
-}
-
-/** Dosya kartı (mockup B2): üstte tonlu mini kolaj, altta ad · özet · durum çipi. */
-function FileCard({ href, title, meta, tone, chip, chipTone, attrs }: { href: string; title: string; meta: string; tone: string; chip?: string; chipTone: "primary" | "warning" | "neutral"; attrs?: Record<string, string> }) {
-  return (
-    <Link href={href} className="flex overflow-hidden rounded-lg card-flat transition-shadow hover:shadow-card-hover max-sm:flex-row sm:flex-col" data-project-file-card {...attrs}>
-      <span aria-hidden className={cn("grid shrink-0 grid-cols-2 gap-1.5 p-2.5 max-sm:w-24 sm:h-[4.5rem] sm:grid-cols-3 md:h-24", toneClass(tone))}>
-        <span className="rounded-lg bg-current" />
-        <span className="rounded-lg bg-surface" />
-        <span className="rounded-lg bg-current opacity-45" />
-        <span className="rounded-lg bg-surface/60 sm:hidden" />
-      </span>
-      <span className="block min-w-0 flex-1 p-3 md:px-4 md:py-3">
-        <span className="block truncate text-body font-semibold text-text">{title}</span>
-        <span className="block text-small text-text-secondary max-sm:line-clamp-2 sm:truncate">{meta}</span>
-        {chip && (
-          <span className={cn("mt-2 inline-flex h-6 items-center rounded-xs px-2.5 text-caption font-semibold", chipTone === "warning" ? "bg-warning-soft text-warning" : chipTone === "primary" ? "bg-primary-soft text-primary-text" : "bg-surface-soft text-text-secondary")}>
-            {chip}
-          </span>
-        )}
-      </span>
-    </Link>
   );
 }
 
