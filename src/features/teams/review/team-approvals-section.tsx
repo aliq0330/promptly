@@ -22,8 +22,8 @@ import { projectLink } from "@/lib/team-projects";
 import { teamLink } from "@/lib/teams";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import type { TeamCtx } from "./team-page";
-import { SectionError } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { SectionError } from "../team-ui";
 
 const KIND_KEY: Record<string, TranslationKey> = {
   image: "tp.kind.image",

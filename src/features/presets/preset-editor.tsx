@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCommunityContext, useCommunityReturn } from "@/features/communities/community-return";
-import { useTeamCreateContext, useTeamReturn, useTeamLeaveHref } from "@/features/teams/team-return";
+import { useTeamCreateContext, useTeamReturn, useTeamLeaveHref } from "@/features/teams/file/team-return";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";

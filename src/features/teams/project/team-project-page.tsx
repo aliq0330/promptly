@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FolderOpen } from "@/components/icons/folder-open";
 import { Info } from "@/components/icons/info";
+import { List } from "@/components/icons/list";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { Pencil } from "@/components/icons/pencil";
 import { Plus } from "@/components/icons/plus";
@@ -19,13 +20,14 @@ import { useToast } from "@/features/groups/use-toast";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { useUrlDialog } from "@/lib/use-url-dialog";
+import { useTeamRoute } from "./use-team-route";
 import { deleteBoard, fetchProject, renameBoard, setFileReview, type ProjectDetail } from "@/lib/supabase/team-projects";
 import { effectiveVariables } from "@/lib/team-projects";
 import { teamLink } from "@/lib/teams";
 import { teamHubHref } from "@/lib/team-chat";
 import { canAddToArea, canReview, projectLink } from "@/lib/team-projects";
 import { Breadcrumbs, DrillHeader } from "./team-drill";
-import { BAND_TONE } from "./team-band";
+import { BAND_TONE } from "../team-band";
 import { cn } from "@/lib/utils";
 import {
   DeleteFileDialog,
@@ -35,21 +37,22 @@ import {
   VariableDialog,
 } from "./project-dialogs";
 import type { PathCrumb } from "./project-path-bar";
-import { InviteDialog } from "./team-invites";
-import type { TeamBoardConfig } from "./board/board-types";
-import { boardGroupPagesOf, boardPageHref, fileBoardEntries } from "@/lib/team-board";
+import { InviteDialog } from "../admin/team-invites";
+import type { TeamBoardConfig } from "../board/board-types";
+import { boardPageHref, fileBoardPagesOf } from "@/lib/team-board";
 import { ProjectPeopleList } from "./project-people";
+import { ExplorerDrawer, TeamExplorer, useExplorerProjects } from "./team-explorer";
 import { ProjectRoleChip, projectRoleLabelKey } from "./project-ui";
-import { TeamAreaView, type AreaBoardRow, type AreaTab } from "./team-area-view";
-import type { AreaItemContext } from "./team-item-detail";
-import type { BoardChoice } from "./team-add-to-board";
-import { TeamReviewInbox } from "./team-review-inbox";
-import type { TeamCtx } from "./team-page";
-import { SectionError, TeamMark, toneClass } from "./team-ui";
+import { TeamAreaView, type AreaBoardRow, type AreaTab } from "../file/team-area-view";
+import type { AreaItemContext } from "../file/team-item-detail";
+import type { BoardChoice } from "../file/team-add-to-board";
+import { TeamReviewInbox } from "../review/team-review-inbox";
+import type { TeamCtx } from "../team-page";
+import { SectionError, TeamMark, toneClass } from "../team-ui";
 import { addProjectChannel, type TeamActionError } from "@/lib/supabase/teams";
-import { MuteCard } from "./mute-card";
+import { MuteCard } from "../admin/mute-card";
 import { FileSettingsSx, ProjectAccessSx, ProjectSettingsSx } from "./project-sx";
-import { useTeamChannelList, useTeamMutes } from "./team-chat-data";
+import { useTeamChannelList, useTeamMutes } from "../team-chat-data";
 
 /**
  * Proje sayfası (`/teams/local?id=&tab=projects&project=&file=&board=&review=&sub=&add=`; docs/history/362-*, 363-*). Aynı adres dört görünüm taşır:
@@ -61,12 +64,12 @@ import { useTeamChannelList, useTeamMutes } from "./team-chat-data";
  */
 export function TeamProjectPage({ ctx }: { ctx: TeamCtx }) {
   const { t } = useTranslation();
-  const params = useSearchParams();
+  const route = useTeamRoute();
   const { team } = ctx;
-  const projectId = params.get("project") ?? "";
-  const fileId = params.get("file");
-  const boardId = params.get("board");
-  const reviewing = params.get("review") !== null && params.get("review") !== "";
+  const projectId = route.project ?? "";
+  const fileId = route.file;
+  const boardId = route.board;
+  const reviewing = route.view === "review";
   const [detail, setDetail] = useState<ProjectDetail | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
   const [version, setVersion] = useState(0);
@@ -128,7 +131,7 @@ export function TeamProjectPage({ ctx }: { ctx: TeamCtx }) {
 
   if (reviewing) return <TeamReviewInbox ctx={ctx} detail={detail} onChanged={reload} />;
   // Pano kipi (docs/history/367-*): `sub=board` her alanı (proje geneli, dosya ana alanı, ek pano) tam tuval olarak açar; `?item=` çekmecesi liste görünümündedir.
-  if (params.get("sub") === "board" && !params.get("item")) return <BoardMode ctx={ctx} detail={detail} onChanged={reload} />;
+  if (route.view === "board") return <BoardMode ctx={ctx} detail={detail} onChanged={reload} />;
   if (fileId) {
     const file = detail.files.find((item) => item.id === fileId);
     if (!file) return <EmptyState scene="files" icon={FolderOpen} title={t("tp.file.missing")} action={{ label: t("tp.page.back"), href: projectLink(team.id, detail.project.id) }} />;
@@ -141,15 +144,15 @@ export function TeamProjectPage({ ctx }: { ctx: TeamCtx }) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Ortak parçalar
 // ---------------------------------------------------------------------------------------------------------------------------------------
-/** Alanın tek alt görünümü pano (`sub=board`); eski `sub=images|prompts|notes|palette|content` adresleri listeye düşer (docs/history/365-*). */
+/** Alanın tek alt görünümü pano (`view=board`; eski `sub=board` adresi de aynıdır); eski `sub=images|prompts|notes|palette|content` adresleri listeye düşer (docs/history/365-*, 522-*). */
 function useAreaTab(): AreaTab | null {
-  return useSearchParams().get("sub") === "board" ? "board" : null;
+  return useTeamRoute().view === "board" ? "board" : null;
 }
 
 /** `?item=` (öğe sayfası, docs/history/364-*) ve `?focus=` (panoda öğeye odaklan). */
 function useItemParams(): { item: string | null; focus: string | null } {
-  const params = useSearchParams();
-  return { item: params.get("item") || null, focus: params.get("focus") || null };
+  const { item, focus } = useTeamRoute();
+  return { item, focus };
 }
 
 /** Başlık bloğu: büyük ad + tek satır özet; sağda isteğe bağlı eylemler. */
@@ -166,18 +169,19 @@ function FloatingAction({ onClick, label, attrs }: { onClick: () => void; label:
   );
 }
 
-/** Dosya ekranındaki pano satırları: bağımsız pano ve PANO GRUBU (grup tek satırdır, dokununca ilk panonun tuvaline gider). `fileId = null` = eski proje geneli panolar (salt okunur kalıntı). */
+/** Dosya ekranındaki pano satırları: dosyanın panoları düz listedir (docs/history/522-*). `fileId = null` = eski proje geneli panolar (salt okunur kalıntı). */
 function boardRows(detail: ProjectDetail, teamId: string, fileId: string | null): AreaBoardRow[] {
-  const entries = fileId
-    ? fileBoardEntries(detail, fileId)
-    : detail.boards.filter((board) => board.fileId === null).map((board) => ({ kind: "board" as const, id: board.id, title: board.title, itemCount: board.itemCount, boardCount: 1, openBoardId: board.id }));
-  return entries.map((entry) => ({ id: entry.id, title: entry.title, itemCount: entry.itemCount, kind: entry.kind, boardCount: entry.boardCount, href: boardPageHref(teamId, detail.project.id, entry.openBoardId) }));
+  return detail.boards
+    .filter((board) => board.fileId === fileId)
+    .slice()
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map((board) => ({ id: board.id, title: board.title, itemCount: board.itemCount, href: boardPageHref(teamId, detail.project.id, board.id) }));
 }
 
 /** "Panoya ekle" için projenin tüm panoları (aynı dosyanınkiler pencerede öne alınır). */
 function placementOf(detail: ProjectDetail, teamId: string, fileId: string | null): NonNullable<AreaItemContext["placement"]> {
   const boards: BoardChoice[] = detail.boards.map((board) => ({ id: board.id, title: board.title, fileId: board.fileId, fileTitle: detail.files.find((file) => file.id === board.fileId)?.title ?? null, itemCount: board.itemCount }));
-  return { projectId: detail.project.id, fileId, boards, boardHref: (boardId, focusId) => projectLink(teamId, detail.project.id, { board: boardId, sub: "board", focus: focusId }) };
+  return { projectId: detail.project.id, fileId, boards, boardHref: (boardId, focusId) => projectLink(teamId, detail.project.id, { view: "board", board: boardId, focus: focusId }) };
 }
 
 function teamCrumb(ctx: TeamCtx): PathCrumb {
@@ -384,7 +388,7 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
           )}
 
           {lead && (detail.pendingCount ?? 0) > 0 && (
-            <Link href={projectLink(team.id, project.id, { review: true })} className="flex min-h-12 items-center gap-3 rounded-sm card-flat px-4 py-3 text-small hover:shadow-card" data-project-review-link>
+            <Link href={projectLink(team.id, project.id, { view: "review" })} className="flex min-h-12 items-center gap-3 rounded-sm card-flat px-4 py-3 text-small hover:shadow-card" data-project-review-link>
               <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-heart" />
               <span className="min-w-0 flex-1 font-semibold text-text">{t("tc.proj.waitingBanner", { count: detail.pendingCount ?? 0 })}</span>
               <span className="font-semibold text-primary-text">{t("tc.over.open")}</span>
@@ -542,7 +546,9 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
   const { project, myRole } = detail;
   const tab = useAreaTab();
   const { item: itemParam, focus } = useItemParams();
-  const [dialog, setDialog] = useUrlDialog<"info" | "rename" | "delete" | "board" | "variable">();
+  const [dialog, setDialog] = useUrlDialog<"info" | "rename" | "delete" | "board" | "variable" | "newFile">();
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const explorerProjects = useExplorerProjects(team.id, detail);
   const fileBoards = boardRows(detail, team.id, file.id);
   const fileHref = projectLink(team.id, project.id, { file: file.id });
   const overview = teamLink(team.id);
@@ -564,11 +570,21 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
   const variableNames = effectiveVariables(detail.variables, file.id).map((variable) => variable.name);
   const itemCrumbs = [teamCrumb(ctx), { label: project.title, href: projectLink(team.id, project.id) }, { label: file.title, href: fileHref }];
 
+  const explorer = (onNavigate?: () => void) => (
+    <TeamExplorer teamId={team.id} projects={explorerProjects} currentProjectId={project.id} currentFileId={file.id} canCreateFile={lead && !project.archivedAt} onNewFile={() => setDialog("newFile")} onNavigate={onNavigate} />
+  );
+
   return (
-    <div className="space-y-4" data-testid="team-file-page" data-file-id={file.id} data-project-role={myRole}>
+    <div className="xl:grid xl:grid-cols-[14.375rem_minmax(0,1fr)] xl:items-start xl:gap-6" data-testid="team-file-layout">
+      <aside className="sticky top-4 hidden xl:block" data-testid="team-explorer-pane">{explorer()}</aside>
+    <div className="min-w-0 space-y-4" data-testid="team-file-page" data-file-id={file.id} data-project-role={myRole}>
       <DrillHeader backHref={tab ? fileHref : projectLink(team.id, project.id)} parent={project.title} title={file.title} tone={project.tone} onInfo={() => setDialog("info")} />
       <Breadcrumbs crumbs={[{ label: t("tc.tab.overview"), href: overview }, { label: project.title, href: projectLink(team.id, project.id) }, { label: file.title }]} />
       <div className="hidden items-center gap-3 md:flex">
+        <button type="button" onClick={() => setExplorerOpen(true)} data-explorer-open className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-small font-semibold text-text hover:bg-surface-soft xl:hidden">
+          <List size={20} aria-hidden />
+          {t("tf.explorer.open")}
+        </button>
         <h1 className="min-w-0 flex-1 break-words font-display text-h2 font-extrabold leading-tight text-text" data-file-title>
           {file.title}
         </h1>
@@ -582,7 +598,7 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
           role={myRole}
           tab={tab}
           boards={fileBoards}
-          hrefFor={(next, extra) => projectLink(team.id, project.id, { file: file.id, sub: next, focus: extra?.focus })}
+          hrefFor={(next, extra) => projectLink(team.id, project.id, { view: next === "board" ? "board" : "file", file: file.id, focus: extra?.focus })}
           itemHref={(id) => projectLink(team.id, project.id, { file: file.id, item: id })}
           focusId={focus}
           item={
@@ -591,7 +607,7 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
                   itemId: itemParam,
                   crumbs: itemCrumbs,
                   listHref: fileHref,
-                  boardHref: (id) => projectLink(team.id, project.id, { file: file.id, sub: "board", focus: id }),
+                  boardHref: (id) => projectLink(team.id, project.id, { view: "board", file: file.id, focus: id }),
                   onBoard: false,
                   variables: detail.variables,
                   fileId: file.id,
@@ -600,7 +616,7 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
                 }
               : null
           }
-          reviewHref={lead ? projectLink(team.id, project.id, { review: true }) : null}
+          reviewHref={lead ? projectLink(team.id, project.id, { view: "review" }) : null}
           add={{
             reviewOn: file.reviewRequired,
             reviewSwitch: lead ? { busy: reviewBusy, onChange: (on) => void toggleReview(on) } : null,
@@ -609,7 +625,6 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
             onNewBoard: () => setDialog("board"),
             onNewVariable: () => setDialog("variable"),
             content: { projectId: project.id, fileId: file.id },
-            placement: placementOf(detail, team.id, file.id),
           }}
         />
       ) : (
@@ -656,6 +671,18 @@ function FilePage({ ctx, detail, file, onChanged }: { ctx: TeamCtx; detail: Proj
           }}
         />
       )}
+      {dialog === "newFile" && (
+        <NewFileDialog
+          project={detail}
+          onClose={() => setDialog(null)}
+          onDone={(id) => {
+            setDialog(null);
+            router.push(projectLink(team.id, project.id, { view: "file", file: id }));
+          }}
+        />
+      )}
+      {explorerOpen && <ExplorerDrawer onClose={() => setExplorerOpen(false)}>{explorer(() => setExplorerOpen(false))}</ExplorerDrawer>}
+    </div>
     </div>
   );
 }
@@ -760,7 +787,7 @@ function BoardPage({ ctx, detail, boardId, onChanged }: { ctx: TeamCtx; detail: 
         tab={tab}
         boards={isMain ? boardRows(detail, team.id, null) : []}
         mainBoardRow
-        hrefFor={(next, extra) => projectLink(team.id, project.id, { board: boardId, sub: next, focus: extra?.focus })}
+        hrefFor={(next, extra) => projectLink(team.id, project.id, { view: next === "board" ? "board" : "area", board: boardId, focus: extra?.focus })}
         itemHref={(id) => projectLink(team.id, project.id, { board: boardId, item: id })}
         focusId={focus}
         item={
@@ -769,7 +796,7 @@ function BoardPage({ ctx, detail, boardId, onChanged }: { ctx: TeamCtx; detail: 
                 itemId: itemParam,
                 crumbs: [...crumbs.slice(0, -1), { label: heading, href: selfHref }],
                 listHref: selfHref,
-                boardHref: (id) => projectLink(team.id, project.id, { board: boardId, sub: "board", focus: id }),
+                boardHref: (id) => projectLink(team.id, project.id, { view: "board", board: boardId, focus: id }),
                 onBoard: !isMain,
                 variables: detail.variables,
                 fileId: board?.fileId ?? null,
@@ -778,7 +805,7 @@ function BoardPage({ ctx, detail, boardId, onChanged }: { ctx: TeamCtx; detail: 
               }
             : null
         }
-        reviewHref={lead ? projectLink(team.id, project.id, { review: true }) : null}
+        reviewHref={lead ? projectLink(team.id, project.id, { view: "review" }) : null}
         add={{
           reviewOn: detail.project.reviewDefault,
           content: board?.fileId ? { projectId: project.id, fileId: board.fileId, boardId } : undefined,
@@ -818,14 +845,14 @@ function BoardPage({ ctx, detail, boardId, onChanged }: { ctx: TeamCtx; detail: 
 function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDetail; onChanged: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useSearchParams();
+  const route = useTeamRoute();
   const { team } = ctx;
   const { project, myRole } = detail;
   const [dialog, setDialog] = useUrlDialog<"info" | "access" | "settings" | "invite">();
-  const fileParam = params.get("file");
-  const boardParam = params.get("board");
-  const focus = params.get("focus") || null;
-  const comment = params.get("comment") || null;
+  const fileParam = route.file;
+  const boardParam = route.board;
+  const focus = route.focus;
+  const comment = route.comment;
 
   // Açılacak alan: `board=` (her alan) › dosyanın ana alanı › projenin ana alanı.
   const fileOfParam = fileParam ? detail.files.find((file) => file.id === fileParam) : null;
@@ -834,11 +861,9 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
   const scopeFile = area ? (area.fileId ? (detail.files.find((file) => file.id === area.fileId) ?? null) : null) : (detail.files.find((file) => file.mainAreaId === areaId) ?? fileOfParam ?? null);
   const scopeFileId = scopeFile?.id ?? null;
   const mainTitle = scopeFile?.title ?? t("tp.area.projectWide");
-  // Pano değiştirici YALNIZ açık panonun grubunu gösterir (docs/history/368-*); bağımsız pano tek sayfadır.
-  const pages = areaId ? boardGroupPagesOf(detail, areaId, mainTitle) : [];
+  // Pano değiştirici açık panonun DOSYASININ panolarını düz liste gösterir (docs/history/522-*).
+  const pages = areaId ? fileBoardPagesOf(detail, areaId, mainTitle) : [];
   const current = pages.find((page) => page.id === areaId);
-  const groupId = current?.groupId ?? null;
-  const groupTitle = groupId ? (detail.groups?.find((group) => group.id === groupId)?.title ?? null) : null;
   const backHref = scopeFile ? projectLink(team.id, project.id, { file: scopeFile.id }) : projectLink(team.id, project.id);
   const lead = canReview(myRole);
 
@@ -855,8 +880,6 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
       pages,
       currentId: areaId,
       mainTitle,
-      groupId,
-      groupTitle,
       people: detail.people,
       archived: Boolean(project.archivedAt),
       accessMode: project.accessMode === "all" ? "all" : "selected",
@@ -872,7 +895,7 @@ function BoardMode({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: ProjectDe
       reload: onChanged,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yapılandırma yalnız bu girdilerle yeniden kurulur; ctx.can/router kararlıdır
-  }, [current, areaId, team.id, team.name, team.myRole, project, scopeFileId, scopeFile?.title, myRole, pages, mainTitle, groupId, groupTitle, detail.people, comment, backHref, lead, onChanged]);
+  }, [current, areaId, team.id, team.name, team.myRole, project, scopeFileId, scopeFile?.title, myRole, pages, mainTitle, detail.people, comment, backHref, lead, onChanged]);
 
   if (!areaId || !current || !config) {
     return <EmptyState scene="files" icon={Presentation} title={t("tp.board.missing")} action={{ label: t("tp.page.back"), href: projectLink(team.id, project.id) }} />;

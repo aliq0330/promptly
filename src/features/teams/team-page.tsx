@@ -9,7 +9,7 @@ import { Briefcase } from "@/components/icons/briefcase";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { HUB_PAGE_CLASS } from "@/features/hub/hub-kit";
-import { InviteDialog } from "./team-invites";
+import { InviteDialog } from "./admin/team-invites";
 import { useAuth } from "@/features/auth/auth-provider";
 import { LanguageTermScope, useTranslation } from "@/lib/i18n/language-provider";
 import { rewriteAreaTerms } from "@/lib/team-area-terms";
@@ -18,15 +18,16 @@ import { pickDefaultChannel } from "@/lib/messages-hub";
 import { fetchReviewBoard, type ReviewBoard } from "@/lib/supabase/team-center";
 import { approvalBadge } from "@/lib/team-center";
 import { DEFAULT_TEAM_ROLE_POLICY, isTeamTab, teamLink, teamRoleCan, type TeamCapability, type TeamRolePolicy, type TeamTab } from "@/lib/teams";
-import { TeamAdminSection } from "./team-admin-section";
-import { TeamApprovalsSection } from "./team-approvals-section";
+import { TeamAdminSection } from "./admin/team-admin-section";
+import { TeamApprovalsSection } from "./review/team-approvals-section";
 import { TeamBand, TeamTabs, type TeamTabItem } from "./team-band";
 import { TeamChatRedirect } from "./team-chat-redirect";
-import { TeamNotifySx } from "./notify-sx";
-import { LeaveDialog, TeamMembersSection } from "./team-members-section";
-import { TeamPanelSection } from "./team-panel-section";
-import { TeamProjectPage } from "./team-project-page";
-import { TeamProjectsSection } from "./team-projects-section";
+import { TeamNotifySx } from "./admin/notify-sx";
+import { LeaveDialog, TeamMembersSection } from "./admin/team-members-section";
+import { TeamPanelSection } from "./admin/team-panel-section";
+import { TeamProjectPage } from "./project/team-project-page";
+import { TeamProjectsSection } from "./project/team-projects-section";
+import { useTeamRoute } from "./project/use-team-route";
 
 export interface TeamCtx {
   team: TeamSummary;
@@ -138,10 +139,11 @@ function TeamPageInner() {
   // Ekip bildirim sayfası (`?notify=1`, Bant ⋮ → Bildirimler): ayar sayfasıdır, telefonda kendi başlığını çizer.
   const notifyOpen = params.get("notify") === "1";
   // Telefonda proje/dosya/pano/öğe/onay kuyruğu ve Yönetim alt sayfaları kendi başlığını çizer (geri · yol · bilgi); bant ve sekmeler üst düzey ekranlarda kalır.
-  const drilled = tab === "projects" && Boolean(params.get("project"));
+  const route = useTeamRoute();
+  const drilled = tab === "projects" && Boolean(route.project);
   const adminSub = tab === "admin" && Boolean(params.get("section"));
-  // Pano kipi (docs/history/367-*): `sub=board` tuvalı tam genişlikte açar; bant/sekmeler gizlenir (sol menü ve telefon alt menüsü uygulamanındır, dokunulmaz).
-  const boardMode = drilled && params.get("sub") === "board" && !params.get("item") && !params.get("review");
+  // Pano kipi (docs/history/367-*): `view=board` (eski `sub=board`) tuvalı tam genişlikte açar; bant/sekmeler gizlenir (sol menü ve telefon alt menüsü uygulamanındır, dokunulmaz).
+  const boardMode = drilled && route.view === "board";
   // Telefonda açık bir onay satırı (docs/history/475-*) tam ekran ayrıntı sayfasıdır: bant ve sekmeler gizlenir, Geri listeye döner.
   const decisionOpen = tab === "approvals" && Boolean(params.get("decision"));
   const hideChrome = boardMode || (phone && (drilled || adminSub || decisionOpen || notifyOpen));
@@ -184,7 +186,7 @@ function TeamPageInner() {
       case "admin":
         return <TeamAdminSection ctx={ctx} />;
       default:
-        return params.get("project") ? <TeamProjectPage ctx={ctx} /> : <TeamProjectsSection ctx={ctx} />;
+        return route.project ? <TeamProjectPage ctx={ctx} /> : <TeamProjectsSection ctx={ctx} />;
     }
   })();
 

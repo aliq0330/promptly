@@ -7,7 +7,7 @@ import { fieldLabelClassName, Input, Select } from "@/components/ui/field";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { createTeamChannel, listTeamSpaces, type AccessEntry, type TeamActionError, type TeamSpaceRow } from "@/lib/supabase/teams";
-import { AccessEditor } from "./access-editor";
+import { AccessEditor } from "./admin/access-editor";
 
 type ChannelMode = "open" | "private" | "space";
 

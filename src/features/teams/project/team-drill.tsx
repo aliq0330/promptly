@@ -6,8 +6,8 @@ import { Info } from "@/components/icons/info";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
-import { BAND_TONE } from "./team-band";
-import { TeamMark } from "./team-ui";
+import { BAND_TONE } from "../team-band";
+import { TeamMark } from "../team-ui";
 
 /**
  * Proje / dosya / pano sayfalarının başlık parçaları (docs/history/366-*, mockup B2/B3): masaüstü ve tablette bantın altında "Genel bakış › Projeler › Ad" yolu,

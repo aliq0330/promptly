@@ -53,8 +53,8 @@ import {
 } from "@/lib/supabase/teams";
 import { teamRank, teamRoleCan, type TeamCapability, type TeamRole } from "@/lib/teams";
 import { InviteCard, InviteDialog } from "./team-invites";
-import type { TeamCtx } from "./team-page";
-import { formatShortDate, roleLabelKey } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { formatShortDate, roleLabelKey } from "../team-ui";
 
 type MembersView = "members" | "guests" | "invites";
 type RoleFilter = "all" | "online" | "owner" | "admin" | "editor" | "member";

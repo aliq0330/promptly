@@ -92,7 +92,7 @@ import { legacyFramesOf, loadPlanInput, runImport, type PlanIO } from "@/lib/sup
 import { createSpaceGroup, fetchSpaceMembers, uploadSpaceImage, type LayoutEntry, type NewSpaceItem, type SpaceConnection, type SpaceConnectionPatch, type SpaceItem } from "@/lib/supabase/spaces";
 import { boardPageHref, dragBox, frameMemberIds, initialsOf, isDrawingKind, lineShape, normalizePoints, pinWorldPosition, presentationFrames, type StrokeWidth } from "@/lib/team-board";
 import { deleteFileItem, transferItems } from "@/lib/supabase/team-board";
-import { CONTENT_ADD_ROWS, useContentAdd } from "@/features/teams/content-add";
+import { CONTENT_ADD_ROWS, useContentAdd } from "@/features/teams/file/content-add";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { BoardToolbar, type BoardTool, type PillShape } from "@/features/teams/board/board-toolbar";
 import { TeamBoardBar } from "@/features/teams/board/board-bar";
@@ -198,8 +198,6 @@ const DUMMY_TEAM: TeamBoardConfig = {
   pages: [],
   currentId: "",
   mainTitle: "",
-  groupId: null,
-  groupTitle: null,
   people: [],
   archived: true,
   accessMode: "selected",

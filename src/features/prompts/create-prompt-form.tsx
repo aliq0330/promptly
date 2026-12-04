@@ -2,7 +2,7 @@
 import { DISCOVER_SECTION_HREF } from "@/lib/list-routes";
 import { announcePublished } from "@/lib/publish-celebration";
 import { useCommunityContext, useCommunityReturn } from "@/features/communities/community-return";
-import { useTeamCreateContext, useTeamReturn } from "@/features/teams/team-return";
+import { useTeamCreateContext, useTeamReturn } from "@/features/teams/file/team-return";
 import { ToolPicker } from "@/features/content/tool-picker";
 
 import { useEffect, useMemo, useRef, useState } from "react";

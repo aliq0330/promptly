@@ -80,12 +80,13 @@ test("onaya gönder / geri çek / öner", () => {
   assert.ok(!canProposeChange("edit", item("pending")));
 });
 
-test("adres: proje/dosya/pano/onay/sekme parametreleri", () => {
+test("adres: proje/dosya/pano/onay parametreleri (view her zaman yazılır)", () => {
   assert.equal(projectLink("t1"), "/teams/local?id=t1&tab=projects");
-  assert.equal(projectLink("t1", "p1"), "/teams/local?id=t1&tab=projects&project=p1");
-  assert.equal(projectLink("t1", "p1", { file: "f1", sub: "images" }), "/teams/local?id=t1&tab=projects&project=p1&file=f1&sub=images");
-  assert.equal(projectLink("t1", "p1", { board: "b1" }), "/teams/local?id=t1&tab=projects&project=p1&board=b1");
-  assert.equal(projectLink("t1", "p1", { review: true }), "/teams/local?id=t1&tab=projects&project=p1&review=1");
+  assert.equal(projectLink("t1", "p1"), "/teams/local?id=t1&tab=projects&project=p1&view=project");
+  assert.equal(projectLink("t1", "p1", { file: "f1" }), "/teams/local?id=t1&tab=projects&project=p1&view=file&file=f1");
+  assert.equal(projectLink("t1", "p1", { board: "b1" }), "/teams/local?id=t1&tab=projects&project=p1&view=area&board=b1");
+  assert.equal(projectLink("t1", "p1", { view: "board", file: "f1", board: "b1" }), "/teams/local?id=t1&tab=projects&project=p1&view=board&file=f1&board=b1");
+  assert.equal(projectLink("t1", "p1", { view: "review" }), "/teams/local?id=t1&tab=projects&project=p1&view=review");
 });
 
 test("değişkenler: yalnız dosya kapsamı; proje düzeyi satırlar yok sayılır, ad büyük/küçük harf duyarsız", () => {

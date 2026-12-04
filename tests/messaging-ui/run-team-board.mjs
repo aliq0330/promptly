@@ -363,17 +363,12 @@ await scenario("5b. Panodan Prompt seç: iki sekmeli seçici; Ekle → team_atta
   },
 });
 
-await scenario("4b. Grubu yeniden adlandır: değiştirici başlığında kalem → team_rename_board_group; grup adı başlıkta", async ({ page, db }) => {
+await scenario("4b. Pano grubu arayüzde yok: değiştirici dosyanın panolarını düz listeler, pano grubu adı ve yeniden adlandırma kalemi çizilmez", async ({ page }) => {
   await page.goto(boardUrl(BOARD));
   await page.locator("[data-board-pages-button]").click();
-  await page.locator("[data-board-group-name]").getByText("Panolar · Ortak").waitFor();
-  await page.locator("[data-board-group-rename]").click();
-  const form = page.getByTestId("board-group-rename");
-  await form.getByRole("textbox").fill("Müşteri panoları");
-  await form.getByRole("button", { name: "Kaydet" }).click();
-  await page.waitForFunction(() => !document.querySelector("[data-testid=board-group-rename]"));
-  const body = called(db, "team_rename_board_group").at(-1)?.body;
-  assert.deepEqual({ g: body.p_group, t: body.p_title }, { g: GROUP, t: "Müşteri panoları" });
+  await page.locator("[data-board-page]").first().waitFor();
+  assert.equal(await page.locator("[data-board-group-name]").getByText("Ortak").count(), 0, "başlık pano grubunun adını değil dosyayı gösterir");
+  assert.equal(await page.locator("[data-board-group-rename]").count(), 0, "yeniden adlandırma kalemi yok");
 });
 
 await scenario("6. Panoya taşı: öğe seç → Panoya taşı → team_transfer_items(taşı); kopyala kipi p_copy=true", async ({ page, db }) => {

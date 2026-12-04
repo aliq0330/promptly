@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { ListChecks } from "@/components/icons/list-checks";
 import { ChevronLeft } from "@/components/icons/chevron-left";
 import { Info } from "@/components/icons/info";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { Share2 } from "@/components/icons/share-2";
 import { Avatar } from "@/components/ui/avatar";
-import { ProjectRoleChip } from "@/features/teams/project-ui";
+import { ProjectRoleChip } from "@/features/teams/project/project-ui";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 import type { TeamBoardConfig } from "./board-types";
@@ -52,6 +53,12 @@ export function TeamBoardBar({
           ))}
           {more > 0 && <span className="-ml-2 grid h-[30px] min-w-[30px] place-items-center rounded-sm border-2 border-surface bg-text-secondary px-1 text-caption font-semibold text-background">+{more}</span>}
         </div>
+      )}
+      {team.fileTitle && (
+        <Link href={team.backHref} data-board-to-list="" className="hidden h-10 shrink-0 items-center gap-1.5 rounded-sm border border-border-soft bg-surface px-3 text-small font-semibold text-text hover:bg-surface-soft md:flex">
+          <ListChecks size={16} aria-hidden />
+          {t("tf.viewMode.list")}
+        </Link>
       )}
       <button
         type="button"

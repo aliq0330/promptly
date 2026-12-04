@@ -7,26 +7,23 @@ import type { IconComponent } from "@/components/icons/icon";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { Braces } from "@/components/icons/braces";
 import { LayoutDashboard } from "@/components/icons/layout-dashboard";
-import { LayoutGrid } from "@/components/icons/layout-grid";
 import { Plus } from "@/components/icons/plus";
 import { Palette } from "@/components/icons/palette";
 import { Check } from "@/components/icons/check";
 import { FolderPlus } from "@/components/icons/folder-plus";
 import { ListChecks } from "@/components/icons/list-checks";
 import { FolderMinus } from "@/components/icons/folder-minus";
+import { Send } from "@/components/icons/send";
 import { Trash2 } from "@/components/icons/trash-2";
 import { useLongPress } from "@/features/messages/use-long-press";
 import { GroupAssignDialog } from "./group-assign";
-import { Presentation } from "@/components/icons/presentation";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { SquareTerminal } from "@/components/icons/square-terminal";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
 import { Button } from "@/components/ui/button";
 import { NoteEditorModal, useItemTitle } from "@/features/spaces/space-items";
-import { SPACE_COLOR_CLASS } from "@/features/spaces/space-visuals";
-import { AddToBoardDialog, type BoardChoice } from "./team-add-to-board";
-import { BulkDeleteDialog, EmptyFolder, FolderGrid, FolderHeader, GroupMenuDialog, NewGroupDialog, NO_GROUP, SelectionBar, useValidFolder, ViewSegment, type FolderPreview, type GroupNav } from "./team-area-groups";
+import { ALL_GROUPS, FileViewToggle, GroupChipRow, GroupMenuDialog, NewGroupDialog, SelectionBar, useValidFolder, WAITING_FILTER, type GroupNav } from "./team-area-groups";
 import { useSpaceImageUpload } from "@/features/spaces/tabs/images-tab";
 import { NewPaletteDialog } from "@/features/spaces/tabs/palette-tab";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,7 +31,7 @@ import { StorageImg } from "@/components/ui/storage-media";
 import { useAuth } from "@/features/auth/auth-provider";
 import { SpaceBoard } from "@/features/spaces/board/space-board";
 import type { TeamBoardConfig } from "@/features/teams/board/board-types";
-import { CONTENT_ADD_ROWS, useContentAdd, type ContentAddRow } from "@/features/teams/content-add";
+import { CONTENT_ADD_ROWS, useContentAdd, type ContentAddRow } from "@/features/teams/file/content-add";
 import { SpaceProvider, useSpaceContext, type SpaceData } from "@/features/spaces/space-provider";
 import { LanguageTermScope, useTranslation } from "@/lib/i18n/language-provider";
 import { rewriteAreaTerms } from "@/lib/team-area-terms";
@@ -46,11 +43,13 @@ import type { TeamActionError } from "@/lib/supabase/teams";
 import { canAddToArea, canDeleteItem, canProposeChange, canSubmitItem, canWithdrawItem, type ProjectRole } from "@/lib/team-projects";
 import { cn } from "@/lib/utils";
 import { SpaceDialog } from "@/features/spaces/space-modals";
-import { ReviewChip } from "./project-ui";
+import { ReviewChip } from "../project/project-ui";
 import { AreaItemDetail, type AreaItemContext } from "./team-item-detail";
 import { ProposeChangeDialog } from "./team-propose-dialog";
 import { paletteItemParam } from "@/lib/team-item-kit";
-import { ScrollRow } from "@/components/ui/scroll-row";
+import { ToastBar } from "@/components/ui/toast";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { BoardPhonePreview } from "./team-board-preview";
 
 /**
  * Alan görünümü (docs/history/362-*): ekip projesinin bir kabı (proje geneli, dosya ya da ek pano). Alan, Space motorunun gizli bir
@@ -82,8 +81,6 @@ export interface AreaAddActions {
   onVariables?: () => void;
   /** Dosya sayfasında içerik ekleme hedefi (docs/history/376-*): Prompt/İstek/Workflow/Ayar paketi Oluştur · Seç. Eski proje geneli alanda yok. */
   content?: { projectId: string; fileId: string; boardId?: string | null };
-  /** Seçilen öğeleri toplu "Panoya ekle" için projenin panoları (docs/history/378-*); yoksa o eylem sunulmaz. */
-  placement?: { projectId: string; fileId: string | null; boards: BoardChoice[] } | null;
 }
 
 /** Liste kipinde (Gezgin) "ana pano"nun altında klasör gibi görünen ek pano. */
@@ -92,9 +89,6 @@ export interface AreaBoardRow {
   title: string;
   itemCount: number;
   href: string;
-  /** `group` = pano grubu (birden çok pano tek satır; docs/history/368-*). */
-  kind?: "board" | "group";
-  boardCount?: number;
 }
 
 export function TeamAreaView({
@@ -136,10 +130,10 @@ export function TeamAreaView({
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  // Gruplar sekmesi / klasör (docs/history/378-*) yenilemede (`version`) kaybolmasın diye sağlayıcının DIŞINDA tutulur; adres `?group=<grup>` klasörü açar (oluşturma dönüşü).
+  // Etkin grup süzgeci (docs/history/522-*) yenilemede (`version`) kaybolmasın diye sağlayıcının DIŞINDA tutulur; adres `?group=<grup>` süzgeci açar (oluşturma dönüşü).
   const params = useSearchParams();
   const initialGroup = params.get("group");
-  const [nav, setNav] = useState<GroupNav>(() => (initialGroup ? { view: "groups", folder: initialGroup } : { view: "items", folder: null }));
+  const [nav, setNav] = useState<GroupNav>(() => ({ folder: initialGroup }));
 
   useEffect(() => {
     if (authLoading) return;
@@ -251,7 +245,7 @@ function AreaBody({
   const { space, caps } = useSpaceContext();
   const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState<null | "note" | "palette">(null);
-  const folderGroupId = nav.view === "groups" && nav.folder && nav.folder !== NO_GROUP ? nav.folder : null;
+  const folderGroupId = nav.folder;
   useAddIntoFolder(folderGroupId);
   const contentAdd = useContentAdd(add?.content ? { projectId: add.content.projectId, fileId: add.content.fileId, boardId: add.content.boardId ?? null, groupId: folderGroupId } : null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -259,11 +253,25 @@ function AreaBody({
   // Çekmece (mockup B4): liste yerinde kalır, öğe üstüne yandan/alttan açılır. `drawer` verilmemişse eski tam sayfa görünümü.
   if (item && !item.drawer) return <AreaItemDetail ctx={item} role={role} onChanged={onChanged} />;
   const listMode = tab !== "board";
+  const boardHref = mainBoardRow ? hrefFor("board") : (boards[0]?.href ?? null);
+  const goBoard = () => {
+    if (boardHref) router.push(boardHref, { scroll: false });
+    else add?.onNewBoard?.();
+  };
+  const boardDisabled = !boardHref && !(caps.edit && add?.onNewBoard);
+  const quick = (key: string) => {
+    if (key === "image") fileRef.current?.click();
+    else if (key === "note" || key === "palette") setAdding(key);
+    else {
+      const row = CONTENT_ADD_ROWS.find((entry) => entry.key === key);
+      if (row && add?.content) contentAdd.run(row);
+    }
+  };
   return (
     <div className="space-y-4" data-team-area={space.id} data-area-role={role ?? "none"} data-area-can-edit={caps.edit ? "1" : "0"} data-area-mode={listMode ? "list" : "tab"}>
       {listMode && <AreaReviewPanel role={role} reviewHref={reviewHref} onChanged={onChanged} />}
       {listMode ? (
-        <AreaCardGrid boards={boards} hrefFor={hrefFor} itemHref={itemHref} canAdd={caps.edit} onAdd={() => setAddOpen(true)} add={add} reviewHref={reviewHref} role={role} mainBoardRow={mainBoardRow} nav={nav} onNav={setNav} />
+        <AreaFileList previewBoardId={mainBoardRow ? space.id : (boards[0]?.id ?? null)} hrefFor={hrefFor} itemHref={itemHref} canAdd={caps.edit} onAdd={() => setAddOpen(true)} onQuick={quick} onBoard={goBoard} boardDisabled={boardDisabled} add={add} reviewHref={reviewHref} role={role} nav={nav} onNav={setNav} onChanged={onChanged} />
       ) : (
         <div role="tabpanel" aria-label={t("tp.area.tab.board")}>
           <SpaceBoard focusId={focusId} team={team} />
@@ -290,10 +298,8 @@ function AreaBody({
           onPick={(kind) => {
             setAddOpen(false);
             if (kind === "image") fileRef.current?.click();
-            else if (kind === "board") router.replace(hrefFor("board"), { scroll: false });
             else setAdding(kind);
           }}
-          onNewBoard={add?.onNewBoard ? () => { setAddOpen(false); add.onNewBoard?.(); } : undefined}
           onNewVariable={add?.onNewVariable ? () => { setAddOpen(false); add.onNewVariable?.(); } : undefined}
         />
       )}
@@ -305,11 +311,9 @@ function AreaBody({
   );
 }
 
-type RowKind = "board" | "group" | "image" | "prompt" | "note" | "palette" | "workflow" | "preset" | "request";
-const ROW_ICON: Record<RowKind, IconComponent> = { board: Presentation, group: LayoutGrid, image: ImageIcon, prompt: SquareTerminal, note: StickyNote, palette: Palette, workflow: WorkflowIcon, preset: SlidersHorizontal, request: LayoutDashboard };
+type RowKind = "image" | "prompt" | "note" | "palette" | "workflow" | "preset" | "request";
+const ROW_ICON: Record<RowKind, IconComponent> = { image: ImageIcon, prompt: SquareTerminal, note: StickyNote, palette: Palette, workflow: WorkflowIcon, preset: SlidersHorizontal, request: LayoutDashboard };
 const ROW_KIND_KEY: Record<RowKind, TranslationKey> = {
-  board: "tp.add.board",
-  group: "tb.group.label",
   image: "tp.kind.image",
   prompt: "tp.kind.prompt",
   note: "tp.kind.note",
@@ -318,7 +322,7 @@ const ROW_KIND_KEY: Record<RowKind, TranslationKey> = {
   preset: "tp.kind.preset",
   request: "tp.kind.request",
 };
-const ROW_TAB: Record<RowKind, AreaTab> = { board: "board", group: "board", image: "images", prompt: "prompts", note: "notes", palette: "palette", workflow: "content", preset: "content", request: "content" };
+const ROW_TAB: Record<RowKind, AreaTab> = { image: "images", prompt: "prompts", note: "notes", palette: "palette", workflow: "content", preset: "content", request: "content" };
 
 interface AreaRow {
   key: string;
@@ -326,122 +330,104 @@ interface AreaRow {
   title: string;
   href: string;
   state?: SpaceItem["revState"];
-  /** Tür etiketinin yanında kısa bilgi (grupta "N pano"). */
-  sub?: string;
-  /** Kart sanatı: görsel adresi, metin/not gövdesi, palet renkleri. */
+  /** Küçük resim: görsel adresi, metin/not gövdesi, palet renkleri. */
   mediaUrl?: string | null;
   body?: string;
   colors?: string[];
-  note?: boolean;
-  /** Projedeki nesne grubu (Space grupları motoru): kartta ad, listede süzgeç. */
+  /** Projedeki nesne grubu (Space grupları motoru): satırda ad, çip süzgeci. */
   groupId?: string | null;
-  /** Çoklu seçimde grup atanacak öğe satırının kimliği (pano/pano grubu satırlarında yok). */
+  /** Çoklu seçimde grup atanacak/silinecek öğe satırının kimliği. */
   itemId?: string | null;
+  createdBy?: string | null;
 }
 
-type FilterKey = "all" | "prompt" | "image" | "palette" | "note" | "content" | "waiting";
-const FILTER_OF: Record<RowKind, FilterKey> = { board: "all", group: "all", image: "image", prompt: "prompt", note: "note", palette: "palette", workflow: "content", preset: "content", request: "content" };
-const FILTER_LABEL: Record<Exclude<FilterKey, "all" | "waiting">, TranslationKey> = {
-  prompt: "tp.kind.prompt",
-  image: "tp.kind.image",
-  palette: "tp.kind.palette",
-  note: "tp.kind.note",
-  content: "tp.kind.content",
-};
-/** Kart yüksekliği türe göre değişir (mockup B3: görsel uzun, palet/pano kısa); `items-start` ızgarasında doğal bir ritim verir. */
-const CARD_HEIGHT: Record<RowKind, string> = {
-  board: "h-28",
-  group: "h-28",
-  image: "aspect-[4/5]",
-  prompt: "min-h-[11.5rem]",
-  note: "min-h-[8.5rem]",
-  palette: "h-32",
-  workflow: "h-32",
-  preset: "h-32",
-  request: "h-32",
-};
+/** Silme "Geri al" süresi (mockup kural 8: onay penceresi yerine 5 saniyelik geri alma). */
+const UNDO_MS = 5000;
+
+/** Girdi alanındayken ya da bir pencere açıkken klavye kısayolları çalışmaz. */
+function shortcutBlocked(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey) return true;
+  const target = event.target as HTMLElement | null;
+  if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return true;
+  return typeof document !== "undefined" && document.querySelector('[role="dialog"], [aria-modal="true"]') !== null;
+}
 
 /**
- * Dosya/alan içeriği: görsel kart ızgarası (docs/history/366-*, mockup B3). Onay çubuğu (lider anahtarı + ilerleme + sayılar), tür çipleri, dosya değişkenleri ve kartlar;
- * karta dokununca öğe ÇEKMECESİ açılır (`?item=`; docs/history/364-*). Pano ayrı görünümdür (`sub=board`); workflow/ayar paketi/istek kartı da çekmeceyi açar.
- * "Ekle" masaüstü/tablette başlıkta, telefonda sağ altta sabit düğmedir.
+ * Dosya içeriği (docs/history/522-*, mockup "Ekip dosyası"): TEK içerik, iki bakış — "Liste | Pano" anahtarı. Altında grup süzgeç çipleri (Tümü · gruplar · + Grup),
+ * "Senden bekleyen" şeridi, satır liste ve bağlama göre seçim çubuğu. Satıra dokununca öğe ÇEKMECESİ açılır (`?item=`; liste yerinde kalır).
+ * Silme 5 saniyelik "Geri al" ile yapılır; klavye: ↑ ↓ satır, Enter ayrıntı, P liste/pano geçişi, Esc seçimden çıkış.
  */
-function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHref, role, mainBoardRow, nav, onNav }: { mainBoardRow: boolean; boards: AreaBoardRow[]; hrefFor: (tab: AreaTab) => string; itemHref?: (itemParam: string) => string; canAdd: boolean; onAdd: () => void; add?: AreaAddActions; reviewHref: string | null; role: ProjectRole | null; nav: GroupNav; onNav: (nav: GroupNav) => void }) {
+function AreaFileList({ previewBoardId, hrefFor, itemHref, canAdd, onAdd, onQuick, onBoard, boardDisabled, add, reviewHref, role, nav, onNav, onChanged }: { previewBoardId: string | null; hrefFor: (tab: AreaTab) => string; itemHref?: (itemParam: string) => string; canAdd: boolean; onAdd: () => void; onQuick: (key: string) => void; onBoard: () => void; boardDisabled: boolean; add?: AreaAddActions; reviewHref: string | null; role: ProjectRole | null; nav: GroupNav; onNav: (nav: GroupNav) => void; onChanged: () => void }) {
   const { t } = useTranslation();
   const { items, palettes, groups, userId, patchItem, setItems, setPalettes } = useSpaceContext();
   const itemTitle = useItemTitle();
-  const [filter, setFilter] = useState<FilterKey>("all");
-  // Gruplar (docs/history/378-*): "Öğeler | Gruplar" sekmeleri; klasörün içinde yalnız o grubun öğeleri. Grup çipi / ikinci satır YOK.
+  const [waitingOnly, setWaitingOnly] = useState(false);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  // Çoklu seçim (docs/history/377-*, 378-*): "Seç" ya da karta uzun basma seçim kipini açar; alt çubuk eylemleri.
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [assigning, setAssigning] = useState(false);
-  const [boardFor, setBoardFor] = useState<string[] | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [undo, setUndo] = useState<string[] | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   useValidFolder(nav, groups, onNav);
-  const folderGroup = nav.view === "groups" && nav.folder && nav.folder !== NO_GROUP ? (groups.find((group) => group.id === nav.folder) ?? null) : null;
-  const inFolder = nav.view === "groups" && nav.folder !== null;
-  // Panolar ve öğeler AYRI bölümlerdir (docs/history/368-*): pano satırları (bağımsız pano / pano grubu) üstte, dosyanın öğeleri altta.
-  const boardCards: AreaRow[] = [
-    ...(mainBoardRow ? [{ key: "main", kind: "board" as const, title: t("tp.area.list.mainBoard"), href: hrefFor("board") }] : []),
-    ...boards.map((board): AreaRow => ({ key: `board-${board.id}`, kind: board.kind === "group" ? "group" : "board", title: board.title, href: board.href, sub: board.kind === "group" ? t("tb.group.boards", { count: board.boardCount ?? 0 }) : undefined })),
-  ];
+  const folderGroup = nav.folder ? (groups.find((group) => group.id === nav.folder) ?? null) : null;
+  const reviewOn = Boolean(add?.reviewOn);
+  const hiddenSet = new Set(hidden);
+  const itemOf = (id: string) => items.find((entry) => entry.id === id);
   const rows: AreaRow[] = [
     ...items
-      .filter((item) => item.kind !== "palette" && item.kind !== "frame" && item.kind !== "text" && item.kind !== "shape")
+      .filter((item) => item.kind !== "palette" && item.kind !== "frame" && item.kind !== "text" && item.kind !== "shape" && !hiddenSet.has(item.id))
       .map((item): AreaRow => {
         const kind: RowKind = item.kind === "content" ? (item.contentType === "workflow" ? "workflow" : item.contentType === "preset" ? "preset" : "request") : (item.kind as Exclude<SpaceItem["kind"], "content" | "frame" | "text" | "shape" | "palette">);
-        return { key: item.id, kind, title: itemTitle(item), href: itemHref ? itemHref(item.id) : hrefFor(ROW_TAB[kind]), state: item.revState, mediaUrl: item.mediaUrl, body: item.body, note: item.kind === "note", groupId: item.groupId, itemId: item.id };
+        return { key: item.id, kind, title: itemTitle(item), href: itemHref ? itemHref(item.id) : hrefFor(ROW_TAB[kind]), state: item.revState, mediaUrl: item.mediaUrl, body: item.body, groupId: item.groupId, itemId: item.id, createdBy: item.createdBy };
       }),
-    ...palettes.map((palette): AreaRow => ({ key: `palette-${palette.id}`, kind: "palette", title: palette.name, href: itemHref ? itemHref(paletteItemParam(palette.id)) : hrefFor("palette"), colors: palette.colors, groupId: items.find((entry) => entry.kind === "palette" && entry.paletteId === palette.id)?.groupId ?? null, itemId: items.find((entry) => entry.kind === "palette" && entry.paletteId === palette.id)?.id ?? null })),
+    ...palettes
+      .map((palette) => ({ palette, entry: items.find((entry) => entry.kind === "palette" && entry.paletteId === palette.id) }))
+      .filter(({ entry }) => !entry || !hiddenSet.has(entry.id))
+      .map(({ palette, entry }): AreaRow => ({ key: `palette-${palette.id}`, kind: "palette", title: palette.name, href: itemHref ? itemHref(paletteItemParam(palette.id)) : hrefFor("palette"), colors: palette.colors, groupId: entry?.groupId ?? null, itemId: entry?.id ?? null, createdBy: entry?.createdBy ?? null })),
   ];
   const groupName = (id: string | null | undefined) => groups.find((group) => group.id === id)?.name ?? null;
-  const content = rows;
-  // Klasörün içindeyken sayılar ve çipler yalnız o grubun öğelerinindir.
-  const scope = inFolder ? rows.filter((row) => (nav.folder === NO_GROUP ? !row.groupId : row.groupId === nav.folder)) : rows;
-  const counts = (key: FilterKey) => (key === "all" ? scope.length : key === "waiting" ? scope.filter((row) => row.state && row.state !== "approved").length : scope.filter((row) => FILTER_OF[row.kind] === key).length);
-  const chips: FilterKey[] = ["all", "prompt", "image", "palette", "note", "content"].filter((key) => key === "all" || counts(key as FilterKey) > 0) as FilterKey[];
-  const reviewOn = Boolean(add?.reviewOn);
-  const waiting = counts("waiting");
-  if (waiting > 0) chips.push("waiting");
-  const effectiveFilter = filter !== "all" && !chips.includes(filter) ? "all" : filter;
-  const shown = scope.filter((row) => (effectiveFilter === "all" ? true : effectiveFilter === "waiting" ? Boolean(row.state && row.state !== "approved") : FILTER_OF[row.kind] === effectiveFilter));
-  const selectable = rows.filter((row) => row.itemId);
-  const exitSelecting = () => {
+  const isWaiting = (row: AreaRow) => Boolean(row.state && row.state !== "approved");
+  const waiting = rows.filter(isWaiting).length;
+  const effectiveWaiting = waitingOnly && waiting > 0;
+  const groupCounts = new Map<string, number>();
+  for (const row of rows) if (row.groupId) groupCounts.set(row.groupId, (groupCounts.get(row.groupId) ?? 0) + 1);
+  const shown = rows.filter((row) => (effectiveWaiting ? isWaiting(row) : nav.folder ? row.groupId === nav.folder : true));
+  const shownIds = shown.flatMap((row) => (row.itemId ? [row.itemId] : []));
+  const active = effectiveWaiting ? WAITING_FILTER : (nav.folder ?? ALL_GROUPS);
+  const pick = (key: string) => {
+    exitSelecting();
+    setWaitingOnly(key === WAITING_FILTER);
+    onNav({ folder: key === ALL_GROUPS || key === WAITING_FILTER ? null : key });
+  };
+  function exitSelecting() {
     setSelecting(false);
     setSelected([]);
-  };
-  const toggleRow = (itemId: string) => setSelected((list) => (list.includes(itemId) ? list.filter((id) => id !== itemId) : [...list, itemId]));
-  const allShownSelected = shown.filter((row) => row.itemId).length > 0 && shown.filter((row) => row.itemId).every((row) => row.itemId && selected.includes(row.itemId));
-  const go = (next: GroupNav) => {
-    setFilter("all");
-    exitSelecting();
-    onNav(next);
-  };
-  const groupCounts = new Map<string, number>();
-  const groupPreviews = new Map<string, FolderPreview[]>();
-  for (const row of rows) {
-    const key = row.groupId ?? NO_GROUP;
-    groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
-    const list = groupPreviews.get(key) ?? [];
-    if (list.length < 3) list.push({ kind: row.kind === "image" ? "image" : row.kind === "prompt" ? "prompt" : row.kind === "note" ? "note" : row.kind === "palette" ? "palette" : "other", mediaUrl: row.mediaUrl, color: row.colors?.[0] ?? null });
-    groupPreviews.set(key, list);
   }
-  const itemById = (id: string) => items.find((entry) => entry.id === id);
-  const canonicalOf = (id: string) => {
-    const entry = itemById(id);
-    return entry ? (entry.fileItemId ?? entry.id) : id;
+  const toggleRow = (itemId: string) => setSelected((list) => (list.includes(itemId) ? list.filter((id) => id !== itemId) : [...list, itemId]));
+  const allShownSelected = shownIds.length > 0 && shownIds.every((id) => selected.includes(id));
+  const subject = (id: string) => {
+    const entry = itemOf(id);
+    return entry ? { state: entry.revState, createdBy: entry.createdBy } : null;
   };
-  const placement = add?.placement ?? null;
-  const mayBoard = Boolean(placement && placement.fileId && canAdd);
+  const submittableOf = (ids: string[]) => ids.filter((id) => {
+    const entry = subject(id);
+    return entry ? canSubmitItem(role, entry, userId) : false;
+  });
+  const lead = role === "lead";
+  const decisions = lead ? rows.filter((row) => row.state === "pending").length : 0;
+  const ready = submittableOf(rows.flatMap((row) => (row.itemId ? [row.itemId] : []))).length;
   const mayDeleteAll = canAdd && selected.length > 0 && selected.every((id) => {
-    const entry = itemById(id);
+    const entry = itemOf(id);
     return entry ? canDeleteItem(role, { state: entry.revState, createdBy: entry.createdBy }, userId) : false;
   });
+  const selectedHaveGroup = selected.some((id) => Boolean(itemOf(id)?.groupId));
+  const selectedSubmittable = submittableOf(selected);
+
   const removeFromGroup = async () => {
     try {
       await Promise.all(selected.map((id) => patchItem(id, { groupId: null })));
@@ -450,39 +436,128 @@ function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHre
       /* hata satırı yok: değişmeyen öğeler seçili kalır, kullanıcı yeniden dener */
     }
   };
-  const deleteSelected = async () => {
-    setDeleteBusy(true);
-    setDeleteError(null);
+  const submitSelected = async () => {
+    if (selectedSubmittable.length === 0 || busy) return;
+    setBusy(true);
+    setActionError(null);
     try {
-      for (const id of selected) {
-        const entry = itemById(id);
-        if (!entry) continue;
-        if (entry.kind === "palette" && entry.paletteId) {
-          await deleteSpacePalette(entry.paletteId);
-          setPalettes((list) => list.filter((palette) => palette.id !== entry.paletteId));
-          setItems((list) => list.filter((candidate) => candidate.paletteId !== entry.paletteId));
-        } else {
-          await deleteFileItem(id);
-          setItems((list) => list.filter((candidate) => candidate.id !== id && candidate.fileItemId !== id));
-        }
-      }
-      setDeleting(false);
+      await submitReview(selectedSubmittable);
       exitSelecting();
+      onChanged();
     } catch (e) {
-      setDeleteError((e as Error).message || t("spaces.error.generic"));
+      setActionError((e as TeamActionError).message || t("spaces.error.generic"));
     } finally {
-      setDeleteBusy(false);
+      setBusy(false);
     }
   };
-  const approvedN = content.filter((row) => !row.state || row.state === "approved").length;
-  const pendingN = content.filter((row) => row.state === "pending").length;
-  const changesN = content.filter((row) => row.state === "changes").length;
-  const nothingYet = content.length === 0 && boardCards.length === 0;
+  const commitDelete = useCallback(
+    async (ids: string[]) => {
+      try {
+        for (const id of ids) {
+          const entry = items.find((candidate) => candidate.id === id);
+          if (!entry) continue;
+          if (entry.kind === "palette" && entry.paletteId) {
+            await deleteSpacePalette(entry.paletteId);
+            setPalettes((list) => list.filter((palette) => palette.id !== entry.paletteId));
+            setItems((list) => list.filter((candidate) => candidate.paletteId !== entry.paletteId));
+          } else {
+            await deleteFileItem(id);
+            setItems((list) => list.filter((candidate) => candidate.id !== id && candidate.fileItemId !== id));
+          }
+        }
+        setHidden((list) => list.filter((id) => !ids.includes(id)));
+      } catch (e) {
+        setHidden((list) => list.filter((id) => !ids.includes(id)));
+        setActionError((e as Error).message || t("spaces.error.generic"));
+      }
+    },
+    [items, setItems, setPalettes, t],
+  );
+  const pendingDelete = useRef<string[] | null>(null);
+  const flushDelete = useCallback(() => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+    const ids = pendingDelete.current;
+    pendingDelete.current = null;
+    setUndo(null);
+    if (ids && ids.length > 0) void commitDelete(ids);
+  }, [commitDelete]);
+  const scheduleDelete = (ids: string[]) => {
+    flushDelete();
+    setActionError(null);
+    pendingDelete.current = ids;
+    setHidden((list) => [...list, ...ids]);
+    setUndo(ids);
+    exitSelecting();
+    undoTimer.current = setTimeout(flushDelete, UNDO_MS);
+  };
+  const undoDelete = () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+    const ids = pendingDelete.current ?? [];
+    pendingDelete.current = null;
+    setHidden((list) => list.filter((id) => !ids.includes(id)));
+    setUndo(null);
+  };
+  // Sayfadan çıkarken bekleyen silme kaybolmasın.
+  const flushRef = useRef(flushDelete);
+  useEffect(() => {
+    flushRef.current = flushDelete;
+  }, [flushDelete]);
+  useEffect(() => () => flushRef.current(), []);
+
+  // Klavye (masaüstü): ↑ ↓ satır, P liste/pano, Esc seçimden çık.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (shortcutBlocked(event)) return;
+      if (event.key === "Escape" && selecting) {
+        exitSelecting();
+        return;
+      }
+      if (event.key === "p" || event.key === "P") {
+        if (!boardDisabled) {
+          event.preventDefault();
+          onBoard();
+        }
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const links = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-area-card]") ?? []);
+      if (links.length === 0) return;
+      event.preventDefault();
+      const index = links.findIndex((link) => link === document.activeElement);
+      const next = event.key === "ArrowDown" ? Math.min(links.length - 1, index + 1) : Math.max(0, index <= 0 ? 0 : index - 1);
+      links[next]?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selecting, boardDisabled, onBoard]);
+
+  const approvedN = rows.filter((row) => !row.state || row.state === "approved").length;
+  const pendingN = rows.filter((row) => row.state === "pending").length;
+  const changesN = rows.filter((row) => row.state === "changes").length;
   const total = Math.max(1, approvedN + pendingN + changesN);
-  const lead = role === "lead";
+  const nothingYet = rows.length === 0;
+  const phone = useMediaQuery("(max-width: 767px)");
+  const [previewing, setPreviewing] = useState(false);
+  const switchView = (next: "list" | "board") => {
+    if (next === "list") setPreviewing(false);
+    else if (phone && previewBoardId) setPreviewing(true);
+    else onBoard();
+  };
+  if (phone && previewing && previewBoardId) {
+    return (
+      <div className="space-y-4" data-testid="area-board-view">
+        <div className="flex items-center gap-2">
+          <FileViewToggle view="board" onView={switchView} boardDisabled={boardDisabled} />
+        </div>
+        <BoardPhonePreview boardId={previewBoardId} onOpen={onBoard} />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4" data-testid="area-folder-list">
+    <div className="space-y-4" data-testid="area-folder-list" ref={listRef}>
       {(reviewOn || pendingN > 0 || changesN > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg card-flat px-4 py-3" data-testid="area-review-summary">
           {add?.reviewSwitch ? (
@@ -509,28 +584,14 @@ function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHre
         </div>
       )}
 
-      {(boardCards.length > 0 || (canAdd && add?.onNewBoard)) && (
-        <section className="space-y-2" data-testid="area-boards">
-          <h3 className="font-display text-body font-bold text-text">{t("tb.file.boardsTitle")}</h3>
-          {boardCards.length > 0 ? (
-            <ul className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" data-testid="area-board-rows">
-              {boardCards.map((row) => (
-                <li key={row.key}>
-                  <AreaCard row={row} reviewOn={reviewOn} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-xl border border-dashed border-border-soft px-4 py-3 text-small text-text-secondary" data-testid="area-boards-empty">
-              {t("tb.file.boardsEmpty")}
-            </p>
-          )}
-        </section>
-      )}
-
-      {boardCards.length > 0 && <h3 className="font-display text-body font-bold text-text">{t("tb.file.itemsTitle")}</h3>}
       <div className="flex flex-wrap items-center gap-2" data-testid="area-view-row">
-        {(rows.length > 0 || groups.length > 0) && <ViewSegment view={nav.view} onView={(view) => go({ view, folder: null })} itemCount={rows.length} groupCount={groups.length} />}
+        <FileViewToggle view="list" onView={switchView} boardDisabled={boardDisabled} />
+        {canAdd && !nothingYet && (
+          <Button type="button" variant="outline" onClick={() => (selecting ? exitSelecting() : setSelecting(true))} aria-pressed={selecting} className="h-11 shrink-0 gap-2 rounded-sm px-4 md:h-10" data-area-select>
+            <ListChecks size={16} aria-hidden />
+            {t(selecting ? "tf.select.done" : "tf.select.start")}
+          </Button>
+        )}
         {canAdd && (
           <Button type="button" onClick={onAdd} className="ml-auto h-11 gap-2 rounded-sm px-5 max-md:hidden md:h-10" data-area-add>
             <Plus size={16} aria-hidden />
@@ -539,69 +600,46 @@ function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHre
         )}
       </div>
 
-      {nav.view === "groups" && nav.folder === null && (
-        <div className="space-y-3" data-testid="area-groups-view">
-          {groups.length === 0 && <p className="rounded-xl border border-dashed border-border-soft px-4 py-3 text-small text-text-secondary">{t("tf.folder.noGroups")}</p>}
-          <FolderGrid groups={groups} counts={groupCounts} previews={groupPreviews} canAdd={canAdd} onOpen={(folder) => go({ view: "groups", folder })} onNew={() => setNewGroupOpen(true)} />
-        </div>
-      )}
-
-      {inFolder && (
-        <FolderHeader
-          title={folderGroup?.name ?? t("spaces.groups.none")}
-          dot={folderGroup ? SPACE_COLOR_CLASS[folderGroup.color].dot : "bg-border-strong"}
-          onBack={() => go({ view: "groups", folder: null })}
-          onMenu={folderGroup ? () => setMenuOpen(true) : undefined}
-        />
-      )}
-
-      {(nav.view === "items" || inFolder) && scope.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" data-testid="area-filters">
-          <ScrollRow role="group" aria-label={t("tp.area.list.viewAria")} className="flex gap-2 md:flex-wrap md:overflow-visible" wrapperClassName="min-w-0 flex-1">
-            {chips.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                aria-pressed={effectiveFilter === key}
-                data-area-filter={key}
-                className={cn(
-                  "h-11 shrink-0 whitespace-nowrap rounded-sm border px-4 text-small font-semibold md:h-9 md:px-4",
-                  effectiveFilter === key ? "border-transparent bg-primary-soft text-primary-text" : "border-border-soft bg-surface text-text hover:bg-surface-soft",
-                  key === "waiting" && effectiveFilter !== key && "text-warning",
-                )}
-              >
-                {key === "all" ? t("common.all") : key === "waiting" ? t("tc.file.waiting") : t(FILTER_LABEL[key])} <span className="tabular-nums opacity-70">{counts(key)}</span>
-              </button>
-            ))}
-          </ScrollRow>
-          {add?.variableNames && add.variableNames.length > 0 && !inFolder && (
-            <button type="button" onClick={add.onVariables} className="inline-flex items-center gap-1.5 text-small text-text-muted max-md:hidden" data-area-variables>
-              {t("tc.file.variables")}
-              {add.variableNames.slice(0, 3).map((name) => (
-                <code key={name} className="rounded-md bg-surface-soft px-1.5 font-mono text-caption text-secondary">
-                  {`{${name}}`}
-                </code>
-              ))}
+      {(decisions > 0 || ready > 0) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warning-soft px-4 py-2.5 text-small text-text" data-testid="area-pending-strip">
+          <span className="min-w-0 flex-1 font-semibold">
+            {[decisions > 0 ? t("tf.strip.decisions", { count: decisions }) : null, ready > 0 ? t("tf.strip.ready", { count: ready }) : null].filter(Boolean).join(" · ")}
+          </span>
+          {decisions > 0 && reviewHref && (
+            <Link href={reviewHref} className="inline-flex h-9 items-center rounded-sm px-3 text-small font-semibold text-primary-text hover:bg-surface/60" data-area-strip-queue>
+              {t("tf.strip.queue")}
+            </Link>
+          )}
+          {waiting > 0 && (
+            <button type="button" onClick={() => pick(WAITING_FILTER)} className="inline-flex h-9 items-center rounded-sm px-3 text-small font-semibold text-primary-text hover:bg-surface/60" data-area-strip-show>
+              {t("tf.strip.show")}
             </button>
           )}
-          {canAdd && selectable.length > 0 && (
-            <Button type="button" variant="outline" onClick={() => (selecting ? exitSelecting() : setSelecting(true))} aria-pressed={selecting} className="h-11 shrink-0 gap-2 rounded-sm px-4 md:h-10" data-area-select>
-              <ListChecks size={16} aria-hidden />
-              {t(selecting ? "tf.select.done" : "tf.select.start")}
-            </Button>
-          )}
         </div>
       )}
 
-      {(nav.view === "items" || inFolder) && shown.length > 0 && (
-        <ul className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" data-testid="area-rows">
+      {(groups.length > 0 || canAdd || waiting > 0) && !nothingYet && (
+        <GroupChipRow groups={groups} active={active} counts={groupCounts} total={rows.length} waiting={waiting} canAdd={canAdd} onPick={pick} onNew={() => setNewGroupOpen(true)} onMenu={() => setMenuOpen(true)} />
+      )}
+      {add?.variableNames && add.variableNames.length > 0 && !nothingYet && (
+        <button type="button" onClick={add.onVariables} className="inline-flex items-center gap-1.5 text-small text-text-muted max-md:hidden" data-area-variables>
+          {t("tc.file.variables")}
+          {add.variableNames.slice(0, 3).map((name) => (
+            <code key={name} className="rounded-md bg-surface-soft px-1.5 font-mono text-caption text-secondary">
+              {`{${name}}`}
+            </code>
+          ))}
+        </button>
+      )}
+
+      {shown.length > 0 && (
+        <ul className="divide-y divide-border-soft overflow-hidden rounded-lg card-flat" data-testid="area-rows">
           {shown.map((row) => (
             <li key={row.key}>
-              <AreaCard
+              <AreaItemRow
                 row={row}
                 reviewOn={reviewOn}
-                groupName={inFolder ? null : groupName(row.groupId)}
+                groupName={folderGroup ? null : groupName(row.groupId)}
                 select={canAdd && row.itemId ? { on: selecting, checked: selected.includes(row.itemId), toggle: () => toggleRow(row.itemId as string), start: () => { setSelecting(true); setSelected((list) => (list.includes(row.itemId as string) ? list : [...list, row.itemId as string])); } } : undefined}
               />
             </li>
@@ -609,65 +647,77 @@ function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHre
         </ul>
       )}
 
-      {inFolder && scope.length === 0 && <EmptyFolder name={folderGroup?.name ?? t("spaces.groups.none")} canAdd={canAdd} onAdd={onAdd} onPick={() => go({ view: "items", folder: null })} />}
+      {!nothingYet && shown.length === 0 && (
+        <p className="rounded-xl border border-dashed border-border-soft px-4 py-6 text-center text-small text-text-secondary" data-testid="area-folder-empty">
+          {t(folderGroup ? "tf.folder.emptyTitle" : "tf.chip.noneShown")}
+        </p>
+      )}
 
-      {newGroupOpen && <NewGroupDialog onClose={() => setNewGroupOpen(false)} onCreated={(group) => go({ view: "groups", folder: group.id })} />}
+      {nothingYet && (
+        <div className="rounded-lg border border-dashed border-border bg-surface-soft/40 px-5 py-7 text-center" data-testid="area-empty">
+          <p className="text-body font-semibold text-text">{t(canAdd ? "tf.empty.title" : "tp.area.list.emptyTitle")}</p>
+          <p className="mx-auto mt-1 max-w-xs text-small text-text-secondary">{t(canAdd ? "tf.empty.body" : "tp.area.list.emptyViewer")}</p>
+          {canAdd && (
+            <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4" data-testid="area-empty-shortcuts">
+              {(["prompt", "note", "image", "palette"] as const).map((key) => {
+                const Icon = ROW_ICON[key];
+                return (
+                  <button key={key} type="button" onClick={() => onQuick(key)} data-area-quick={key} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg card-flat px-2 text-small font-semibold text-text hover:bg-surface-soft">
+                    <Icon size={20} aria-hidden />
+                    {t(ROW_KIND_KEY[key])}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {actionError && (
+        <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-small text-danger" data-area-action-error>
+          {actionError}
+        </p>
+      )}
+
+      {newGroupOpen && <NewGroupDialog onClose={() => setNewGroupOpen(false)} onCreated={(group) => { setWaitingOnly(false); onNav({ folder: group.id }); }} />}
       {menuOpen && folderGroup && (
         <GroupMenuDialog
           group={folderGroup}
-          count={scope.length}
+          count={groupCounts.get(folderGroup.id) ?? 0}
           onClose={() => setMenuOpen(false)}
           onSelect={() => {
             setMenuOpen(false);
             setSelecting(true);
           }}
-          onToBoard={mayBoard ? () => { setMenuOpen(false); setBoardFor(scope.flatMap((row) => (row.itemId ? [canonicalOf(row.itemId)] : []))); } : undefined}
           onDeleted={() => {
             setMenuOpen(false);
-            go({ view: "groups", folder: null });
+            onNav({ folder: null });
           }}
         />
       )}
       {assigning && selected.length > 0 && <GroupAssignDialog itemIds={selected} onClose={() => setAssigning(false)} onDone={exitSelecting} />}
-      {boardFor && placement && placement.fileId && (
-        <AddToBoardDialog
-          itemIds={boardFor}
-          projectId={placement.projectId}
-          fileId={placement.fileId}
-          boards={placement.boards}
-          onClose={() => setBoardFor(null)}
-          onDone={() => {
-            setBoardFor(null);
-            exitSelecting();
-          }}
-        />
-      )}
-      {deleting && <BulkDeleteDialog count={selected.length} busy={deleteBusy} error={deleteError} onConfirm={() => void deleteSelected()} onCancel={() => setDeleting(false)} />}
-      {nothingYet && effectiveFilter === "all" && nav.view === "items" && (
-        <div className="rounded-lg border border-dashed border-border bg-surface-soft/40 px-5 py-7 text-center" data-testid="area-empty">
-          <p className="text-body font-semibold text-text">{t("tp.area.list.emptyTitle")}</p>
-          <p className="mx-auto mt-1 max-w-xs text-small text-text-secondary">{t(canAdd ? "tp.area.list.emptyBody" : "tp.area.list.emptyViewer")}</p>
-        </div>
+      {undo && (
+        <ToastBar layer="toast" actionLabel={t("tf.bulk.undoAction")} onAction={undoDelete} actionProps={{ "data-undo-delete": "" }} data-testid="area-undo-toast">
+          {t("tf.bulk.undoText", { count: undo.length })}
+        </ToastBar>
       )}
       {selecting && (
         <SelectionBar
           count={selected.length}
           allSelected={allShownSelected}
-          onAll={() => setSelected(allShownSelected ? [] : [...new Set([...selected, ...shown.flatMap((row) => (row.itemId ? [row.itemId] : []))])])}
+          onAll={() => setSelected(allShownSelected ? [] : [...new Set([...selected, ...shownIds])])}
           onClose={exitSelecting}
           actions={[
-            folderGroup
-              ? { key: "move", label: t("tf.bulk.move"), icon: <FolderPlus size={24} />, tone: "primary", disabled: selected.length === 0, onClick: () => setAssigning(true) }
-              : { key: "group", label: t("tf.group.add"), icon: <FolderPlus size={24} />, tone: "primary", disabled: selected.length === 0, onClick: () => setAssigning(true) },
-            ...(folderGroup ? [{ key: "ungroup", label: t("tf.group.removeFrom"), icon: <FolderMinus size={24} />, disabled: selected.length === 0, onClick: () => void removeFromGroup() }] : []),
-            ...(mayBoard ? [{ key: "board", label: t("tf.bulk.toBoard"), icon: <Presentation size={24} />, disabled: selected.length === 0, onClick: () => setBoardFor(selected.map(canonicalOf)) }] : []),
-            ...(canAdd ? [{ key: "delete", label: t("tf.bulk.delete"), icon: <Trash2 size={24} />, tone: "danger" as const, disabled: !mayDeleteAll, onClick: () => { setDeleteError(null); setDeleting(true); } }] : []),
+            { key: "group", label: folderGroup ? t("tf.bulk.move") : t("tf.group.add"), icon: <FolderPlus size={24} />, tone: "primary", disabled: selected.length === 0, onClick: () => setAssigning(true) },
+            ...(selectedHaveGroup ? [{ key: "ungroup", label: t("tf.group.removeFrom"), icon: <FolderMinus size={24} />, onClick: () => void removeFromGroup() }] : []),
+            ...(selectedSubmittable.length > 0 ? [{ key: "submit", label: t("tf.bulk.submit"), icon: <Send size={24} />, disabled: busy, onClick: () => void submitSelected() }] : []),
+            ...(canAdd ? [{ key: "delete", label: t("tf.bulk.delete"), icon: <Trash2 size={24} />, tone: "danger" as const, disabled: !mayDeleteAll, onClick: () => scheduleDelete(selected) }] : []),
           ]}
         />
       )}
       {canAdd && !selecting && (
         <div className="pointer-events-none sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-end pt-2 md:hidden" data-keyboard-hide="">
-          <Button type="button" onClick={onAdd} className="pointer-events-auto h-12 gap-2 rounded-sm px-5 shadow-md" data-area-add-phone>
+          <Button type="button" onClick={onAdd} className="pointer-events-auto h-12 w-full gap-2 rounded-sm px-5 shadow-md" data-area-add-phone>
             <Plus size={20} aria-hidden />
             {folderGroup ? t("tf.group.addHere", { name: folderGroup.name }) : t("tp.add.button")}
           </Button>
@@ -677,17 +727,17 @@ function AreaCardGrid({ boards, hrefFor, itemHref, canAdd, onAdd, add, reviewHre
   );
 }
 
-/** Görsel kart (mockup B3): yuvarlak büyük sanat + altta türe/başlığa koyu degrade + sağ üstte durum çipi (onay açıkken ya da onaysızsa). */
-function AreaCard({ row, reviewOn, groupName, select }: { row: AreaRow; reviewOn: boolean; groupName?: string | null; select?: { on: boolean; checked: boolean; toggle: () => void; start: () => void } }) {
+/** Satır (mockup: tür etiketi, başlık, durum METNİ): küçük resim + "Prompt · Grup" + başlık + durum rozeti; seçim kipinde satır bir seçim anahtarıdır. */
+function AreaItemRow({ row, reviewOn, groupName, select }: { row: AreaRow; reviewOn: boolean; groupName?: string | null; select?: { on: boolean; checked: boolean; toggle: () => void; start: () => void } }) {
   const { t } = useTranslation();
   const Icon = ROW_ICON[row.kind];
   const showState = row.state && (reviewOn || row.state !== "approved");
-  // Uzun basma seçim kipini açar (dokunmatik/kalem; fare sağ tıkla). Seçim kipindeyken kart bağlantı değil seçim anahtarıdır.
+  // Uzun basma seçim kipini açar (dokunmatik/kalem; fare sağ tıkla). Seçim kipindeyken satır bağlantı değil seçim anahtarıdır.
   const longPress = useLongPress({ onLongPress: () => select?.start(), enabled: Boolean(select) && !select?.on });
   return (
     <Link
       href={row.href}
-      className={cn("relative block", select?.on && "[&_*]:pointer-events-none")}
+      className={cn("flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", select?.checked && "bg-primary-soft", select?.on && "[&_*]:pointer-events-none")}
       data-area-row={row.kind}
       data-area-card
       data-area-selected={select?.on ? (select.checked ? "true" : "false") : undefined}
@@ -700,35 +750,31 @@ function AreaCard({ row, reviewOn, groupName, select }: { row: AreaRow; reviewOn
       }}
     >
       {select?.on && (
-        <span aria-hidden className={cn("pointer-events-none absolute left-2.5 top-2.5 z-10 grid h-6 w-6 place-items-center rounded-full border-2 shadow-xs", select.checked ? "border-primary bg-primary text-primary-foreground" : "border-white bg-black/30 text-transparent")}>
+        <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", select.checked ? "border-primary bg-primary text-primary-foreground" : "border-border-strong bg-surface text-transparent")}>
           <Check size={16} />
         </span>
       )}
-      <span className={cn("relative block overflow-hidden rounded-lg md:rounded-xl", select?.checked && "ring-[3px] ring-primary ring-offset-2 ring-offset-background", CARD_HEIGHT[row.kind], row.kind === "note" ? "bg-warning-soft text-text" : row.kind === "image" ? "bg-surface-soft" : row.kind === "board" || row.kind === "group" ? "bg-primary-soft text-primary-text" : "bg-surface-soft text-text")}>
-        {row.kind === "image" && row.mediaUrl && <StorageImg src={row.mediaUrl} alt={row.title} className="absolute inset-0 h-full w-full object-cover" />}
-        {(row.kind === "prompt" || row.kind === "note") && <span className={cn("block p-4 pb-14 text-caption leading-relaxed", row.kind === "prompt" && "font-mono")}>{(row.body || "").slice(0, 260)}</span>}
-        {row.kind === "palette" && (
+      <span aria-hidden className={cn("relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-md", row.kind === "note" ? "bg-warning-soft text-text" : "bg-surface-soft text-text-secondary")}>
+        {row.kind === "image" && row.mediaUrl ? (
+          <StorageImg src={row.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : row.kind === "palette" && row.colors && row.colors.length > 0 ? (
           <span className="absolute inset-0 flex">
-            {(row.colors ?? []).slice(0, 6).map((color, index) => (
+            {row.colors.slice(0, 4).map((color, index) => (
               <span key={`${color}-${index}`} className="h-full flex-1" style={{ background: color }} />
             ))}
           </span>
-        )}
-        {(row.kind === "board" || row.kind === "group" || row.kind === "workflow" || row.kind === "preset" || row.kind === "request") && (
-          <span className="absolute inset-0 grid place-items-center opacity-70">
-            <Icon size={32} aria-hidden />
-          </span>
-        )}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 art-scrim px-3 pb-2.5 pt-7 text-on-art">
-          <span className="block text-caption font-semibold opacity-90">{t(ROW_KIND_KEY[row.kind])}{row.sub ? ` · ${row.sub}` : ""}{groupName ? ` · ${groupName}` : ""}</span>
-          <span className="block truncate text-small font-semibold leading-snug">{row.title}</span>
-        </span>
-        {showState && row.state && (
-          <span className="absolute right-2 top-2 rounded-full bg-surface shadow-xs">
-            <ReviewChip state={row.state} />
-          </span>
+        ) : (
+          <Icon size={20} />
         )}
       </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-caption font-semibold text-text-muted">
+          {t(ROW_KIND_KEY[row.kind])}
+          {groupName ? ` · ${groupName}` : ""}
+        </span>
+        <span className="block truncate text-small font-semibold text-text">{row.title}</span>
+      </span>
+      {showState && row.state && <ReviewChip state={row.state} />}
     </Link>
   );
 }
@@ -737,10 +783,9 @@ function AreaCard({ row, reviewOn, groupName, select }: { row: AreaRow; reviewOn
  * "Ekle" menüsü (mockup 4): ne eklemek istiyorsun? Görsel/prompt/not/palet ilgili sekmeye götürür (orada kendi ekleme düğmesi vardır);
  * dosyanın öğeleri not, prompt, görsel ve paletten oluşur; workflow/ayar paketi panodaki "Promptly'den ekle" aracıyla panoya gelir; pano ve değişken kendi pencereleriyle açılır.
  */
-function AddMenuDialog({ reviewOn, onClose, onPick, onNewBoard, onNewVariable, onContent }: { reviewOn: boolean; onClose: () => void; onPick: (kind: "image" | "note" | "palette" | "board") => void; onNewBoard?: () => void; onNewVariable?: () => void; onContent?: (row: ContentAddRow) => void }) {
+function AddMenuDialog({ reviewOn, onClose, onPick, onNewVariable, onContent }: { reviewOn: boolean; onClose: () => void; onPick: (kind: "image" | "note" | "palette") => void; onNewVariable?: () => void; onContent?: (row: ContentAddRow) => void }) {
   const { t } = useTranslation();
   const options: { key: string; icon: IconComponent; label: TranslationKey; hint: TranslationKey; run: () => void }[] = [
-    ...(onNewBoard ? [{ key: "board", icon: Presentation, label: "tp.add.board" as TranslationKey, hint: "tp.add.boardHint" as TranslationKey, run: onNewBoard }] : []),
     { key: "image", icon: ImageIcon, label: "tp.add.image", hint: "tp.add.imageHint", run: () => onPick("image") },
     ...(onContent ? CONTENT_ADD_ROWS.map((row) => ({ key: row.key, icon: row.icon, label: row.label, hint: row.hint, run: () => onContent(row) })) : []),
     ...(onNewVariable ? [{ key: "variable", icon: Braces, label: "tp.add.variable" as TranslationKey, hint: "tp.add.variableHint" as TranslationKey, run: onNewVariable }] : []),

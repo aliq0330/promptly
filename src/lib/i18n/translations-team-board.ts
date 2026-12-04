@@ -211,11 +211,6 @@ export const teamBoardTranslations = {
   "tb.share.emptyBoard": { tr: "Dışa aktarılacak öğe yok.", en: "There is nothing to export." },
 
   // --- Pano grupları ve dosya ekranı (docs/history/368-*) ---
-  "tb.group.label": { tr: "Pano grubu", en: "Board group" },
-  "tb.group.boards": { tr: "{{count}} pano", en: "{{count}} boards" },
-  "tb.group.rename": { tr: "Grubu yeniden adlandır", en: "Rename group" },
-  "tb.group.renameTitle": { tr: "Pano grubunu yeniden adlandır", en: "Rename board group" },
-  "tb.group.name": { tr: "Grup adı", en: "Group name" },
   "tb.file.boardsTitle": { tr: "Panolar", en: "Boards" },
   "tb.file.itemsTitle": { tr: "Dosyanın öğeleri", en: "File items" },
   "tb.file.boardsEmpty": { tr: "Pano eklemek isteğe bağlıdır; panosuz da not, prompt, görsel ve palet ekleyerek çalışabilirsin.", en: "Boards are optional; you can work without one by adding notes, prompts, images and palettes." },

@@ -10,7 +10,7 @@ import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { DetailSkeleton, NotFoundBlock } from "@/components/ui/detail-skeleton";
-import { useTeamContentRedirect } from "@/features/teams/team-return";
+import { useTeamContentRedirect } from "@/features/teams/file/team-return";
 import { ContentTypeLabel } from "@/features/content/content-type-label";
 import { DetailMetaCard } from "@/features/content/detail-meta-card";
 import { FollowButton } from "@/features/profile/follow-button";

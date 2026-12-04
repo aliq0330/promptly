@@ -8,7 +8,7 @@ import type { ProjectAccessEntry } from "@/lib/supabase/team-projects";
 import { listTeamGroups, listTeamMembers, type TeamGroup, type TeamMember } from "@/lib/supabase/teams";
 import { PROJECT_ROLES, type ProjectRole } from "@/lib/team-projects";
 import { projectRoleLabelKey } from "./project-ui";
-import { PersonRow } from "./team-ui";
+import { PersonRow } from "../team-ui";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 
 /**

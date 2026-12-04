@@ -9,7 +9,7 @@ import { ChevronRight } from "@/components/icons/chevron-right";
 import { Pin } from "@/components/icons/pin";
 import { Plus } from "@/components/icons/plus";
 import { CONTROL_ICON_BUTTON } from "@/features/content/section-menu";
-import { MuteChip } from "@/features/teams/mute-card";
+import { MuteChip } from "@/features/teams/admin/mute-card";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn, formatRelativeTime, formatUnread } from "@/lib/utils";
 

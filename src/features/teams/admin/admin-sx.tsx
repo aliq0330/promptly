@@ -32,11 +32,11 @@ import {
 import { teamLink, type TeamRole } from "@/lib/teams";
 import { formatRelativeTime } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n/translations";
-import type { TeamCtx } from "./team-page";
+import type { TeamCtx } from "../team-page";
 import { auditSentence, csvEscape, download } from "./team-admin-section";
 import { ExportPage, GroupsPage } from "./admin-sx-more";
 import { LoadMoreButton } from "@/features/feed/load-more";
-import { TEAM_TONES, resolveTeamTone, roleLabelKey } from "./team-ui";
+import { TEAM_TONES, resolveTeamTone, roleLabelKey } from "../team-ui";
 
 /** Ekip yönetimi — mobil mockup sayfaları (docs/mockups/ayar-sayfalari: C1–C6, D2, D3, E3). */
 

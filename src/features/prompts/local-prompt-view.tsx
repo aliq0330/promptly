@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { PromptDetailView } from "./prompt-detail-view";
 import { useRealPrompts } from "./real-prompts-provider";
 import { handedOffPrompt } from "@/lib/detail-handoff";
-import { useTeamContentRedirect } from "@/features/teams/team-return";
+import { useTeamContentRedirect } from "@/features/teams/file/team-return";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { Prompt } from "@/types";
 

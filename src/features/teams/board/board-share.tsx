@@ -11,7 +11,7 @@ import { UserPlus } from "@/components/icons/user-plus";
 import { X } from "@/components/icons/x";
 import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/ui/modal";
-import { ProjectRoleChip } from "@/features/teams/project-ui";
+import { ProjectRoleChip } from "@/features/teams/project/project-ui";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { runBoardExport } from "@/features/spaces/board/board-export-run";
 import { absoluteUrl, cn } from "@/lib/utils";

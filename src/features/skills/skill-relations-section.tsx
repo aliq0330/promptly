@@ -5,7 +5,7 @@ import { Plus } from "@/components/icons/plus";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { CompactContentCard, type AttachmentState } from "@/features/content/compact-content-card";
-import { ContentPickerDialog } from "@/features/teams/content-picker";
+import { ContentPickerDialog } from "@/features/teams/file/content-picker";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { SKILL_LIMITS } from "@/lib/skills/limits";

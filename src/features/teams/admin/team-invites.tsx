@@ -9,8 +9,8 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { createInviteLink, inviteUser } from "@/lib/supabase/teams";
 import type { TeamRole } from "@/lib/teams";
 import { absoluteUrl } from "@/lib/utils";
-import type { TeamCtx } from "./team-page";
-import { roleLabelKey } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { roleLabelKey } from "../team-ui";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 
 /** Davet edilebilecek roller: sahip atanmaz; konuk yalnız `invite_guests` yetkisiyle (sunucu de denetler). */

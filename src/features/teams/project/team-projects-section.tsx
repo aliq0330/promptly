@@ -22,11 +22,11 @@ import { teamLink } from "@/lib/teams";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { ProjectAccessEditor } from "./project-access-editor";
 import { ProjectRoleChip } from "./project-ui";
-import { useTeamChannelList } from "./team-chat-data";
-import type { TeamCtx } from "./team-page";
+import { useTeamChannelList } from "../team-chat-data";
+import type { TeamCtx } from "../team-page";
 import { HUB_CARD_CHIP_CLASS, HubCard } from "@/features/hub/hub-kit";
 import { listTeamMembers, type TeamMember } from "@/lib/supabase/teams";
-import { SectionError, Switch, roleLabelKey, toneClass } from "./team-ui";
+import { SectionError, Switch, roleLabelKey, toneClass } from "../team-ui";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 
 const KIND_KEY: Record<string, TranslationKey> = {

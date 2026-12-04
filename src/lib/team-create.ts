@@ -52,7 +52,7 @@ export function parseTeamCreateContext(search: string | URLSearchParams): TeamCr
 /** Yayından / vazgeçmekten sonra dönülecek sayfa: panodan gelindiyse pano tuvali, değilse dosya. */
 export function teamCreateReturnHref(teamId: string, ctx: TeamCreateContext): string {
   return ctx.boardId
-    ? projectLink(teamId, ctx.projectId, { file: ctx.fileId, board: ctx.boardId, sub: "board" })
+    ? projectLink(teamId, ctx.projectId, { view: "board", file: ctx.fileId, board: ctx.boardId })
     : projectLink(teamId, ctx.projectId, { file: ctx.fileId, group: ctx.groupId ?? null });
 }
 

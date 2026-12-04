@@ -12,9 +12,9 @@ import { archiveTeamChannel, deleteTeamChannel, fetchTeamPrefs, listMyProjectLev
 import { teamLink, teamRank, type TeamRole } from "@/lib/teams";
 import { NOTIFY_CHANNEL_HINT, NOTIFY_PICK_LABEL, NotifyMuteFor } from "@/features/notify/notify-section";
 import { channelDefaultLevel, channelPickOf, muteUntilFromHours, NOTIFY_PICK_ORDER, pickToServer, type NotifyChatLevel, type NotifyPick } from "@/lib/notify-standard";
-import type { TeamCtx } from "./team-page";
-import { useTeamChannelList, useTeamMutes } from "./team-chat-data";
-import { roleLabelKey } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { useTeamChannelList, useTeamMutes } from "../team-chat-data";
+import { roleLabelKey } from "../team-ui";
 
 /** D1 · Üye ayarları · D6 · Kanal ayarları · E1 · Ekip bildirimleri (docs/mockups/ayar-sayfalari). */
 
