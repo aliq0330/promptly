@@ -351,7 +351,11 @@ export function setupSpaces(db) {
 
     // ---- tablolar ----
     if (table === "spaces" || table === "spaces_with_team") {
-      if (method === "GET") return rows(applyFilters(db.spaces, q).filter((s) => canRead(s.id, uid)));
+      if (method === "GET") {
+        // `spaces_with_team.team_area_main` (docs/history/518-*, 520-*): ekip dosyasının ana alanı olup olmadığı.
+        const list = applyFilters(db.spaces, q).filter((s) => canRead(s.id, uid));
+        return rows(table === "spaces_with_team" ? list.map((s) => ({ ...s, team_area_main: s.team_area_main ?? Boolean(db.teamMainAreas?.has(s.id)) })) : list);
+      }
       if (method === "PATCH") {
         const targets = applyFilters(db.spaces, q).filter((s) => roleOf(s.id, uid) === "owner");
         for (const s of targets) Object.assign(s, body, { updated_at: now() });
@@ -404,6 +408,7 @@ export function setupSpaces(db) {
         }
         // Ekip dosyasının ana alanına asıl öğe yalnız `team_items`'tan eklenir (üst tabloya yazmak sunucuda reddedilir).
         if (name === "space_items" && table === "space_items" && input.some((r) => db.teamMainAreas?.has(r.space_id))) {
+          db.teamRejectedPosts = (db.teamRejectedPosts ?? 0) + 1;
           return json(400, { code: "P0001", message: "team_item_use_team_items" });
         }
         if (name === "space_items") {

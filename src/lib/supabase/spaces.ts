@@ -289,10 +289,11 @@ interface SpaceRow {
   team_id?: string | null;
   team_project_id?: string | null;
   team_file_id?: string | null;
+  team_area_main?: boolean | null;
 }
 
 const SPACE_COLS =
-  "id, owner_id, title, description, kind, cover_url, cover_item_id, archived_at, created_at, updated_at, updated_by, team_id, team_project_id, team_file_id";
+  "id, owner_id, title, description, kind, cover_url, cover_item_id, archived_at, created_at, updated_at, updated_by, team_id, team_project_id, team_file_id, team_area_main";
 
 function mapSpace(row: SpaceRow): Space {
   return {
@@ -590,6 +591,7 @@ export async function createSpace(input: {
 export async function fetchSpace(id: string): Promise<Space | null> {
   const { data, error } = await supabase.from("spaces_with_team").select(SPACE_COLS).eq("id", id).maybeSingle();
   if (error) throw toSpaceError(error);
+  if (data) mainAreaBySpace.set((data as SpaceRow).id, (data as SpaceRow).team_area_main === true);
   return data ? mapSpace(data as SpaceRow) : null;
 }
 
@@ -752,25 +754,41 @@ function itemInsertRow(item: NewSpaceItem, userId: string): Record<string, unkno
 }
 
 /**
- * Ekip dosyasının ana alanları (docs/history/520-*): asıl öğeler `team_items` alt tablosuna yazılır, öteki her şey `space_items`'a. Hangi alanın
- * ana alan olduğunu istemci bilmez; ilk ekleme `team_item_use_team_items` ile reddedilirse aynı satırlar `team_items`'a yeniden yazılır ve alan
- * bu oturum için hatırlanır (ana alan olmak değişmez). Okuma/güncelleme/silme her iki tabloda da üst tablo adıyla çalışır.
+ * Ekip dosyasının ana alanları (docs/history/520-*): asıl öğeler `team_items` alt tablosuna yazılır, öteki her şey `space_items`'a. Hangi tabloya
+ * yazılacağı ÖNCEDEN bilinir: `fetchSpace` bayrağı (`team_area_main`) bellekte tutar, bilinmiyorsa tek bir sorguyla öğrenilir (ana alan olmak
+ * değişmez, bu yüzden önbellek güvenlidir). Sunucu yanlış tabloyu yine reddeder (`team_item_use_team_items`) — istemci hatayı yeniden denemeyle
+ * gizlemez. Okuma/güncelleme/silme her iki tabloda da üst tablo adıyla çalışır.
  */
-const canonSpaceIds = new Set<string>();
+const mainAreaBySpace = new Map<string, boolean>();
+
+async function isMainArea(spaceId: string): Promise<boolean> {
+  const known = mainAreaBySpace.get(spaceId);
+  if (known !== undefined) return known;
+  const { data, error } = await supabase.from("spaces_with_team").select("team_area_main").eq("id", spaceId).maybeSingle();
+  if (error) throw toSpaceError(error);
+  if (!data) return false; // okunamayan alan: yazma zaten reddedilir; "ana alan değil" diye ÖNBELLEĞE alınmaz
+  const main = (data as { team_area_main: boolean | null }).team_area_main === true;
+  mainAreaBySpace.set(spaceId, main);
+  return main;
+}
 
 export async function addSpaceItems(items: NewSpaceItem[], userId: string): Promise<SpaceItem[]> {
   if (items.length === 0) return [];
-  const rows = items.map((item) => itemInsertRow(item, userId));
-  const insertInto = (table: "space_items" | "team_items") => supabase.from(table).insert(rows).select(ITEM_COLS);
-  let result = await insertInto(items.every((item) => canonSpaceIds.has(item.spaceId)) ? "team_items" : "space_items");
-  if (result.error && /team_item_use_team_items/.test(result.error.message ?? "")) {
-    for (const item of items) canonSpaceIds.add(item.spaceId);
-    result = await insertInto("team_items");
-  }
-  const { data, error } = result;
-  if (error) throw toSpaceError(error);
-  if (!data || data.length !== items.length) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
-  return (await resolveMirrorRows(data as SpaceItemRow[])).map(mapSpaceItem);
+  const spaceIds = [...new Set(items.map((item) => item.spaceId))];
+  const mains = new Set<string>();
+  for (const spaceId of spaceIds) if (await isMainArea(spaceId)) mains.add(spaceId);
+  const insertInto = async (table: "space_items" | "team_items", part: NewSpaceItem[]) => {
+    if (part.length === 0) return [] as SpaceItemRow[];
+    const { data, error } = await supabase.from(table).insert(part.map((item) => itemInsertRow(item, userId))).select(ITEM_COLS);
+    if (error) throw toSpaceError(error);
+    return (data ?? []) as SpaceItemRow[];
+  };
+  // Çağıranlar tek alana yazar; karışık gelirse her tablo için ayrı eklenir ve gelen sıra korunur.
+  const canon = await insertInto("team_items", items.filter((item) => mains.has(item.spaceId)));
+  const plain = await insertInto("space_items", items.filter((item) => !mains.has(item.spaceId)));
+  const data = canon.length > 0 && plain.length > 0 ? items.map((item) => (mains.has(item.spaceId) ? canon : plain).shift() as SpaceItemRow) : [...canon, ...plain];
+  if (data.length !== items.length) throw new SpaceError("space_forbidden", translateForRuntime("spaces.error.forbidden"));
+  return (await resolveMirrorRows(data)).map(mapSpaceItem);
 }
 
 /** Kaldırılmış bir öğeyi aynı kimlikle geri koyar (geri al). Kaynağı artık okunamıyorsa sunucu reddeder. */
