@@ -137,9 +137,10 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, lan
   }
 }
 const openInfo = async (page) => {
-  // Merkez düzeni (docs/history/366-*): geniş ekranda kişiler/değişkenler yan sütundadır (bilgi düğmesi yok); dar ekranda ⓘ pencere açar.
+  // Kişiler/roller/değişkenler bilgi penceresindedir (docs/history/523-*: proje sayfasında masaüstünde "Kişiler ve roller" düğmesi, dar ekranda ⓘ).
   const button = page.locator("[data-path-info]:visible, [data-drill-info]:visible");
-  if (await button.count()) await button.first().click();
+  await button.first().waitFor();
+  await button.first().click();
 };
 const called = (db, name) => db.teamCalls.filter((c) => c.name === name);
 const projectUrl = (extra = "") => `${BASE}/teams/local?id=atolye-mor&tab=projects&project=${PROJECT}${extra}`;
@@ -188,17 +189,20 @@ await scenario("3. Proje sayfası (lider): dosyalar, panolar, kişiler ve roller
   await home.waitFor();
   await home.getByRole("heading", { name: "Villa Projesi" }).waitFor();
   assert.equal(await home.getAttribute("data-project-role"), "lead");
-  await home.locator(`[data-file-card="${FILE}"]`).getByText("Mutfak").waitFor();
-  await home.locator(`[data-file-card="${FILE}"]`).getByText("Onay açık").waitFor();
-  await home.locator(`[data-file-card="${FILE2}"]`).getByText("Onay kapalı").waitFor();
+  const rowOf = (id) => home.locator(`[data-project-file-row="${id}"]`);
+  await rowOf(FILE).getByText("Mutfak").locator("visible=true").first().waitFor();
+  await rowOf(FILE).getByText("Onay açık", { exact: false }).locator("visible=true").first().waitFor();
+  await rowOf(FILE2).getByText("Doğrudan yayında").locator("visible=true").first().waitFor();
   assert.equal(await home.locator("[data-project-main-area]").count(), 0, "yeni modelde proje geneli 'Ortak' kartı yok");
   await home.locator("[data-project-review-link]").waitFor();
   await page.locator("[data-project-open-chat]").waitFor();
+  await openInfo(page);
   const people = page.getByTestId("project-people");
   await people.getByText("Mert", { exact: true }).waitFor();
   await people.getByText("Sahip", { exact: true }).waitFor();
   await people.getByText("Ekip yöneticisi · her projede lider").waitFor();
   assert.equal(await page.locator('[data-variable-scope="project"]').count(), 0, "proje ortak değişkeni arayüzü kalktı");
+  await page.keyboard.press("Escape");
   await home.locator("[data-project-new-file]").click();
   const form = page.getByTestId("team-new-file-form");
   await form.waitFor();
@@ -488,9 +492,9 @@ await scenario("16. İngilizce: Projeler, proje sayfası, dosya sayfası ve kuyr
   await page.getByRole("heading", { name: /^Projects/ }).waitFor();
   await page.getByText("New project").first().waitFor();
   await page.goto(projectUrl());
-  await page.getByRole("button", { name: "New file", exact: true }).waitFor();
+  await page.locator("[data-project-new-file]").waitFor();
   await page.locator("[data-project-header]").getByText("Your role", { exact: false }).waitFor();
-  await page.getByText("People & roles").waitFor();
+  await page.locator("[data-project-people-button]").getByText("People & roles").waitFor();
   await page.goto(projectUrl(`&file=${FILE}`));
   await page.locator("[data-area-view=board]").getByText("Board").waitFor();
   await page.locator("[data-area-view=list]").getByText("List").waitFor();
@@ -1381,6 +1385,133 @@ await scenario("45i. Klavye açıkken (docs/history/470-*; 378 K4 tam ekran kapl
   const after = await form.boundingBox();
   assert.ok(after.height < 700, "klavye kapanınca küçük pencere");
 }, { items: detailItems, viewport: { width: 390, height: 844 } });
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Proje ana sayfası (docs/history/523-*, mockup ProjectPage.dc.html)
+// ---------------------------------------------------------------------------------------------------------------------------------------
+const rowMenu = async (page, id) => {
+  await page.locator(`[data-project-file-row="${id}"] [aria-haspopup=menu]`).click();
+};
+const archiveSetup = (archivedRows = []) => (db) => {
+  db.rpc.team_archive_file = (b) => { db.teamCalls.push({ name: "team_archive_file", body: b }); return { body: null }; };
+  db.rpc.team_project_archived_files = (b) => { db.teamCalls.push({ name: "team_project_archived_files", body: b }); return { body: archivedRows }; };
+  db.rpc.team_rename_file = (b) => { db.teamCalls.push({ name: "team_rename_file", body: b }); return { body: null }; };
+};
+
+await scenario("46. Proje sayfası: özet satırı, bekleyen şeridi, 'Açıklama ekle…' çağrısı, satır listesi; ⋮ → Yeniden adlandır / Arşivle (bekleyen varsa engellenir)", async ({ page, db }) => {
+  await page.goto(projectUrl());
+  const home = page.getByTestId("team-project-home");
+  await home.waitFor();
+  await home.locator("[data-project-summary]").getByText("2 dosya", { exact: false }).waitFor();
+  await home.locator("[data-project-review-link]").getByText("Kuyruğu aç").waitFor();
+  await home.locator("[data-project-add-description]").getByText("Açıklama ekle…").waitFor();
+  assert.equal(await home.locator("[data-project-add-description]").getByText("yalnız lider").count(), 1);
+  assert.equal(await home.locator("[data-project-review-bar]").count() > 0, true, "onay açık dosyada onaylı/bekleyen çubuğu");
+  // Yeniden adlandır → team_rename_file
+  await rowMenu(page, FILE2);
+  await page.getByRole("menuitem", { name: "Yeniden adlandır" }).click();
+  const name = page.getByRole("textbox").first();
+  await name.fill("Salon");
+  await page.getByRole("button", { name: "Kaydet" }).last().click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(called(db, "team_rename_file").at(-1)?.body, { p_file: FILE2, p_title: "Salon" });
+  // Bekleyen öğesi olan dosya (FILE: 2 bekleyen) arşivlenmez: çağrı yok, açıklayıcı mesaj
+  await rowMenu(page, FILE);
+  await page.getByRole("menuitem", { name: "Arşivle" }).click();
+  await page.getByText("Onay bekleyen öğesi olan dosya arşivlenemez", { exact: false }).waitFor();
+  assert.equal(called(db, "team_archive_file").length, 0, "bekleyenli dosya için RPC çağrılmaz");
+  // Bekleyeni olmayan dosya arşivlenir
+  await rowMenu(page, FILE2);
+  await page.getByRole("menuitem", { name: "Arşivle" }).click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(called(db, "team_archive_file").at(-1)?.body, { p_file: FILE2, p_archived: true });
+  await page.getByText("arşivlendi", { exact: false }).waitFor();
+}, {
+  setup: (db) => {
+    archiveSetup()(db);
+    const base = db.rpc.team_project_get;
+    db.rpc.team_project_get = (b) => {
+      const out = base(b);
+      return { body: { ...out.body, project: { ...out.body.project, description: "" } } };
+    };
+  },
+});
+
+await scenario("47. Arşivlenenler: açılınca team_project_archived_files okunur, 'Geri al' → team_archive_file(false); lider değilse bölüm/⋮ yok", async ({ page, db }) => {
+  await page.goto(projectUrl());
+  const archived = page.getByTestId("project-archived");
+  await archived.waitFor();
+  assert.equal(called(db, "team_project_archived_files").length, 0, "bölüm kapalıyken okunmaz");
+  await archived.locator("[data-project-archived-toggle]").click();
+  const row = archived.locator('[data-project-archived-row="e1000000-0000-4000-8000-0000000000d9"]');
+  await row.getByText("Eski dosya").waitFor();
+  await row.locator("[data-project-restore]").click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(called(db, "team_archive_file").at(-1)?.body, { p_file: "e1000000-0000-4000-8000-0000000000d9", p_archived: false });
+}, { setup: archiveSetup([{ id: "e1000000-0000-4000-8000-0000000000d9", title: "Eski dosya", archived_at: "2026-12-01T10:00:00Z" }]) });
+
+await scenario("47b. Düzenleyici (lider değil): Arşivlenenler bölümü, ⋮ menüsü, açıklama çağrısı ve Yeni dosya yok", async ({ page }) => {
+  await page.goto(projectUrl());
+  await page.getByTestId("team-project-home").waitFor();
+  await page.locator("[data-project-file-row]").first().waitFor();
+  assert.equal(await page.getByTestId("project-archived").count(), 0);
+  assert.equal(await page.locator("[data-project-file-row] [aria-haspopup=menu]").count(), 0);
+  assert.equal(await page.locator("[data-project-add-description]").count(), 0);
+  assert.equal(await page.locator("[data-project-new-file], [data-project-new-file-phone]").count(), 0);
+  await page.locator("[data-project-description]").getByText("Mimari proje").waitFor();
+}, { projectRole: "edit" });
+
+await scenario("48. Arama ve sıralama: arama başlığa göre süzer (aksan duyarsız), 'Ada göre' sıralar, eşleşme yoksa mesaj", async ({ page }) => {
+  await page.goto(projectUrl());
+  await page.locator("[data-project-file-row]").first().waitFor();
+  const input = page.locator("input[type=search]").first();
+  await input.fill("zzz");
+  await page.locator("[data-project-no-match]").waitFor();
+  await input.fill("mutfak");
+  assert.equal(await page.locator("[data-project-file-row]").count(), 1);
+  await input.fill("");
+  assert.equal(await page.locator("[data-project-file-row]").count(), 2);
+  await page.locator('[data-project-sort="desktop"] [aria-haspopup=menu], [data-project-sort="phone"] [aria-haspopup=menu]').locator("visible=true").first().click();
+  await page.getByRole("menuitem", { name: "Ada göre" }).click();
+  const titles = await page.locator("[data-project-file-row] [data-file-card]").evaluateAll((els) => els.map((el) => el.textContent));
+  assert.deepEqual(titles, [...titles].sort((a, b) => a.localeCompare(b)), "ada göre sıralı");
+});
+
+await scenario("49. Telefon: sabit tam genişlik 'Yeni dosya', arama simgesi alanı açar, Gezgin yok; yatay taşma yok", async ({ page }) => {
+  await page.goto(projectUrl());
+  await page.getByTestId("team-project-home").waitFor();
+  const add = page.locator("[data-project-new-file-phone]");
+  await add.waitFor();
+  const box = await add.boundingBox();
+  assert.ok(box.width > 330, "tam genişlik: " + box.width);
+  assert.equal(await page.getByTestId("team-explorer-pane").isVisible(), false, "Gezgin telefonda yok");
+  assert.equal(await page.locator("input[type=search]").first().isVisible(), false, "arama kapalı gelir");
+  await page.locator("[data-project-search-toggle]").click();
+  await page.locator("input[type=search]").first().waitFor({ state: "visible" });
+  await page.locator("[data-project-faces]").waitFor();
+  assert.ok(await overflowFree(page));
+}, { viewport: { width: 390, height: 844 } });
+
+await scenario("50. Tablet: 'Dosyalar' düğmesi Gezgin çekmecesini açar (soldan), dosyaya dokununca dosya sayfası; masaüstü sol bölme tabloyla birlikte", async ({ page }) => {
+  await page.goto(projectUrl());
+  await page.locator("[data-explorer-open]").click();
+  const drawer = page.getByTestId("explorer-drawer");
+  await drawer.waitFor();
+  await drawer.locator(`[data-explorer-file="${FILE}"]`).click();
+  await page.waitForFunction((id) => location.search.includes(`file=${id}`), FILE);
+}, { viewport: { width: 834, height: 1000 } });
+
+await scenario("51. Masaüstü: sol Gezgin + dosya TABLOSU (Ad · Öğe · Pano · Onay · Güncelleme), satırın tamamı dosyaya gider", async ({ page }) => {
+  await page.goto(projectUrl());
+  await page.getByTestId("team-explorer-pane").waitFor();
+  await page.getByTestId("team-explorer-pane").locator(`[data-explorer-file="${FILE}"]`).waitFor();
+  const head = page.getByTestId("project-files").locator("li").first();
+  await head.getByText("Güncelleme").waitFor();
+  assert.equal(await page.locator("[data-project-people-button]").isVisible(), true, "Kişiler ve roller düğmesi");
+  // Satırın boş bir yerine (öğe sayısı sütunu) basmak da dosyayı açar: uzayan bağlantı
+  await page.locator(`[data-project-file-row="${FILE}"]`).click({ position: { x: 560, y: 20 } });
+  await page.waitForFunction((id) => location.search.includes(`file=${id}`), FILE);
+}, { viewport: { width: 1440, height: 900 } });
 
 // SURVEY=<klasör>: proje/dosya/pano/onay kuyruğu/öğe çekmecesi ekranlarının üç boyutta ekran görüntüsü (görsel inceleme).
 if (process.env.SURVEY) {

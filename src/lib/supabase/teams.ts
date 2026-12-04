@@ -30,6 +30,8 @@ const KNOWN_CODES = new Set([
   "team_variable_limit", "team_area_managed", "channel_project_managed", "review_protected", "review_content_locked", "review_delete_forbidden",
   // Proje/dosya kanalları (docs/history/369-*)
   "channel_exists", "project_channel_limit",
+  // Dosya arşivi (docs/history/523-*)
+  "file_has_pending",
 ]);
 
 function errorCodeOf(message: string | undefined): string | null {

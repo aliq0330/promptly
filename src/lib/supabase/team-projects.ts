@@ -272,6 +272,17 @@ export const renameFile = (file: string, title: string) => rpc<void>("team_renam
 /** Onay anahtarı; dönen sayı = onaysız kalan öğe (kapatınca kendiliğinden onaylanmaz). */
 export const setFileReview = (file: string, on: boolean) => rpc<number>("team_file_set_review", { p_file: file, p_on: on });
 export const deleteFile = (file: string) => rpc<void>("team_delete_file", { p_file: file });
+/** Dosyayı arşivler / geri alır (docs/history/523-*; yalnız lider; onay bekleyen öğesi olan dosya arşivlenmez). */
+export const archiveFile = (file: string, archived: boolean) => rpc<void>("team_archive_file", { p_file: file, p_archived: archived });
+export interface ArchivedFile {
+  id: string;
+  title: string;
+  archivedAt: string;
+}
+/** Arşivlenen dosyalar (yalnız lider okur). */
+export function fetchArchivedFiles(project: string): Promise<ArchivedFile[]> {
+  return rows<ArchivedFile>("team_project_archived_files", { p_project: project });
+}
 /** Dosya içinde BAĞIMSIZ pano (proje geneli pano yok; `file` şarttır). */
 export const createBoard = (project: string, title: string, file: string) =>
   rpc<string>("team_create_board", { p_project: project, p_title: title, p_file: file });
