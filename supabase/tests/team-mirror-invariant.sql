@@ -22,6 +22,8 @@ begin
   perform set_config('request.jwt.claim.sub', uid, false);
   perform set_config('request.jwt.claim.role', case when uid = '' then 'anon' else 'authenticated' end, false);
 end $$;
+create or replace function public._try(q text) returns text language plpgsql as $$
+begin execute q; return 'ok'; exception when others then return sqlerrm; end $$;
 create or replace function public._g(key text) returns uuid language sql stable as $$ select v::uuid from public._ctx where k = key $$;
 -- Asıl öğesinden farklı yansıma sayısı (içerik, onay ve başvuru sütunları; `updated_at` karşılaştırılmaz: yazan saati tetikleyici koyar).
 -- Yansıma `space_items_resolved` görünümünden okunur: yansımanın kendi sütunları dolu da (bugün) boşaltılmış da (contract sonrası) değişmez AYNI kalır.
@@ -36,6 +38,7 @@ create or replace function public._mirror_diff() returns integer language sql se
           c.prompt_id, c.media_url, c.content_type, c.content_id, c.palette_id, c.is_draft, c.source_prompt_id,
           c.source_workflow_id, c.source_step_id, c.source_role, c.source_step_no, c.created_by)
 $$;
+grant execute on function public._try(text) to public;
 grant execute on function public._check(int, text, boolean, text), public._as_user(text), public._g(text), public._mirror_diff() to public;
 
 -- Kurulum: alice ekip sahibi, carol projeyi açar (lider), dave düzenleyici.
@@ -76,8 +79,19 @@ select public._check(2, 'ekleme + yerleştirme sonrası yansımalar asıl öğey
 -- 3) İçerik düzenleme: yansıma kimliğiyle → asıl + öteki yansıma
 set role authenticated;
 select public._as_user(:carol);
+-- `space_items_mirror_forward` contract 20270108'de kalkar: o durumda yansıma kimliğine içerik yazmak CHECK ile reddedilir, içerik asıl öğeye yazılır.
+select to_regprocedure('public.space_items_mirror_forward()') is not null as has_fwd \gset
+\if :has_fwd
 update public.space_items set title = 'Dolap v2', body = 'koyu gri', note = 'not', is_private = true where id = public._g('N1');
+\else
+select public._try(format($$update public.space_items set title = 'Dolap v2' where id = %L$$, public._g('N1'))) as v \gset rej_
+update public.space_items set title = 'Dolap v2', body = 'koyu gri', note = 'not', is_private = true where id = public._g('C1');
+\endif
 reset role;
+\if :has_fwd
+\else
+select public._check(103, 'contract sonrası: yansıma kimliğine içerik yazmak reddedilir (iletilmez)', :'rej_v' <> 'ok');
+\endif
 select public._check(3, 'yansımadan düzenleme asıla ve öteki yansımaya iner',
   (select count(*) from public.space_items_resolved where (id = public._g('C1') or file_item_id = public._g('C1')) and title = 'Dolap v2' and body = 'koyu gri' and note = 'not' and is_private) = 3
   and public._mirror_diff() = 0);
@@ -113,7 +127,11 @@ select public._check(7, 'değişiklik istendi: ikisi changes, not aynı', public
   and (select rev_state from public.space_items_resolved where id = public._g('DN')) = 'changes');
 set role authenticated;
 select public._as_user(:dave);
+\if :has_fwd
 update public.space_items set body = 'düzeltildi' where id = public._g('DN');
+\else
+update public.space_items set body = 'düzeltildi' where id = coalesce((select file_item_id from public.space_items where id = public._g('DN')), public._g('DN'));
+\endif
 select public.team_review_submit(array[public._g('DN')]);
 select public._as_user(:carol);
 select public.team_review_decide(array[public._g('DN')], 'approve');

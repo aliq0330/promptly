@@ -69,7 +69,8 @@ begin
   -- (c) içeriği asıl öğeden al
   select * into c from public.space_items where id = new.file_item_id;
   if not found or c.file_item_id is not null or c.space_id is distinct from v_main
-     or (v_uid is not null and not (c.rev_state = 'approved' or public._team_item_visible(c.space_id, c.rev_state, c.created_by))) then
+     or (v_uid is not null and coalesce(current_setting('promptly.team_autoplace', true), '') <> '1'
+         and not (c.rev_state = 'approved' or public._team_item_visible(c.space_id, c.rev_state, c.created_by))) then
     raise exception 'space_invalid';
   end if;
   new.kind := c.kind;

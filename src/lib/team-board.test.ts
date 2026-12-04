@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   boardPageHref,
-  boardGroupPagesOf,
-  fileBoardEntries,
+  fileBoardPagesOf,
+  firstFileBoardId,
   copyTitle,
   dragBox,
   exportGeometry,
@@ -40,34 +40,28 @@ const detail = {
   files: [{ id: "f1", title: "Mutfak", mainAreaId: "fm", itemCount: 3 }],
 };
 
-test("boardGroupPagesOf: yalnız açık panonun grubu, sıralı; bağımsız pano ve ana alan tek sayfa", () => {
-  assert.deepEqual(boardGroupPagesOf(detail, "b2", "Ana").map((p) => p.id), ["b1", "b2"]);
-  assert.deepEqual(boardGroupPagesOf(detail, "b1", "Ana").map((p) => p.id), ["b1", "b2"]);
-  assert.deepEqual(boardGroupPagesOf(detail, "fb", "Ana").map((p) => p.id), ["fb"], "bağımsız pano grupsuz: öbür panolar listede çıkmaz");
-  assert.deepEqual(boardGroupPagesOf(detail, "fm", "Mutfak").map((p) => [p.id, p.title]), [["fm", "Mutfak"]]);
-  assert.equal(boardGroupPagesOf(detail, "pm", "Ana")[0].openComments, 2);
-  assert.deepEqual(boardGroupPagesOf(detail, "yok", "Ana"), []);
+test("fileBoardPagesOf: aynı dosyanın panoları (grup fark etmez), sıralı; ana alan tek sayfa", () => {
+  assert.deepEqual(fileBoardPagesOf(detail, "b2", "Ana").map((p) => p.id), ["b1", "b2", "fb"]);
+  assert.deepEqual(fileBoardPagesOf(detail, "fb", "Ana").map((p) => p.id), ["b1", "b2", "fb"], "grupsuz pano da dosyanın düz listesindedir");
+  assert.deepEqual(fileBoardPagesOf(detail, "fm", "Mutfak").map((p) => [p.id, p.title]), [["fm", "Mutfak"]]);
+  assert.equal(fileBoardPagesOf(detail, "pm", "Ana")[0].openComments, 2);
+  assert.deepEqual(fileBoardPagesOf(detail, "yok", "Ana"), []);
 });
 
-test("boardGroupPagesOf: `areas` yoksa boards + ana alandan türetir", () => {
+test("fileBoardPagesOf: `areas` yoksa boards + ana alandan türetir", () => {
   const old = { mainAreaId: "pm", boards: detail.boards, groups: detail.groups, files: detail.files };
-  assert.deepEqual(boardGroupPagesOf(old, "b2", "Ana").map((p) => p.id), ["b1", "b2"]);
-  assert.deepEqual(boardGroupPagesOf(old, "fb", "Ana").map((p) => p.id), ["fb"]);
+  assert.deepEqual(fileBoardPagesOf(old, "b2", "Ana").map((p) => p.id), ["b1", "b2", "fb"]);
 });
 
-test("fileBoardEntries: grup tek satır (ilk pano açılır), bağımsız pano ayrı satır", () => {
-  const entries = fileBoardEntries(detail, "f1");
-  assert.deepEqual(entries.map((e) => [e.kind, e.id, e.title, e.boardCount, e.openBoardId, e.itemCount]), [
-    ["group", "g1", "Taslaklar", 2, "b1", 3],
-    ["board", "fb", "Dolap", 1, "fb", 0],
-  ]);
-  assert.deepEqual(fileBoardEntries(detail, "f2"), []);
+test("firstFileBoardId: dosyanın ilk panosu; pano yoksa null", () => {
+  assert.equal(firstFileBoardId(detail, "f1"), "b1");
+  assert.equal(firstFileBoardId(detail, "f2"), null);
 });
 
-test("boardPageHref: board + sub=board (+ yorum)", () => {
+test("boardPageHref: view=board + board (+ yorum)", () => {
   const href = boardPageHref("t1", "p1", "a1");
   assert.match(href, /board=a1/);
-  assert.match(href, /sub=board/);
+  assert.match(href, /view=board/);
   assert.match(boardPageHref("t1", "p1", "a1", { comment: "c9" }), /comment=c9$/);
 });
 

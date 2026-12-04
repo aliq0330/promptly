@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { RequestDetailView } from "./request-detail-view";
 import { useRealRequests } from "./real-requests-provider";
-import { useTeamContentRedirect } from "@/features/teams/team-return";
+import { useTeamContentRedirect } from "@/features/teams/file/team-return";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { PromptRequest } from "@/types";
 

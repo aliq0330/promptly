@@ -40,8 +40,8 @@ import { decideReview, submitReview, withdrawReview, type ProjectVariable } from
 import type { TeamActionError } from "@/lib/supabase/teams";
 import { canAddToArea, canDeleteItem, canEditItemContent, canProposeChange, canSubmitItem, canWithdrawItem, effectiveVariables, fillProjectVariables, type ProjectRole } from "@/lib/team-projects";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { ProjectPathBar, type PathCrumb } from "./project-path-bar";
-import { ReviewChip } from "./project-ui";
+import { ProjectPathBar, type PathCrumb } from "../project/project-path-bar";
+import { ReviewChip } from "../project/project-ui";
 import { ProposeChangeDialog } from "./team-propose-dialog";
 import { AddToBoardDialog, type BoardChoice } from "./team-add-to-board";
 import { GroupAssignDialog } from "./group-assign";
@@ -149,7 +149,7 @@ function DrawerFrame({ ctx, title, header, children }: { ctx: AreaItemContext; t
   return (
     <Modal onClose={close} labelledBy={id} variant={wide ? "side" : "sheet"}>
       <aside
-        className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface max-md:rounded-t-xl md:w-[35rem] md:max-w-full lg:w-[32.5rem]"
+        className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface max-md:rounded-t-xl md:w-[18.75rem] md:max-w-full xl:w-[23.75rem]"
         data-testid="item-drawer"
       >
         <div className="flex shrink-0 items-start gap-2 border-b border-border-soft px-5 pb-4 pt-4 md:pt-[18px]">
@@ -363,13 +363,6 @@ function ItemBody({ ctx, role, item, palette, onChanged }: { ctx: AreaItemContex
             })
           )}
         </div>
-      )}
-
-      {place && (
-        <Button type="button" variant="outline" onClick={() => setMenu("board")} className="h-11 w-full gap-2 rounded-full" data-item-add-to-board-button>
-          <Presentation size={20} aria-hidden />
-          {t("tp.item.addToBoard")}
-        </Button>
       )}
 
       {menu === "menu" && (

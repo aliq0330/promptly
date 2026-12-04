@@ -161,7 +161,8 @@ begin
   -- (c) içeriği asıl öğeden al
   select * into c from public.space_items where id = new.file_item_id;
   if not found or c.file_item_id is not null or c.space_id is distinct from v_main
-     or (v_uid is not null and not (c.rev_state = 'approved' or public._team_item_visible(c.space_id, c.rev_state, c.created_by))) then
+     or (v_uid is not null and coalesce(current_setting('promptly.team_autoplace', true), '') <> '1'
+         and not (c.rev_state = 'approved' or public._team_item_visible(c.space_id, c.rev_state, c.created_by))) then
     raise exception 'space_invalid';
   end if;
   new.kind := c.kind;
@@ -498,16 +499,15 @@ CREATE OR REPLACE FUNCTION public.team_reorder_boards(p_project uuid, p_file uui
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare v_uid uuid := public._team_project_require(p_project, 'edit'); n integer; v_group uuid;
+declare v_uid uuid := public._team_project_require(p_project, 'edit'); n integer;
 begin
   perform public._assert_can_act(true);
   if exists (select 1 from public.team_projects pr where pr.id = p_project and pr.archived_at is not null) then raise exception 'project_archived'; end if;
   if p_ids is null or cardinality(p_ids) = 0 or cardinality(p_ids) > 40 then raise exception 'project_invalid'; end if;
   if (select count(distinct x) from unnest(p_ids) x) <> cardinality(p_ids) then raise exception 'project_invalid'; end if;
-  select s.team_board_group_id into v_group from public.spaces_with_team s where s.id = p_ids[1];
-  if v_group is null then raise exception 'project_invalid'; end if;
+  -- 522: pano grubu şartı kalktı; sıralama dosyanın düz pano listesini kapsar.
   select count(*) into n from public.spaces_with_team s
-   where s.id = any(p_ids) and s.team_project_id = p_project and s.team_file_id is not distinct from p_file and not s.team_area_main and s.team_board_group_id = v_group;
+   where s.id = any(p_ids) and s.team_project_id = p_project and s.team_file_id is not distinct from p_file and not s.team_area_main;
   if n <> cardinality(p_ids) then raise exception 'project_invalid'; end if;
   update public.team_areas s set board_position = o.ord - 1 from unnest(p_ids) with ordinality as o(id, ord) where s.space_id = o.id;
 end $function$;

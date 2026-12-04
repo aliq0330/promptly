@@ -1,6 +1,6 @@
 "use client";
 
-import { ItemReviewBadge } from "@/features/teams/project-ui";
+import { ItemReviewBadge } from "@/features/teams/project/project-ui";
 import { Component, memo, type ReactNode } from "react";
 import { EyeOff } from "@/components/icons/eye-off";
 import { Lock } from "@/components/icons/lock";

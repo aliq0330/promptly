@@ -27,7 +27,7 @@ test("parseTeamCreateContext: gidiş-dönüş, eksik/bozuk kimlik null", () => {
 
 test("teamCreateReturnHref: panodan gelindiyse pano tuvali, değilse dosya", () => {
   const board = teamCreateReturnHref(T, { projectId: P, fileId: F, boardId: B });
-  assert.ok(board.includes(`board=${B}`) && board.includes("sub=board") && board.includes(`file=${F}`));
+  assert.ok(board.includes(`board=${B}`) && board.includes("view=board") && board.includes(`file=${F}`));
   const file = teamCreateReturnHref(T, { projectId: P, fileId: F, boardId: null });
   assert.ok(file.includes(`file=${F}`) && !file.includes("board="));
 });

@@ -18,7 +18,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 import type { ContentVisibility } from "@/types";
 import { DestinationPicker, useDestinationBlock } from "./share-destination-field";
-import { useTeamDestinationLabel, type TeamCreateInfo } from "@/features/teams/team-return";
+import { useTeamDestinationLabel, type TeamCreateInfo } from "@/features/teams/file/team-return";
 import { ScrollRow } from "@/components/ui/scroll-row";
 
 export type Audience = "public" | "private" | "community";

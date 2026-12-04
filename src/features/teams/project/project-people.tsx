@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchProjectAccess, setProjectAccess, type ProjectDetail, type ProjectPerson } from "@/lib/supabase/team-projects";
 import type { TeamActionError } from "@/lib/supabase/teams";
 import { ProjectRoleChip } from "./project-ui";
-import { PersonRow } from "./team-ui";
+import { PersonRow } from "../team-ui";
 
 /**
  * Proje kişileri (docs/history/370-*): hem yan sütun hem bilgi penceresi bu listeyi çizer. Lider, açık erişim girişini tek dokunuşla kaldırır

@@ -7,7 +7,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { listTeamGroups, listTeamMembers, type AccessEntry, type TeamGroup, type TeamMember } from "@/lib/supabase/teams";
 import { SPACE_ELEVATION_LEVELS, TEAM_SPACE_LEVELS, roleCanHoldSpaceLevel, type TeamRole, type TeamSpaceLevel } from "@/lib/teams";
 import { cn } from "@/lib/utils";
-import { PersonRow } from "./team-ui";
+import { PersonRow } from "../team-ui";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 
 /**

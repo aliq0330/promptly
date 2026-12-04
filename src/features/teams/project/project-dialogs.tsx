@@ -26,7 +26,7 @@ import {
 } from "@/lib/supabase/team-projects";
 import { addProjectChannel, type TeamActionError } from "@/lib/supabase/teams";
 import { ProjectAccessEditor } from "./project-access-editor";
-import { Switch } from "./team-ui";
+import { Switch } from "../team-ui";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 
 /** Proje/dosya/pano/değişken pencereleri (docs/history/362-*). Hepsi `SpaceDialog` iskeletidir (başlık + kayan gövde + sabit alt satır). */

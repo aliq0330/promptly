@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/features/groups/use-toast";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { PopoverMenu } from "@/components/ui/popover-menu";
-import { NewBoardDialog } from "@/features/teams/project-dialogs";
+import { NewBoardDialog } from "@/features/teams/project/project-dialogs";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { deleteBoard, renameBoard, renameBoardGroup } from "@/lib/supabase/team-projects";
+import { deleteBoard, renameBoard } from "@/lib/supabase/team-projects";
 import { duplicateBoard, fetchBoardThumb, reorderBoards, type ThumbItem } from "@/lib/supabase/team-board";
 import { moveBoardId, type BoardPageInfo } from "@/lib/team-board";
 import { canAddToArea, canReview } from "@/lib/team-projects";
@@ -89,7 +89,6 @@ export interface PageActions {
   canEdit: boolean;
   /** "Yeni pano" yalnız bir panonun yanına (ya da dosyada bağımsız) eklenir; eski ana alandan grup kurulmaz. */
   canCreate: boolean;
-  renameGroup: () => void;
   canLead: boolean;
   busy: boolean;
   open: (id: string) => void;
@@ -103,7 +102,7 @@ export interface PageActions {
 export function usePageActions(team: TeamBoardConfig): { actions: PageActions; nodes: React.ReactNode } {
   const { t } = useTranslation();
   const { node: toastNode, show } = useToast();
-  const [dialog, setDialog] = useState<null | { kind: "create" } | { kind: "renameGroup" } | { kind: "rename"; page: BoardPageInfo } | { kind: "delete"; page: BoardPageInfo }>(null);
+  const [dialog, setDialog] = useState<null | { kind: "create" } | { kind: "rename"; page: BoardPageInfo } | { kind: "delete"; page: BoardPageInfo }>(null);
   const [busy, setBusy] = useState(false);
   const canEdit = canAddToArea(team.role) && !team.archived;
   const canLead = canReview(team.role) && !team.archived;
@@ -125,7 +124,6 @@ export function usePageActions(team: TeamBoardConfig): { actions: PageActions; n
   const actions: PageActions = {
     canEdit,
     canCreate,
-    renameGroup: () => setDialog({ kind: "renameGroup" }),
     canLead,
     busy,
     open: (id) => team.navigate(team.hrefOf(id), "replace"),
@@ -162,9 +160,6 @@ export function usePageActions(team: TeamBoardConfig): { actions: PageActions; n
           }}
         />
       )}
-      {dialog?.kind === "renameGroup" && team.groupId && (
-        <RenameGroupDialog groupId={team.groupId} title={team.groupTitle ?? ""} onClose={() => setDialog(null)} onDone={() => { setDialog(null); team.reload(); }} />
-      )}
       {dialog?.kind === "rename" && <RenamePageDialog page={dialog.page} onClose={() => setDialog(null)} onDone={() => { setDialog(null); team.reload(); }} />}
       {dialog?.kind === "delete" && (
         <DeletePageDialog
@@ -181,53 +176,6 @@ export function usePageActions(team: TeamBoardConfig): { actions: PageActions; n
     </>
   );
   return { actions, nodes };
-}
-
-function RenameGroupDialog({ groupId, title: initial, onClose, onDone }: { groupId: string; title: string; onClose: () => void; onDone: () => void }) {
-  const { t } = useTranslation();
-  const [title, setTitle] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <SpaceDialog
-      title={t("tb.group.renameTitle")}
-      onClose={onClose}
-      busy={busy}
-      formTestId="board-group-rename"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!title.trim()) return setError(t("tp.error.titleRequired"));
-        setBusy(true);
-        try {
-          await renameBoardGroup(groupId, title.trim());
-          onDone();
-        } catch (e) {
-          setError(e instanceof Error ? e.message : t("spaces.error.generic"));
-          setBusy(false);
-        }
-      }}
-      footer={
-        <>
-          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-            {t("common.cancel")}
-          </Button>
-          <Button type="submit" disabled={busy}>
-            {t("common.save")}
-          </Button>
-        </>
-      }
-    >
-      <label className="block space-y-1.5">
-        <span className="text-small font-semibold text-text">{t("tb.group.name")}</span>
-        <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} className="h-11 w-full rounded-sm card-inset px-3 text-body" />
-      </label>
-      {error && (
-        <p role="alert" className="mt-2 text-small text-danger">
-          {error}
-        </p>
-      )}
-    </SpaceDialog>
-  );
 }
 
 function RenamePageDialog({ page, onClose, onDone }: { page: BoardPageInfo; onClose: () => void; onDone: () => void }) {
@@ -417,13 +365,8 @@ export function PagesPopover({ anchorRef, team, actions, onClose, onOverview }: 
   return (
     <BoardPopover anchorRef={anchorRef} onClose={onClose} width={348} label={t("tb.pages.title")}>
       <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-1">
-        <span className="min-w-0 truncate text-caption font-semibold text-text-muted" data-board-group-name="">{t("tb.pages.groupLabel", { name: team.groupTitle ?? team.fileTitle ?? team.projectTitle })}</span>
+        <span className="min-w-0 truncate text-caption font-semibold text-text-muted" data-board-group-name="">{t("tb.pages.groupLabel", { name: team.fileTitle ?? team.projectTitle })}</span>
         <span className="rounded-xs bg-surface-soft px-2 py-0.5 text-caption font-semibold text-text-secondary">{team.pages.length}</span>
-        {team.groupId && actions.canEdit && (
-          <button type="button" onClick={() => { onClose(); actions.renameGroup(); }} aria-label={t("tb.group.rename")} data-board-group-rename="" className="ml-auto grid h-9 w-9 place-items-center rounded-sm text-text-secondary hover:bg-surface-soft">
-            <Pencil size={16} aria-hidden />
-          </button>
-        )}
       </div>
       <PageRows team={team} actions={actions} onPicked={onClose} />
       <PageFooterActions actions={actions} onOverview={onOverview} onClosed={onClose} />
@@ -455,12 +398,7 @@ export function PagesDrawer({ team, actions, onClose, onOverview }: { team: Team
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <div className="flex items-center gap-2 px-1 pb-1.5">
-            <p className="min-w-0 flex-1 truncate text-caption font-semibold text-text-muted">{t("tb.pages.groupLabel", { name: team.groupTitle ?? team.fileTitle ?? team.projectTitle })}</p>
-            {team.groupId && actions.canEdit && (
-              <button type="button" onClick={() => { onClose(); actions.renameGroup(); }} aria-label={t("tb.group.rename")} className="grid h-9 w-9 place-items-center rounded-sm text-text-secondary hover:bg-surface-soft">
-                <Pencil size={16} aria-hidden />
-              </button>
-            )}
+            <p className="min-w-0 flex-1 truncate text-caption font-semibold text-text-muted">{t("tb.pages.groupLabel", { name: team.fileTitle ?? team.projectTitle })}</p>
           </div>
           <PageRows team={team} actions={actions} onPicked={onClose} thumbClass="h-16 w-24" />
         </div>

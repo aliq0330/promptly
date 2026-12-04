@@ -14,13 +14,10 @@ export interface TeamBoardConfig {
   fileId: string | null;
   fileTitle: string | null;
   role: ProjectRole | null;
-  /** Açık panonun GRUBUNUN sayfaları (bağımsız pano tek sayfadır). */
+  /** Açık panonun dosyasının panoları (eski ana alan tek sayfadır). */
   pages: BoardPageInfo[];
   currentId: string;
   mainTitle: string;
-  /** Açık panonun grubu (docs/history/368-*); bağımsız panoda `null`. */
-  groupId: string | null;
-  groupTitle: string | null;
   people: ProjectPerson[];
   archived: boolean;
   accessMode: "selected" | "all";

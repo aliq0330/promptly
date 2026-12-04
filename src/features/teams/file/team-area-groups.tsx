@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft } from "@/components/icons/chevron-left";
-import { FolderMinus } from "@/components/icons/folder-minus";
 import { FolderPlus } from "@/components/icons/folder-plus";
 import { ListChecks } from "@/components/icons/list-checks";
 import { Loader2 } from "@/components/icons/loader-2";
@@ -14,7 +12,7 @@ import { Trash2 } from "@/components/icons/trash-2";
 import { Button } from "@/components/ui/button";
 import { fieldInputClassName } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
-import { StorageImg } from "@/components/ui/storage-media";
+import { ChoiceGroup, type ChoiceOption } from "@/components/ui/choice-group";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { FormError } from "@/features/spaces/space-forms";
 import { SpaceDialog } from "@/features/spaces/space-modals";
@@ -28,135 +26,75 @@ import { createSpaceGroup, deleteSpaceGroup, updateSpaceGroup, type SpaceGroup }
 import { cn } from "@/lib/utils";
 
 /**
- * Ekip dosyasında gruplar = "Öğeler | Gruplar" sekmeleri (docs/history/378-*, kullanıcı G3'ü seçti): Öğeler sekmesi tüm öğeleri (kartta grup adı),
- * Gruplar sekmesi klasör kartlarıdır; bir klasöre girince yalnız o grubun öğeleri görünür (başlık + ⋮ menü). Grup çipi/ikinci satır YOKTUR.
- * Bu dosya klasör ızgarasını, klasör başlığını, ⋮ menüsünü, yeni grup penceresini ve seçim çubuğunu verir; liste mantığı `team-area-view.tsx`'tedir.
+ * Ekip dosyasında gruplar = SÜZGEÇ ÇİPLERİ (docs/history/522-*; 378'deki "Öğeler | Gruplar" sekmeleri ve klasör ızgarası kalktı): dosyada Liste | Pano anahtarı,
+ * altında "Tümü · N · Kampanya · Sosyal · + Grup" çipleri. Grup bir klasör değil süzgeçtir; seçili grup çipinin ⋮ menüsü yeniden adlandırma/renk/silme verir.
+ * Bu dosya anahtarı, çip satırını, boş durumu, yeni grup penceresini, grup menüsünü ve seçim çubuğunu verir; liste mantığı `team-area-view.tsx`'tedir.
  */
 
-/** `folder`: bir grubun kimliği ya da `"none"` (Grupsuz); `null` = klasör listesi. */
+/** `folder`: etkin grup süzgecinin kimliği; `null` = Tümü. */
 export interface GroupNav {
-  view: "items" | "groups";
   folder: string | null;
 }
 
-export const NO_GROUP = "none";
-
-export interface FolderPreview {
-  kind: "image" | "prompt" | "note" | "palette" | "other";
-  mediaUrl?: string | null;
-  color?: string | null;
-}
-
-const PREVIEW_TONE: Record<FolderPreview["kind"], string> = {
-  image: "bg-surface-soft",
-  prompt: "bg-primary-soft",
-  note: "bg-warning-soft",
-  palette: "bg-surface-soft",
-  other: "bg-surface-soft",
-};
-
-/** Öğeler | Gruplar anahtarı (segmentli). */
-export function ViewSegment({ view, onView, itemCount, groupCount }: { view: GroupNav["view"]; onView: (view: GroupNav["view"]) => void; itemCount: number; groupCount: number }) {
+/** Liste | Pano anahtarı (segmentli, tam genişlik telefonda). `board` boşsa (dosyada pano yok) Pano'ya basınca pano oluşturma açılır. */
+export function FileViewToggle({ view, onView, boardDisabled }: { view: "list" | "board"; onView: (view: "list" | "board") => void; boardDisabled?: boolean }) {
   const { t } = useTranslation();
-  const tab = (key: GroupNav["view"], label: string, count: number) => (
-    <button
-      key={key}
-      type="button"
-      role="tab"
-      aria-selected={view === key}
-      onClick={() => onView(key)}
-      data-area-view={key}
-      className={cn("h-10 flex-1 rounded-sm text-small font-semibold transition-colors", view === key ? "bg-surface text-text shadow-xs" : "text-text-secondary")}
-    >
-      {label} <span className="font-semibold opacity-60">{count}</span>
-    </button>
-  );
   return (
-    <div role="tablist" aria-label={t("tf.view.aria")} className="flex min-w-0 flex-1 gap-1 rounded-sm bg-surface-soft p-1 md:max-w-xs" data-testid="area-view-segment">
-      {tab("items", t("tf.view.items"), itemCount)}
-      {tab("groups", t("tf.view.groups"), groupCount)}
-    </div>
+    <ChoiceGroup<"list" | "board">
+      variant="segmented"
+      ariaLabel={t("tf.viewMode.aria")}
+      value={view}
+      onChange={onView}
+      testId="area-view-toggle"
+      className="min-w-0 flex-1 md:max-w-56 md:flex-none [&>button]:min-h-11 md:[&>button]:min-h-9"
+      options={[
+        { key: "list", label: t("tf.viewMode.list"), icon: ListChecks, attrs: { "data-area-view": "list" } },
+        { key: "board", label: t("tf.viewMode.board"), icon: Presentation, disabled: boardDisabled, hint: boardDisabled ? t("tf.viewMode.noBoard") : undefined, attrs: { "data-area-view": "board" } },
+      ]}
+    />
   );
 }
 
-/** Klasör kartları ızgarası: her grup + Grupsuz + "Yeni grup". */
-export function FolderGrid({
+/** Grup süzgeç çipleri: Tümü + gruplar (+ "Bekleyen") + "+ Grup"; seçili grupta ⋮ menüsü. */
+export function GroupChipRow({
   groups,
+  active,
   counts,
-  previews,
+  total,
+  waiting,
   canAdd,
-  onOpen,
+  onPick,
   onNew,
+  onMenu,
 }: {
   groups: SpaceGroup[];
+  active: string;
   counts: Map<string, number>;
-  previews: Map<string, FolderPreview[]>;
+  total: number;
+  waiting: number;
   canAdd: boolean;
-  onOpen: (folder: string) => void;
+  onPick: (key: string) => void;
   onNew: () => void;
+  onMenu: (groupId: string) => void;
 }) {
   const { t } = useTranslation();
-  const card = (key: string, name: string, dot: string, count: number, stack: FolderPreview[], muted?: boolean) => (
-    <li key={key}>
-      <button
-        type="button"
-        onClick={() => onOpen(key)}
-        data-area-folder={key}
-        className={cn("flex h-full min-h-[9.5rem] w-full flex-col gap-3 rounded-xl border border-border-soft p-3 text-left transition-colors hover:bg-surface-soft", muted ? "bg-background" : "bg-surface")}
-      >
-        <span aria-hidden className="relative block h-[4.5rem] w-full">
-          {stack.slice(0, 3).map((preview, index) => (
-            <span
-              key={index}
-              className={cn("absolute top-0 h-16 w-[62%] overflow-hidden rounded-xl border-2 border-surface", PREVIEW_TONE[preview.kind])}
-              style={{ left: `${index * 18}%`, top: `${(2 - index) * 4}px`, zIndex: index, background: preview.color ?? undefined }}
-            >
-              {preview.kind === "image" && preview.mediaUrl && <StorageImg src={preview.mediaUrl} alt="" className="h-full w-full object-cover" />}
-            </span>
-          ))}
-        </span>
-        <span className="min-w-0">
-          <span className="flex items-center gap-2 text-body font-semibold text-text">
-            <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", dot)} />
-            <span className="truncate">{name}</span>
-          </span>
-          <span className="block text-small text-text-muted">{t("spaces.groups.count", { count })}</span>
-        </span>
-      </button>
-    </li>
-  );
+  const options: ChoiceOption<string>[] = [
+    { key: ALL_GROUPS, label: `${t("common.all")} · ${total}`, attrs: { "data-area-filter": "all" } },
+    ...groups.map((group) => ({ key: group.id, label: `${group.name} · ${counts.get(group.id) ?? 0}`, attrs: { "data-area-filter": "group", "data-area-group": group.id } })),
+    ...(waiting > 0 ? [{ key: WAITING_FILTER, label: `${t("tc.file.waiting")} · ${waiting}`, attrs: { "data-area-filter": "waiting" } }] : []),
+  ];
+  const activeGroup = groups.find((group) => group.id === active);
   return (
-    <ul className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" data-testid="area-folders">
-      {groups.map((group) => card(group.id, group.name, SPACE_COLOR_CLASS[group.color].dot, counts.get(group.id) ?? 0, previews.get(group.id) ?? []))}
-      {(counts.get(NO_GROUP) ?? 0) > 0 && card(NO_GROUP, t("spaces.groups.none"), "bg-border-strong", counts.get(NO_GROUP) ?? 0, previews.get(NO_GROUP) ?? [], true)}
+    <div className="flex flex-wrap items-center gap-2" data-testid="area-filters">
+      <ChoiceGroup<string> variant="pill" ariaLabel={t("tf.chip.aria")} value={active} onChange={onPick} options={options} className="min-w-0" />
       {canAdd && (
-        <li>
-          <button type="button" onClick={onNew} data-area-folder-new="" className="flex h-full min-h-[9.5rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface-soft/50 text-small font-semibold text-primary-text transition-colors hover:bg-surface-soft">
-            <FolderPlus size={24} aria-hidden />
-            {t("tf.group.newTile")}
-          </button>
-        </li>
+        <Button type="button" variant="ghost" size="sm" onClick={onNew} className="h-11 gap-1.5 md:h-9" data-area-folder-new="">
+          <FolderPlus size={16} aria-hidden />
+          {t("tf.chip.newGroup")}
+        </Button>
       )}
-    </ul>
-  );
-}
-
-/** Klasörün içinde başlık: geri (Gruplar), grup adı + renk, ⋮ menü (Grupsuz'da menü yok). */
-export function FolderHeader({ title, dot, onBack, onMenu }: { title: string; dot: string; onBack: () => void; onMenu?: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center gap-1" data-testid="area-folder-header">
-      <button type="button" onClick={onBack} aria-label={t("tf.folder.back")} data-area-folder-back="" className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text hover:bg-surface-soft">
-        <ChevronLeft size={24} aria-hidden />
-      </button>
-      <h3 className="flex min-w-0 flex-1 items-center gap-2 font-display text-h3 font-bold text-text">
-        <span aria-hidden className={cn("h-3 w-3 shrink-0 rounded-full", dot)} />
-        <span className="truncate" data-area-folder-title="">
-          {title}
-        </span>
-      </h3>
-      {onMenu && (
-        <button type="button" onClick={onMenu} aria-label={t("tf.folder.menu")} data-area-folder-menu="" className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-soft">
+      {activeGroup && (
+        <button type="button" onClick={() => onMenu(activeGroup.id)} aria-label={t("tf.folder.menu")} data-area-folder-menu="" className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text-secondary hover:bg-surface-soft md:h-9 md:w-9">
           <MoreVertical size={20} aria-hidden />
         </button>
       )}
@@ -164,31 +102,8 @@ export function FolderHeader({ title, dot, onBack, onMenu }: { title: string; do
   );
 }
 
-/** Boş klasör (mockup G3-6). */
-export function EmptyFolder({ name, canAdd, onAdd, onPick }: { name: string; canAdd: boolean; onAdd: () => void; onPick: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="mx-auto max-w-sm space-y-4 px-2 py-10 text-center" data-testid="area-folder-empty">
-      <span aria-hidden className="mx-auto grid h-20 w-20 place-items-center rounded-xl bg-primary-soft text-primary-text">
-        <FolderPlus size={40} />
-      </span>
-      <div className="space-y-1.5">
-        <h3 className="font-display text-h2 font-bold text-text">{t("tf.folder.emptyTitle")}</h3>
-        <p className="text-body text-text-secondary">{t("tf.folder.emptyBody")}</p>
-      </div>
-      {canAdd && (
-        <div className="grid gap-3">
-          <Button type="button" onClick={onAdd} className="h-12 rounded-full" data-folder-empty-add="">
-            {t("tf.group.addHere", { name })}
-          </Button>
-          <Button type="button" variant="outline" onClick={onPick} className="h-12 rounded-full" data-folder-empty-pick="">
-            {t("tf.folder.emptyPick")}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
+export const ALL_GROUPS = "all";
+export const WAITING_FILTER = "waiting";
 
 /** Renk seçici (grup renkleri = Space renkleri). */
 function ColorPicker({ value, onChange, disabled }: { value: SpaceColor; onChange: (color: SpaceColor) => void; disabled?: boolean }) {
@@ -260,20 +175,18 @@ export function NewGroupDialog({ onClose, onCreated }: { onClose: () => void; on
   );
 }
 
-/** Klasör ⋮ menüsü: yeniden adlandır, renk, öğeleri seç, hepsini panoya ekle, grubu sil (öğeler silinmez). */
+/** Grup ⋮ menüsü: yeniden adlandır, renk, öğeleri seç, grubu sil (öğeler silinmez). */
 export function GroupMenuDialog({
   group,
   count,
   onClose,
   onSelect,
-  onToBoard,
   onDeleted,
 }: {
   group: SpaceGroup;
   count: number;
   onClose: () => void;
   onSelect: () => void;
-  onToBoard?: () => void;
   onDeleted: () => void;
 }) {
   const { t } = useTranslation();
@@ -372,7 +285,6 @@ export function GroupMenuDialog({
               </li>
             )}
             {row("select", <ListChecks size={24} />, t("tf.folder.select"), null, onSelect)}
-            {onToBoard && count > 0 && row("board", <Presentation size={24} />, t("tf.folder.toBoard"), t("tf.folder.toBoardHint", { count }), onToBoard)}
             {caps.edit && <li aria-hidden className="my-1 h-px bg-border-soft" />}
             {caps.edit && row("delete", <Trash2 size={24} />, t("tf.folder.delete"), t("tf.folder.deleteHint"), () => setConfirmDelete(true), true)}
           </ul>
@@ -434,19 +346,9 @@ export function SelectionBar({ count, allSelected, onAll, onClose, actions }: { 
   );
 }
 
-/** Toplu silme onayı. */
-export function BulkDeleteDialog({ count, busy, error, onConfirm, onCancel }: { count: number; busy: boolean; error: string | null; onConfirm: () => void; onCancel: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <ConfirmDialog id="bulk-delete" title={t("tf.bulk.deleteTitle", { count })} body={t("tf.bulk.deleteBody")} confirmLabel={t("tf.bulk.delete")} danger busy={busy} error={error} overLayers onConfirm={onConfirm} onCancel={onCancel} />
-  );
-}
-
-export { FolderMinus as RemoveFromGroupIcon, FolderPlus as AddToGroupIcon, Trash2 as BulkTrashIcon, Presentation as BulkBoardIcon };
-
-/** Klasör açıkken silinen/boşalan grup kimliğini geçerliye indirir (grup silinince liste kendiliğinden Gruplar'a döner). */
+/** Etkin grup süzgeci silinen/olmayan bir gruba işaret ediyorsa Tümü'ne döner. */
 export function useValidFolder(nav: GroupNav, groups: SpaceGroup[], setNav: (nav: GroupNav) => void) {
   useEffect(() => {
-    if (nav.folder && nav.folder !== NO_GROUP && !groups.some((group) => group.id === nav.folder)) setNav({ view: "groups", folder: null });
+    if (nav.folder && !groups.some((group) => group.id === nav.folder)) setNav({ folder: null });
   }, [nav, groups, setNav]);
 }

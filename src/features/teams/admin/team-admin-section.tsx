@@ -7,8 +7,8 @@ import { lookupTranslation } from "@/lib/i18n/dictionary";
 import type { TeamAuditEntry } from "@/lib/supabase/teams";
 import { teamLink, type TeamRole } from "@/lib/teams";
 import { TeamAdminPhone } from "./admin-sx";
-import type { TeamCtx } from "./team-page";
-import { roleLabelKey } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { roleLabelKey } from "../team-ui";
 
 /**
  * Yönetim sekmesi (docs/history/482-*): her boyutta AYNI yapı — kök bir bölüm LİSTESİdir (`TeamAdminPhone` → `ManageList`), satır

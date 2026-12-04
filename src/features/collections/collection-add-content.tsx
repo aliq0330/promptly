@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { SquareTerminal } from "@/components/icons/square-terminal";
 import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
-import { ContentPickerDialog } from "@/features/teams/content-picker";
+import { ContentPickerDialog } from "@/features/teams/file/content-picker";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { Button } from "@/components/ui/button";
 import { addItemToCollection } from "@/lib/supabase/collections";

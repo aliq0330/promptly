@@ -23,7 +23,7 @@ import { channelLabel } from "@/lib/team-chat";
 import { teamLink, teamRoleCan } from "@/lib/teams";
 import { MuteChip } from "./mute-card";
 import { cn, formatUnread } from "@/lib/utils";
-import { RoleChip, TeamMark } from "./team-ui";
+import { RoleChip, TeamMark } from "../team-ui";
 import { CountBadge } from "@/components/ui/badge";
 import { LeaveTeamDialog } from "./team-members-section";
 

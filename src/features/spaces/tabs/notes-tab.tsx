@@ -1,6 +1,6 @@
 "use client";
 
-import { ItemReviewBadge } from "@/features/teams/project-ui";
+import { ItemReviewBadge } from "@/features/teams/project/project-ui";
 import { TrashIcon } from "@/components/ui/motion-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Link2 } from "@/components/icons/link-2";

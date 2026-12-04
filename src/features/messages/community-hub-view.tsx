@@ -11,7 +11,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { ListControlRow } from "@/features/content/list-control-row";
 import type { SectionMenuItem } from "@/features/content/section-menu";
 import { GroupAvatar } from "@/features/groups/group-avatar";
-import { MuteCard } from "@/features/teams/mute-card";
+import { MuteCard } from "@/features/teams/admin/mute-card";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { can } from "@/lib/chat-groups";
 import { pickRoom, readLastRoomId } from "@/lib/community-rooms";

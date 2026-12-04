@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check } from "@/components/icons/check";
-import { ProjectPathBar } from "./project-path-bar";
+import { ProjectPathBar } from "../project/project-path-bar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,8 +23,8 @@ import {
 import type { TeamActionError } from "@/lib/supabase/teams";
 import { canReview, projectLink } from "@/lib/team-projects";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import type { TeamCtx } from "./team-page";
-import { SectionError } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { SectionError } from "../team-ui";
 
 const KIND_KEY: Record<string, TranslationKey> = {
   image: "tp.kind.image",

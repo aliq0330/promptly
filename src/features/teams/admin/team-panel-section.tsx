@@ -7,8 +7,8 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchTeamInsights, type TeamActionError, type TeamInsightsData } from "@/lib/supabase/teams";
 import { teamLink } from "@/lib/teams";
 import { cn } from "@/lib/utils";
-import type { TeamCtx } from "./team-page";
-import { Panel, SectionError } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { Panel, SectionError } from "../team-ui";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 
 function delta(now: number, prev: number): string | undefined {

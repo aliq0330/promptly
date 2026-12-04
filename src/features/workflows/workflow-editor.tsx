@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCommunityContext, useCommunityReturn } from "@/features/communities/community-return";
-import { useTeamCreateContext, useTeamReturn } from "@/features/teams/team-return";
+import { useTeamCreateContext, useTeamReturn } from "@/features/teams/file/team-return";
 import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
 import { X } from "@/components/icons/x";
 import { TriangleAlert } from "@/components/icons/triangle-alert";

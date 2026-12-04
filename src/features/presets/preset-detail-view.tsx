@@ -12,7 +12,7 @@ import { WandSparkles } from "@/components/icons/wand-sparkles";
 import { buttonClassName } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DetailSkeleton, NotFoundBlock } from "@/components/ui/detail-skeleton";
-import { useTeamContentRedirect } from "@/features/teams/team-return";
+import { useTeamContentRedirect } from "@/features/teams/file/team-return";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { ContentTypeLabel } from "@/features/content/content-type-label";
 import { DetailMetaCard } from "@/features/content/detail-meta-card";

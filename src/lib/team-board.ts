@@ -1,5 +1,5 @@
 /**
- * Ekip panosunun SAF kuralları (docs/history/367-*): pano grubu (sayfalar), çizim öğeleri (çerçeve/metin/şekil), sunum sırası,
+ * Ekip panosunun SAF kuralları (docs/history/367-*): pano sayfaları (dosyanın panoları), çizim öğeleri (çerçeve/metin/şekil), sunum sırası,
  * konumlu yorumlar. Çerçeveden bağımsızdır, `npm test` ile sınanır (`team-board.test.ts`). Yetki kararı sunucudadır.
  */
 import { projectLink } from "./team-projects.ts";
@@ -8,7 +8,7 @@ import { projectLink } from "./team-projects.ts";
 // Pano grubu
 // ---------------------------------------------------------------------------------------------
 
-/** Bir pano grubunun sayfası (docs/history/368-*: yalnız AYNI GRUPTAKİ panolar; bağımsız pano tek sayfadır). */
+/** Bir panonun sayfa bilgisi (docs/history/522-*: aynı dosyanın panoları). */
 export interface BoardPageInfo {
   id: string;
   title: string;
@@ -61,10 +61,10 @@ function toPage(area: AreaLike, title: string): BoardPageInfo {
 }
 
 /**
- * Açık panonun sayfaları = ONUN GRUBUNUN panoları (sıralı). Pano bir grupta değilse (bağımsız pano) tek sayfadır; eski ana alan (dosyanın öğe kabı)
- * de tek sayfadır. `areas` yoksa (eski sunucu) `boards`'tan türetilir.
+ * Açık panonun sayfaları = AYNI DOSYANIN panoları (sıralı; docs/history/522-*: "pano grubu" kavramı arayüzden kalktı, dosyanın tüm panoları tek
+ * düz listedir). Eski ana alan (dosyanın öğe kabı / proje geneli alan) tek sayfadır. `areas` yoksa (eski sunucu) `boards`'tan türetilir.
  */
-export function boardGroupPagesOf(detail: DetailLike, areaId: string, mainTitle: string): BoardPageInfo[] {
+export function fileBoardPagesOf(detail: DetailLike, areaId: string, mainTitle: string): BoardPageInfo[] {
   const areas: AreaLike[] = detail.areas ?? [
     ...(detail.mainAreaId ? [{ id: detail.mainAreaId, title: mainTitle, fileId: null, isMain: true, itemCount: 0 }] : []),
     ...detail.files.filter((file) => file.mainAreaId).map((file) => ({ id: file.mainAreaId as string, title: file.title, fileId: file.id, isMain: true, itemCount: file.itemCount })),
@@ -72,46 +72,23 @@ export function boardGroupPagesOf(detail: DetailLike, areaId: string, mainTitle:
   ];
   const current = areas.find((area) => area.id === areaId);
   if (!current) return [];
-  if (current.isMain || !current.groupId) return [toPage(current, current.isMain ? mainTitle : current.title)];
+  if (current.isMain || !current.fileId) return [toPage(current, current.isMain ? mainTitle : current.title)];
   return areas
-    .filter((area) => !area.isMain && area.groupId === current.groupId)
+    .filter((area) => !area.isMain && area.fileId === current.fileId)
+    // Sunucu sırası (konum, sonra oluşturulma anı) korunur: dizi sıralaması kararlıdır, eşit konumda yeniden sıralamaz.
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
     .map((area) => toPage(area, area.title));
 }
 
-/** Dosya ekranındaki pano satırı: bağımsız pano ya da bir pano GRUBU (grup tek satırdır; açınca ilk panoya gider). */
-export interface FileBoardEntry {
-  kind: "board" | "group";
-  /** Pano kimliği ya da grup kimliği. */
-  id: string;
-  title: string;
-  itemCount: number;
-  boardCount: number;
-  /** Satıra dokununca açılacak pano (grupta sıradaki ilk pano). */
-  openBoardId: string;
-}
-
-export function fileBoardEntries(detail: Pick<DetailLike, "boards" | "groups">, fileId: string): FileBoardEntry[] {
+/** Dosyanın ilk panosu (Liste | Pano anahtarının hedefi); pano yoksa `null`. */
+export function firstFileBoardId(detail: Pick<DetailLike, "boards">, fileId: string): string | null {
   const boards = detail.boards.filter((board) => board.fileId === fileId).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-  const entries: FileBoardEntry[] = [];
-  const seen = new Set<string>();
-  for (const board of boards) {
-    if (!board.groupId) {
-      entries.push({ kind: "board", id: board.id, title: board.title, itemCount: board.itemCount, boardCount: 1, openBoardId: board.id });
-      continue;
-    }
-    if (seen.has(board.groupId)) continue;
-    seen.add(board.groupId);
-    const members = boards.filter((other) => other.groupId === board.groupId);
-    const title = detail.groups?.find((group) => group.id === board.groupId)?.title ?? board.title;
-    entries.push({ kind: "group", id: board.groupId, title, itemCount: members.reduce((sum, member) => sum + member.itemCount, 0), boardCount: members.length, openBoardId: members[0].id });
-  }
-  return entries;
+  return boards[0]?.id ?? null;
 }
 
-/** Bir panonun adresi: her pano (dosya ana alanı dahil) `?board=<alan>&sub=board` ile açılır. */
+/** Bir panonun adresi: her pano (dosya ana alanı dahil) `?view=board&board=<alan>` ile açılır. */
 export function boardPageHref(teamId: string, projectId: string, areaId: string, extra: { comment?: string | null } = {}): string {
-  return projectLink(teamId, projectId, { board: areaId, sub: "board", comment: extra.comment ?? null });
+  return projectLink(teamId, projectId, { view: "board", board: areaId, comment: extra.comment ?? null });
 }
 
 /** Ek panoyu bir basamak yukarı/aşağı alır (ana pano sabit, listede yoktur). Sınırdaysa aynı sırayı döner. */

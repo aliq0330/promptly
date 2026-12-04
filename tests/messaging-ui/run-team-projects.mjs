@@ -334,6 +334,7 @@ await scenario("9. Lider kuyruğu: paket tek satır, not zorunlu, Değişiklik i
   const inbox = page.getByTestId("team-review-inbox");
   await inbox.waitFor();
   const rows = inbox.getByTestId("review-list").locator("[data-review-row]");
+  await rows.first().waitFor();
   assert.equal(await rows.count(), 2, "paket tek satır + tek öğe");
   await inbox.getByText("Paket · 2 öğe").waitFor();
   await inbox.locator("[data-review-detail]").getByText("Dolap görseli").first().waitFor();
@@ -400,7 +401,7 @@ await scenario("12. Eski adresler: tab=spaces ve tab=library → Projeler", asyn
 await scenario("13. Dosyanın panosu doğrudan tuvalde açılır (eski liste adresi tuvale yönlenir); pano değiştirici yalnız bağımsız pano", async ({ page }) => {
   await page.goto(projectUrl(`&board=${BOARD}`));
   await page.getByTestId("team-board-mode").waitFor();
-  assert.ok(page.url().includes("sub=board"), page.url());
+  assert.ok(page.url().includes("view=board"), page.url());
   assert.equal(await page.locator("[data-board-pages-button]").count() > 0 ? await page.locator("[data-board-pages-button]").first().innerText().then((t) => t.includes("1")) : true, true, "bağımsız pano tek sayfadır");
 });
 
@@ -433,7 +434,8 @@ await scenario("14. Ekle menüsü (docs/history/376-*): pano/görsel/değişken/
   await page.locator("[data-area-add]").click();
   const options = page.getByTestId("area-add-options");
   await options.waitFor();
-  for (const key of ["board", "image", "variable", "palette", "note", "prompt", "request", "workflow", "preset"]) await options.locator(`[data-area-add-option=${key}]`).waitFor();
+  for (const key of ["image", "variable", "palette", "note", "prompt", "request", "workflow", "preset"]) await options.locator(`[data-area-add-option=${key}]`).waitFor();
+  assert.equal(await options.locator("[data-area-add-option=board]").count(), 0, "pano eklemek Ekle menüsünde DEĞİL: Liste | Pano anahtarında");
   // Tür satırına dokununca ekranın ORTASINDA "Oluştur / Seç" seçimi açılır (prompt dosyada yazılmaz).
   await options.locator("[data-area-add-option=prompt]").click();
   const choice = page.locator("[data-content-add-choice=prompt]");
@@ -448,7 +450,10 @@ await scenario("14. Ekle menüsü (docs/history/376-*): pano/görsel/değişken/
   await page.locator("[data-area-add]").click();
   await options.waitFor();
   await page.getByText("eklediğin her şey taslak başlar", { exact: false }).waitFor();
-  await options.locator("[data-area-add-option=board]").click();
+  await page.keyboard.press("Escape");
+  // Pano eklemek: dosyada pano yoksa Liste | Pano anahtarından "Pano" → ad penceresi → team_create_board
+  await page.goto(projectUrl(`&file=${FILE}`));
+  await page.locator("[data-area-view=board]").click();
   const form = page.getByTestId("team-new-board-form");
   await form.waitFor();
   await form.getByRole("textbox").first().fill("Mutfak çizimi");
@@ -456,7 +461,11 @@ await scenario("14. Ekle menüsü (docs/history/376-*): pano/görsel/değişken/
   await page.waitForTimeout(300);
   const body = called(db, "team_create_board").at(-1)?.body;
   assert.deepEqual({ p: body.p_project, t: body.p_title, f: body.p_file }, { p: PROJECT, t: "Mutfak çizimi", f: FILE });
-}, { setup: (db) => { db.rpc.team_create_board = (b) => { db.teamCalls.push({ name: "team_create_board", body: b }); return { body: BOARD }; }; } });
+}, { setup: (db) => {
+  db.rpc.team_create_board = (b) => { db.teamCalls.push({ name: "team_create_board", body: b }); return { body: BOARD }; };
+  const base = db.rpc.team_project_get;
+  db.rpc.team_project_get = (b) => ({ body: { ...base(b).body, boards: [], groups: [], areas: undefined } });
+} });
 
 await scenario("15. Proje erişimi sayfası: lider düzenler → team_set_project_access (mod değişince Kaydet açılır; yalnız ekip üyeleri)", async ({ page, db }) => {
   await page.goto(projectUrl());
@@ -483,8 +492,8 @@ await scenario("16. İngilizce: Projeler, proje sayfası, dosya sayfası ve kuyr
   await page.locator("[data-project-header]").getByText("Your role", { exact: false }).waitFor();
   await page.getByText("People & roles").waitFor();
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.getByTestId("area-boards").getByRole("heading", { name: "Boards" }).waitFor();
-  await page.getByText("File items").waitFor();
+  await page.locator("[data-area-view=board]").getByText("Board").waitFor();
+  await page.locator("[data-area-view=list]").getByText("List").waitFor();
   await openInfo(page);
   await page.getByText("Require lead approval").waitFor();
   await page.goto(projectUrl("&review=1"));
@@ -506,7 +515,7 @@ await scenario("17. Telefon: Projeler, proje, dosya ve kuyruk sayfaları yatay t
 }, { viewport: { width: 390, height: 800 } });
 
 
-await scenario("18. Yol satırı, dosya kartları; dosyada pano satırı + öğe kartları, hiçbir şey açık gelmez, kart çekmece açar", async ({ page }) => {
+await scenario("18. Yol satırı, dosya kartları; dosyada Liste | Pano anahtarı + öğe satırları, hiçbir şey açık gelmez, satır çekmece açar", async ({ page }) => {
   await page.goto(projectUrl());
   await page.getByTestId("team-project-home").waitFor();
   assert.equal(await page.locator("[data-project-crumbs]").count(), 1, "tek üst çubuk");
@@ -518,9 +527,9 @@ await scenario("18. Yol satırı, dosya kartları; dosyada pano satırı + öğe
   assert.equal(await page.locator("[data-area-tab]").count(), 0, "sekmeler kendiliğinden açık gelmez");
   assert.equal(await page.locator("[data-testid=space-board]").count(), 0, "tuval kendiliğinden açık gelmez");
   const kinds = await list.locator("[data-area-row]").evaluateAll((els) => els.map((el) => el.getAttribute("data-area-row")));
-  assert.equal(kinds[0], "board", "pano satırı ilk (panolar ayrı bölümde, öğelerden önce)");
-  assert.equal(await list.getByTestId("area-boards").count(), 1, "panolar ayrı bölüm");
-  assert.equal(await list.getByTestId("area-board-rows").locator("[data-area-row=board]").getByText("Ana pano").count(), 0, "dosyanın öğe kabı 'Ana pano' satırı DEĞİL");
+  assert.ok(!kinds.includes("board"), "pano satırı YOK: panolar Liste | Pano anahtarındadır");
+  assert.equal(await list.locator("[data-choice-group=area-view-toggle]").count(), 1, "Liste | Pano anahtarı");
+  assert.equal(await page.locator("[data-area-folder-new]").count(), 1, "grup çipleri satırı");
   assert.ok(kinds.includes("note"), "not satırı");
   await list.locator("[data-area-row=note]").getByText("Dolap notu").waitFor();
   // Bir kart öğe ÇEKMECESİNİ açar (docs/history/366-*, liste yerinde kalır); ✕ çekmeceyi kapatır
@@ -538,7 +547,8 @@ await scenario("18. Yol satırı, dosya kartları; dosyada pano satırı + öğe
 
 await scenario("19. Ekle: Not → yeni not penceresi LİSTENİN üstünde açılır (sekmeye gitmez); boş dosyada 'Burası boş'", async ({ page }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.getByTestId("area-empty").getByText("Burası boş").waitFor();
+  await page.getByTestId("area-empty").waitFor();
+  await page.getByTestId("area-empty-shortcuts").waitFor();
   await page.locator("[data-area-add]").click();
   await page.locator("[data-area-add-option=note]").click();
   await page.getByTestId("note-editor").waitFor();
@@ -655,7 +665,7 @@ await scenario("24b. Gerçek panodaki görsel: Panoda göster → o panonun tuva
   await page.goto(projectUrl(`&board=${BOARD}&item=${encodeURIComponent(IMAGE(2))}`));
   await page.locator("[data-item-image]").waitFor();
   await page.locator("[data-item-show-on-board-button]").click();
-  await page.waitForURL(/sub=board/);
+  await page.waitForURL(/view=board/);
   assert.ok(page.url().includes(`focus=${IMAGE(2)}`) && page.url().includes(`board=${BOARD}`), page.url());
 }, { items: (db) => { detailItems(db); db.addItem(BOARD, { id: IMAGE(2), kind: "image", title: "Pano görseli", media_url: "https://x.supabase.co/storage/v1/object/public/space-media/u/ref2.jpg", media_width: 800, media_height: 600, rev_state: "approved", created_by: U.bob.id }); } });
 
@@ -942,28 +952,26 @@ const groupSetup = (db) => {
   db.rpc.team_create_board_in_group = (b) => { db.teamCalls.push({ name: "team_create_board_in_group", body: b }); return { body: GC }; };
 };
 
-await scenario("35. Dosyada pano grubu tek satır, bağımsız pano ayrı satır; grup satırı ilk panonun tuvalini açar; değiştirici yalnız grubu gösterir", async ({ page }) => {
+await scenario("35. Dosyada Pano anahtarı dosyanın İLK panosunun tuvalini açar; değiştirici dosyanın tüm panolarını DÜZ listeler (pano grubu arayüzde yok)", async ({ page }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
-  const boards = page.getByTestId("area-board-rows");
-  await boards.waitFor();
-  assert.equal(await boards.locator("[data-area-row]").count(), 2, "1 grup + 1 bağımsız pano");
-  await boards.getByText("Pano grubu · 2 pano").waitFor();
-  await boards.getByText("Mutfak panoları").waitFor();
-  await boards.getByText("Referans").waitFor();
-  await boards.getByText("Mutfak panoları").click();
+  await page.locator("[data-choice-group=area-view-toggle]").waitFor();
+  assert.equal(await page.getByTestId("area-board-rows").count(), 0, "pano satırları/grup satırı YOK");
+  await page.locator("[data-area-view=board]").click();
   await page.getByTestId("team-board-mode").waitFor();
-  assert.ok(page.url().includes(`board=${GA}`) && page.url().includes("sub=board"), page.url());
+  assert.ok(page.url().includes(`board=${GA}`) && page.url().includes("view=board"), page.url());
   await page.locator("[data-board-pages-button]").first().click();
   await page.locator("[data-board-page]").first().waitFor();
   const ids = await page.locator("[data-board-page]").evaluateAll((els) => els.map((el) => el.getAttribute("data-board-page")));
-  assert.deepEqual(ids, [GA, GB], "bağımsız pano (Referans) grubun değiştiricisinde çıkmaz");
+  assert.deepEqual(ids, [GA, GB, GC], "dosyanın üç panosu tek düz liste");
+  // Pano çubuğunda Liste bağlantısı dosya listesine döner
+  await page.locator("[data-board-to-list]").waitFor();
 }, { setup: groupSetup });
 
-await scenario("36. Bağımsız panoda 'Yeni pano' → team_create_board_in_group (açık pano + ad); değiştirici tek sayfa", async ({ page, db }) => {
-  await page.goto(projectUrl(`&board=${GC}&sub=board`));
+await scenario("36. Panodan 'Yeni pano' → team_create_board_in_group (açık pano + ad); değiştirici dosyanın panolarını gösterir", async ({ page, db }) => {
+  await page.goto(projectUrl(`&board=${GC}&view=board`));
   await page.getByTestId("team-board-mode").waitFor();
   await page.locator("[data-board-pages-button]").first().click();
-  assert.equal(await page.locator("[data-board-page]").count(), 1, "bağımsız pano tek sayfa");
+  assert.equal(await page.locator("[data-board-page]").count(), 3, "dosyanın panoları");
   await page.locator("[data-board-page-new]").first().click();
   const form = page.getByTestId("team-new-board-form");
   await form.waitFor();
@@ -972,15 +980,16 @@ await scenario("36. Bağımsız panoda 'Yeni pano' → team_create_board_in_grou
   await page.waitForTimeout(300);
   const body = called(db, "team_create_board_in_group").at(-1)?.body;
   assert.deepEqual({ from: body.p_from, title: body.p_title }, { from: GC, title: "Yeni sayfa" });
-  assert.equal(called(db, "team_create_board").length, 0, "grup kurulumu sunucuda: bağımsız pano RPC'si çağrılmaz");
+  assert.equal(called(db, "team_create_board").length, 0, "kurulum sunucuda: bağımsız pano RPC'si çağrılmaz");
 }, { setup: groupSetup });
 
-await scenario("37. Boş dosya hata değil boş durum: pano yok, öğe yok; panoya dair isteğe bağlı ipucu", async ({ page }) => {
+await scenario("37. Boş dosya hata değil boş durum: öğe yok, kısayollar; Pano anahtarı pano yokken 'Pano' → ad penceresi", async ({ page }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
   await page.getByTestId("team-file-page").waitFor();
-  await page.getByTestId("area-boards-empty").getByText("Pano eklemek isteğe bağlıdır", { exact: false }).waitFor();
   await page.getByTestId("area-empty").waitFor();
   assert.equal(await page.getByText("Dosya bulunamadı").count(), 0);
+  await page.locator("[data-area-view=board]").click();
+  await page.getByTestId("team-new-board-form").waitFor();
 }, {
   items: () => undefined,
   setup: (db) => {
@@ -1066,16 +1075,16 @@ const placeReply = (db) => {
     return { body: { placed: (body.p_items ?? []).length, skipped: 0, ids: [NEW_ITEM_ID] } };
   };
 };
+const openPlace = async (page) => {
+  await page.locator("[data-path-more]").click();
+  await page.locator("[data-item-add-to-board]").click();
+};
+
 await scenario("43. Dosya öğesi: 'Panoya ekle' (docs/history/376-*): pencere AYNI dosyanın panolarını listeler, taşı/kopyala seçeneği YOK; seçince team_board_place_items ve panoya odaklı gidilir", async ({ page, db }) => {
   placeReply(db);
   await page.goto(itemUrl(NOTE(40)));
-  const button = page.locator("[data-item-add-to-board-button]");
-  await button.waitFor();
-  assert.equal((await button.innerText()).trim(), "Panoya ekle");
-  await page.locator("[data-path-more]").click();
-  await page.locator("[data-item-add-to-board]").waitFor();
-  await page.keyboard.press("Escape");
-  await button.click();
+  assert.equal(await page.locator("[data-item-add-to-board-button]").count(), 0, "büyük düğme yok: yeni içerik panoya KENDİLİĞİNDEN girer");
+  await openPlace(page);
   const form = page.getByTestId("add-to-board-form");
   await form.waitFor();
   await form.locator(`[data-add-to-board="${BOARD}"]`).waitFor();
@@ -1085,7 +1094,7 @@ await scenario("43. Dosya öğesi: 'Panoya ekle' (docs/history/376-*): pencere A
   assert.equal(await form.getByRole("button", { name: "Panoya ekle" }).isDisabled(), true, "pano seçilmeden gönderilemez");
   await form.locator(`[data-add-to-board="${BOARD}"]`).click();
   await form.getByRole("button", { name: "Panoya ekle" }).click();
-  await page.waitForURL(new RegExp(`board=${BOARD}.*sub=board|sub=board.*board=${BOARD}`));
+  await page.waitForURL(new RegExp(`board=${BOARD}.*view=board|view=board.*board=${BOARD}`));
   assert.match(page.url(), new RegExp(`focus=${NEW_ITEM_ID}`));
   const [call] = called(db, "team_board_place_items");
   assert.equal(call.body.p_board, BOARD);
@@ -1100,14 +1109,14 @@ await scenario("43b. Birden çok panoya ekle: iki pano seçilir → her biri iç
     return { body: { ...out.body, boards: [...out.body.boards, { id: BOARD2, title: "Sunum panosu", file_id: FILE, item_count: 1, position: 1, group_id: null }] } };
   };
   await page.goto(itemUrl(NOTE(40)));
-  await page.locator("[data-item-add-to-board-button]").click();
+  await openPlace(page);
   const form = page.getByTestId("add-to-board-form");
   await form.locator(`[data-add-to-board="${BOARD}"]`).click();
   await form.locator(`[data-add-to-board="${BOARD2}"]`).click();
   await form.getByRole("button", { name: "Panoya ekle" }).click();
   await page.locator(`[data-item-board="${BOARD}"]`).waitFor();
   await page.locator(`[data-item-board="${BOARD2}"]`).waitFor();
-  assert.ok(!page.url().includes("sub=board"), "birden çok panoda sayfada kalınır");
+  assert.ok(!page.url().includes("view=board"), "birden çok panoda sayfada kalınır");
   assert.deepEqual(called(db, "team_board_place_items").map((c) => c.body.p_board).sort(), [BOARD, BOARD2].sort());
 }, {
   items: detailItems,
@@ -1130,7 +1139,7 @@ await scenario("44. Dosyada hiç pano yoksa pencerede 'Pano ekle' açık gelir: 
   db.rpc.team_project_get = (body) => { db.teamCalls.push({ name: "team_project_get", body }); return { body: detail("lead", { boards: [] }) }; };
   db.rpc.team_create_board = (body) => { db.teamCalls.push({ name: "team_create_board", body }); return { body: NEW_BOARD }; };
   await page.goto(itemUrl(NOTE(40)));
-  await page.locator("[data-item-add-to-board-button]").click();
+  await openPlace(page);
   const form = page.getByTestId("add-to-board-form");
   await form.locator("[data-add-to-board-empty]").waitFor();
   assert.equal(await form.locator("[data-add-to-board]").count(), 0, "listelenecek pano yok");
@@ -1148,7 +1157,7 @@ await scenario("44b. Pano adı boşsa 'Bir ad yaz.' görünür ve hiçbir şey �
   placeReply(db);
   db.rpc.team_project_get = (body) => { db.teamCalls.push({ name: "team_project_get", body }); return { body: detail("lead", { boards: [] }) }; };
   await page.goto(itemUrl(NOTE(40)));
-  await page.locator("[data-item-add-to-board-button]").click();
+  await openPlace(page);
   const form = page.getByTestId("add-to-board-form");
   await form.getByRole("button", { name: "Panoya ekle" }).click();
   await form.getByText("Bir ad yaz.").waitFor();
@@ -1173,21 +1182,21 @@ await scenario("45. Öğe düzenleme: Grup seçicide '+ Yeni grup…' ile grup a
   assert.equal(db.spaceItems.find((row) => row.id === IMAGE(1)).group_id, group.id, "öğe gruba girdi");
 }, { items: detailItems });
 
-await scenario("45b. Öğeler sekmesi (docs/history/378-*): grup çipi/ikinci satır YOK; 'Seç' → kartlara dokun → alt çubukta Gruba ekle · Panoya ekle · Sil; karo penceresinde yeni grup aç → seçilen öğeler o gruba girer, seçim kapanır", async ({ page, db }) => {
+await scenario("45b. Öğeler satır listesi: grup çipleri tek satır (Tümü · gruplar · + Grup), 'Seç' → satırlara dokun → alt çubukta Gruba ekle · Sil (Panoya ekle YOK); yeni grup açılınca seçilenler girer", async ({ page, db }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
   const rows = page.getByTestId("area-rows");
   await rows.waitFor();
-  assert.equal(await page.locator("[data-area-group-filter]").count(), 0, "ikinci satırdaki grup çipleri yok");
+  await page.locator("[data-area-filter=all]").waitFor();
+  assert.equal(await page.locator("[data-area-folder-new]").count(), 1, "+ Grup düğmesi");
   assert.equal(await page.locator("[data-area-groups-manage]").count(), 0, "'Grupları yönet' düğmesi yok");
-  assert.equal(await page.locator("[data-area-view=items][aria-selected=true]").count(), 1, "Öğeler sekmesi açık");
   await page.locator("[data-area-select]").click();
   await page.getByTestId("area-select-bar").waitFor();
   assert.equal(await page.locator("[data-select-action=group]").isDisabled(), true, "seçim yokken Gruba ekle kapalı");
-  assert.deepEqual(await page.locator("[data-select-action]").evaluateAll((els) => els.map((el) => el.getAttribute("data-select-action"))), ["group", "board", "delete"], "üç eylem");
+  assert.deepEqual(await page.locator("[data-select-action]").evaluateAll((els) => els.map((el) => el.getAttribute("data-select-action"))), ["group", "delete"], "Panoya ekle yok: yeni içerik panoya kendiliğinden girer");
   const cards = rows.locator("[data-area-card]");
   await cards.nth(0).click();
   await cards.nth(1).click();
-  assert.equal(page.url().includes("item="), false, "seçim kipinde karta dokunmak çekmeceyi açmaz");
+  assert.equal(page.url().includes("item="), false, "seçim kipinde satıra dokunmak çekmeceyi açmaz");
   await page.locator("[data-select-count]").getByText("2 seçili").waitFor();
   await page.locator("[data-select-action=group]").click();
   const form = page.getByTestId("group-assign-form");
@@ -1210,65 +1219,53 @@ await scenario("45b. Öğeler sekmesi (docs/history/378-*): grup çipi/ikinci sa
   await page.getByTestId("area-select-bar").waitFor({ state: "detached" });
   await page.waitForTimeout(400);
   assert.equal(db.spaceItems.filter((row) => row.group_id === group.id).length, 2, "iki öğe gruba girdi");
-  assert.equal(await page.locator("[data-area-group-filter]").count(), 0, "grup oluşunca da çip satırı çıkmaz");
-  await page.locator("[data-area-card]", { hasText: "Mutfak" }).first().waitFor();
+  await page.locator(`[data-area-group="${group.id}"]`).waitFor();
 }, { items: detailItems });
 
-await scenario("45d. Gruplar sekmesi: klasör kartları (grup + Grupsuz + Yeni grup); klasöre girince yalnız o grubun öğeleri, başlık + geri; tür çipleri klasörün kapsamında", async ({ page, db }) => {
+await scenario("45d. Grup çipleri: Tümü + grup sayıları; çipe dokununca yalnız o grubun öğeleri (ikinci sayfa/klasör kartı yok); 'Tümü' geri döner", async ({ page, db }) => {
   db.spaceGroups.push({ id: GROUP1, space_id: AREA_FILE, name: "Cephe", color: "primary", position: 0, created_by: ME, created_at: "2026-11-01T00:00:00Z" });
   db.spaceItems.find((row) => row.id === IMAGE(1)).group_id = GROUP1;
   db.spaceItems.find((row) => row.id === NOTE(40)).group_id = GROUP1;
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.getByTestId("area-view-segment").waitFor();
-  assert.equal(await page.locator("[data-area-folder]").count(), 0, "Öğeler sekmesinde klasör yok");
-  await page.locator("[data-area-view=groups]").click();
-  await page.getByTestId("area-folders").waitFor();
-  assert.deepEqual(await page.locator("[data-area-folder]").evaluateAll((els) => els.map((el) => el.getAttribute("data-area-folder"))), [GROUP1, "none"], "Cephe + Grupsuz");
-  assert.equal(await page.locator("[data-area-folder-new]").count(), 1, "Yeni grup kartı");
-  assert.equal(await page.getByTestId("area-filters").count(), 0, "klasör listesinde tür çipi yok");
-  await page.locator(`[data-area-folder="${GROUP1}"]`).click();
-  await page.getByTestId("area-folder-header").getByText("Cephe").waitFor();
+  await page.getByTestId("area-filters").waitFor();
+  assert.equal(await page.locator("[data-area-folder]").count(), 0, "klasör kartı yok");
+  assert.equal(await page.locator("[data-area-view=groups]").count(), 0, "Gruplar sekmesi yok");
+  const all = await page.getByTestId("area-rows").locator("[data-area-card]").count();
+  await page.locator(`[data-area-group="${GROUP1}"]`).click();
   assert.equal(await page.getByTestId("area-rows").locator("[data-area-card]").count(), 2, "yalnız Cephe'nin iki öğesi");
-  await page.locator("[data-area-filter=image]").click();
-  assert.equal(await page.getByTestId("area-rows").locator("[data-area-card]").count(), 1, "tür çipi klasör kapsamında");
-  await page.locator("[data-area-folder-back]").click();
-  await page.getByTestId("area-folders").waitFor();
-  await page.locator('[data-area-folder="none"]').click();
-  assert.equal(await page.getByTestId("area-rows").locator("[data-area-card]").count(), 2, "Grupsuz: prompt + palet");
-  assert.equal(await page.locator("[data-area-folder-menu]").count(), 0, "Grupsuz'da ⋮ menü yok");
+  await page.locator("[data-area-filter=all]").click();
+  assert.equal(await page.getByTestId("area-rows").locator("[data-area-card]").count(), all, "Tümü hepsini gösterir");
 }, { items: detailItems });
 
-await scenario("45e. Klasör ⋮ menüsü: yeniden adlandır, renk, öğeleri seç (seçim kipi: Taşı · Gruptan çıkar · Panoya · Sil), grubu sil (öğeler Grupsuz kalır)", async ({ page, db }) => {
-  placeReply(db);
+await scenario("45e. Grup ⋮ menüsü: yeniden adlandır, renk, öğeleri seç (seçim kipi: Taşı · Gruptan çıkar · Sil), grubu sil (öğeler Grupsuz kalır)", async ({ page, db }) => {
   db.spaceGroups.push({ id: GROUP1, space_id: AREA_FILE, name: "Cephe", color: "primary", position: 0, created_by: ME, created_at: "2026-11-01T00:00:00Z" });
   db.spaceItems.find((row) => row.id === IMAGE(1)).group_id = GROUP1;
   db.spaceItems.find((row) => row.id === NOTE(40)).group_id = GROUP1;
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.locator("[data-area-view=groups]").click();
-  await page.locator(`[data-area-folder="${GROUP1}"]`).click();
+  await page.locator(`[data-area-group="${GROUP1}"]`).click();
   await page.locator("[data-area-folder-menu]").click();
   await page.getByTestId("group-menu-body").waitFor();
   await page.locator("[data-group-menu-item=rename]").click();
   await page.locator("[data-group-rename-input]").fill("Cephe giydirme");
   await page.getByRole("button", { name: "Kaydet" }).click();
-  await page.getByTestId("area-folder-header").getByText("Cephe giydirme").waitFor();
+  await page.locator(`[data-area-group="${GROUP1}"]`).getByText("Cephe giydirme", { exact: false }).waitFor();
   assert.equal(db.spaceGroups.find((g) => g.id === GROUP1).name, "Cephe giydirme", "ad yazıldı");
   await page.locator('[data-group-color="success"]').click();
   await page.waitForTimeout(300);
   assert.equal(db.spaceGroups.find((g) => g.id === GROUP1).color, "success", "renk yazıldı");
   await page.locator("[data-group-menu-item=select]").click();
   await page.getByTestId("area-select-bar").waitFor();
-  assert.deepEqual(await page.locator("[data-select-action]").evaluateAll((els) => els.map((el) => el.getAttribute("data-select-action"))), ["move", "ungroup", "board", "delete"], "klasör içinde dört eylem");
   await page.locator("[data-select-all]").click();
+  const actions = await page.locator("[data-select-action]").evaluateAll((els) => els.map((el) => el.getAttribute("data-select-action")));
+  assert.ok(actions.includes("group") && actions.includes("ungroup") && actions.includes("delete") && !actions.includes("board"), "grupta: Taşı · Gruptan çıkar · Sil: " + actions);
   await page.locator("[data-select-action=ungroup]").click();
   await page.waitForTimeout(400);
   assert.equal(db.spaceItems.filter((row) => row.group_id === GROUP1).length, 0, "Gruptan çıkar: öğeler Grupsuz");
   await page.getByTestId("area-folder-empty").waitFor();
 }, { items: detailItems });
 
-await scenario("45f. Boş klasör + Yeni grup penceresi (ortada) + grubu sil: boş durum 'Bu grupta henüz öğe yok'; menüden sil → öğeler silinmez, Gruplar'a dönülür", async ({ page, db }) => {
+await scenario("45f. Yeni grup penceresi (ortada) + boş grup + grubu sil: boş durum 'Bu grupta henüz öğe yok'; menüden sil → öğeler silinmez, Tümü'ne dönülür", async ({ page, db }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.locator("[data-area-view=groups]").click();
   await page.locator("[data-area-folder-new]").click();
   const dialog = page.getByTestId("new-group-form");
   await dialog.waitFor();
@@ -1283,41 +1280,34 @@ await scenario("45f. Boş klasör + Yeni grup penceresi (ortada) + grubu sil: bo
   const group = db.spaceGroups.find((g) => g.name === "Müşteri");
   assert.ok(group && group.color === "success", "grup rengiyle yazıldı");
   await page.getByText("Bu grupta henüz öğe yok").waitFor();
-  await page.locator("[data-folder-empty-add]").waitFor();
   await page.locator("[data-area-folder-menu]").click();
   await page.locator("[data-group-menu-item=delete]").click();
   await page.getByRole("button", { name: "Grubu sil" }).click();
-  await page.getByTestId("area-folders").waitFor();
+  await page.getByTestId("area-rows").waitFor();
   assert.equal(db.spaceGroups.some((g) => g.name === "Müşteri"), false, "grup silindi");
   assert.ok(db.spaceItems.length > 0, "öğeler silinmedi");
 }, { items: detailItems });
 
-await scenario("45g. Toplu eylemler: seçilenleri panoya ekle (team_board_place_items, dosyanın panoları) ve sil (onay → team_item_delete)", async ({ page, db }) => {
-  placeReply(db);
+await scenario("45g. Toplu silme: 5 sn 'Geri al' şeridi (onay penceresi yok); Geri al çağrı yapmaz, süre dolunca team_item_delete", async ({ page, db }) => {
   const deleted = [];
   db.rpc.team_item_delete = (body) => { deleted.push(body.p_item); db.teamCalls.push({ name: "team_item_delete", body }); return { body: null }; };
   await page.goto(projectUrl(`&file=${FILE}`));
   await page.getByTestId("area-rows").waitFor();
   await page.locator("[data-area-select]").click();
   await page.getByTestId("area-rows").locator("[data-area-card]").nth(0).click();
-  await page.getByTestId("area-rows").locator("[data-area-card]").nth(1).click();
-  await page.locator("[data-select-action=board]").click();
-  const form = page.getByTestId("add-to-board-form");
-  await form.waitFor();
-  await form.locator(`[data-add-to-board="${BOARD}"]`).click();
-  await form.getByRole("button", { name: "Panoya ekle" }).click();
-  await form.waitFor({ state: "detached" });
-  const place = called(db, "team_board_place_items").at(-1);
-  assert.equal(place.body.p_board, BOARD);
-  assert.equal(place.body.p_items.length, 2, "iki öğe tek çağrıda");
-  assert.equal(await page.getByTestId("area-select-bar").count(), 0, "eklenince seçim kapanır");
+  await page.locator("[data-select-action=delete]").click();
+  const toast = page.getByTestId("area-undo-toast");
+  await toast.waitFor();
+  assert.equal(await page.getByText("öğe dosyadan silinsin mi?").count(), 0, "onay penceresi yok");
+  await toast.locator("[data-undo-delete]").click();
+  await page.waitForTimeout(600);
+  assert.equal(deleted.length, 0, "geri alınca çağrı yok");
   await page.locator("[data-area-select]").click();
   await page.getByTestId("area-rows").locator("[data-area-card]").nth(0).click();
   await page.locator("[data-select-action=delete]").click();
-  await page.getByText("öğe dosyadan silinsin mi?").waitFor();
-  await page.getByRole("button", { name: "Sil", exact: true }).last().click();
-  await page.waitForTimeout(500);
-  assert.equal(deleted.length, 1, "silme çağrısı");
+  await page.getByTestId("area-undo-toast").waitFor();
+  await page.waitForTimeout(5600);
+  assert.equal(deleted.length, 1, "süre dolunca silme çağrısı");
 }, { items: detailItems });
 
 await scenario("45c. Öğe çekmecesi ⋯ → 'Gruba ekle': aynı karo penceresi tek öğe için açılır; grup seçilince öğe o gruba girer", async ({ page, db }) => {
@@ -1342,11 +1332,10 @@ await scenario("45c. Öğe çekmecesi ⋯ → 'Gruba ekle': aynı karo penceresi
 await scenario("45h. Klasörün içinden Ekle → Not: yeni not doğrudan o gruba girer ('X grubuna ekle' etiketi), var olan öğelere dokunulmaz", async ({ page, db }) => {
   db.spaceGroups.push({ id: GROUP1, space_id: AREA_FILE, name: "Cephe", color: "primary", position: 0, created_by: ME, created_at: "2026-11-01T00:00:00Z" });
   db.spaceItems.find((row) => row.id === IMAGE(1)).group_id = GROUP1;
-  // docs/history/520-*: ana alana asıl öğe yalnız `team_items`'tan eklenir; üst tabloya yazan ilk deneme reddedilir, istemci `team_items`'a yeniden yazar.
+  // docs/history/520-*: ana alana asıl öğe yalnız `team_items`'tan eklenir; istemci ana alan bilgisini `spaces_with_team.team_area_main`'dan önceden öğrenir (hata-yeniden-deneme YOK).
   db.teamMainAreas = new Set([AREA_FILE]);
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.locator("[data-area-view=groups]").click();
-  await page.locator(`[data-area-folder="${GROUP1}"]`).click();
+  await page.locator(`[data-area-group="${GROUP1}"]`).click();
   await page.locator("[data-area-add]").getByText("Cephe grubuna ekle").waitFor();
   await page.locator("[data-area-add]").click();
   await page.locator("[data-area-add-option=note]").click();
@@ -1356,13 +1345,13 @@ await scenario("45h. Klasörün içinden Ekle → Not: yeni not doğrudan o grub
   await page.getByTestId("area-rows").getByText("Cephe notu").waitFor();
   for (let i = 0; i < 30 && !db.spaceItems.find((row) => row.title === "Cephe notu")?.group_id; i += 1) await page.waitForTimeout(100);
   assert.equal(db.spaceItems.find((row) => row.title === "Cephe notu").group_id, GROUP1, "yeni not Cephe grubuna girdi");
-  assert.ok((db.teamItemPosts ?? 0) >= 1, "asıl öğe team_items'a yazıldı (ilk deneme team_item_use_team_items ile reddedildi)");
+  assert.equal(db.teamItemPosts, 1, "asıl öğe doğrudan team_items'a yazıldı (tek yazma, reddedilen ilk deneme yok)");
+  assert.equal(db.teamRejectedPosts ?? 0, 0, "üst tabloya yazmayı deneyip reddedilme olmadı");
   assert.equal(db.spaceItems.find((row) => row.id === IMAGE(1)).group_id, GROUP1, "var olan öğeye dokunulmadı");
 }, { items: detailItems });
 
 await scenario("45i. Klavye açıkken (docs/history/470-*; 378 K4 tam ekran kaplaması kalktı): Yeni grup penceresi KART kalır, görünür alanın içinde durur, arkası karartılmış sayfadır; alt menü ve sabit Ekle gizli; klavye kapanınca aynı küçük pencere", async ({ page }) => {
   await page.goto(projectUrl(`&file=${FILE}`));
-  await page.locator("[data-area-view=groups]").click();
   await page.locator("[data-area-folder-new]").click();
   const form = page.getByTestId("new-group-form");
   await form.waitFor();

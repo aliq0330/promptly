@@ -100,8 +100,20 @@ select public._check(7, 'dosya sayısı yalnız asıl öğeler (yansımalar ikin
 -- ============================================================================================================================================
 set role authenticated;
 select public._as_user(:carol);
+-- Geçiş kayrağı `space_items_mirror_forward` (yansımaya yazılanı asıla iletir) contract 20270108'de kalkar: o durumda yansımaya içerik yazmak
+-- CHECK `space_items_mirror_blank` ile reddedilir ve içerik asıl öğeye yazılır.
+select to_regprocedure('public.space_items_mirror_forward()') is not null as has_fwd \gset
+\if :has_fwd
 select public._try(format($$update public.space_items set title = 'Dolap 2', body = 'ahşap' where id = %L$$, public._g('N1'))) as v \gset ed_
+\else
+select public._try(format($$update public.space_items set title = 'Dolap 2', body = 'ahşap' where id = %L$$, public._g('N1'))) as v \gset edrej_
+select public._try(format($$update public.space_items set title = 'Dolap 2', body = 'ahşap' where id = %L$$, public._g('C1'))) as v \gset ed_
+\endif
 reset role;
+\if :has_fwd
+\else
+select public._check(108, 'contract sonrası: yansıma kimliğine içerik yazmak reddedilir (iletilmez)', :'edrej_v' <> 'ok');
+\endif
 select public._check(8, 'liderin pano satırından yazdığı içerik asıl öğeye ve öteki panodaki yansımaya yayılır', :'ed_v' = 'ok'
   and (select title from public.space_items_resolved where id = public._g('C1')) = 'Dolap 2'
   and (select body from public.space_items_resolved where space_id = public._g('B2') and file_item_id = public._g('C1')) = 'ahşap');
@@ -305,6 +317,9 @@ select public._check(56, 'eski taşıma yansımayı taşır: asıl öğe tek, pa
   and (select count(*) from public.space_items_resolved where title = 'Taşınan' and space_id = public._g('B2') and file_item_id is not null) = 1
   and (select count(*) from public.space_items_resolved where title = 'Taşınan' and space_id = public._g('B1')) = 0);
 
+-- Dönüşüm (tek seferlik `_team_backfill_file_items`; contract 20270108'de kaldırılır → o durumda atlanır).
+select to_regprocedure('public._team_backfill_file_items()') is not null as has_backfill \gset
+\if :has_backfill
 -- Dönüşüm: tetikleyiciler kapalıyken (eski veri gibi) bağsız satır yaz, sonra dönüşümü çalıştır.
 set session_replication_role = replica;
 insert into public.space_items (space_id, kind, title, body, created_by, rev_state) values (public._g('B2'), 'note', 'Eski not', 'e', :carol::uuid, 'approved'), (public._g('B1'), 'note', 'Eski not', 'e', :carol::uuid, 'approved');
@@ -319,6 +334,9 @@ select public._check(58, 'dönüşüm: değişmez kimlikli içerik (aynı görse
   and (select count(*) from public.space_items_resolved where title = 'Eski not' and file_item_id is null) = 2
   and (select count(*) from public.space_items_resolved where title = 'Eski not' and file_item_id is not null) = 2);
 select public._check(59, 'dönüşüm ikinci kez çalışınca bir şey değiştirmez', public._team_backfill_file_items() = 0);
+\else
+select public._check(n, 'dönüşüm contract sonrası kaldırıldı (atlandı)', true) from generate_series(57, 59) n;
+\endif
 
 
 -- Ekibe özgü içeriğin yeri (içerik sayfası yönlendirmesi)
@@ -342,7 +360,11 @@ select public._check(60, 'ziyaretçi RPC çağıramaz', public._try('select publ
 select public._check(61, 'ziyaretçi yerleştirme RPC''sini çağıramaz', public._try('select public.team_board_place_items(gen_random_uuid(), array[gen_random_uuid()])') like '%permission denied%');
 reset role;
 select public._check(62, 'tetikleyici işlevleri istemciye kapalı', not has_function_privilege('authenticated', 'public.space_items_file_link()', 'execute') and not has_function_privilege('authenticated', 'public.enforce_team_content()', 'execute'));
+\if :has_backfill
 select public._check(63, '_team_backfill_file_items istemciye kapalı', not has_function_privilege('authenticated', 'public._team_backfill_file_items()', 'execute'));
+\else
+select public._check(63, '_team_backfill_file_items contract sonrası kaldırıldı (atlandı)', true);
+\endif
 
 select 'FAILED=' || count(*) from public._results where not ok;
 select n, name, detail from public._results where not ok order by n;

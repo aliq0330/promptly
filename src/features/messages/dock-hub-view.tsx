@@ -10,7 +10,7 @@ import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
 import { Users } from "@/components/icons/users";
 import { EmptyState } from "@/components/ui/empty-state";
-import { NewProjectChannelDialog } from "@/features/teams/project-channel-dialog";
+import { NewProjectChannelDialog } from "@/features/teams/project/project-channel-dialog";
 import { useChannelPreviews, useMyProjectRole, useTeamChannelList, useTeamSummary } from "@/features/teams/team-chat-data";
 import { can } from "@/lib/chat-groups";
 import { pickRoom, readLastRoomId } from "@/lib/community-rooms";

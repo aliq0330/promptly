@@ -1,4 +1,5 @@
 import { teamLink } from "./teams.ts";
+import { teamRouteParams, type TeamView } from "./team-route.ts";
 
 /**
  * Ekip projeleri v2 — rol ve onay yardımcıları (docs/history/362-*). SQL'deki `_team_project_role`, `space_items_area_review_*`
@@ -91,24 +92,13 @@ export const REVIEW_STATE_TONE: Record<ReviewState, "neutral" | "warning" | "suc
   changes: "danger",
 };
 
-/** Çalışma alanı adresi: `/teams/local?id=&tab=projects&project=&file=&board=&review=` (statik export: kimlik sorgu parametresindedir). */
+/** Çalışma alanı adresi: `/teams/local?id=&tab=projects&project=&view=&file=&board=` (statik export: kimlik sorgu parametresindedir; ekranı `view` belirler, bkz. `team-route.ts`). */
 export function projectLink(
   teamId: string,
   projectId?: string | null,
-  extra: { file?: string | null; board?: string | null; review?: boolean; sub?: string | null; add?: boolean; item?: string | null; focus?: string | null; comment?: string | null; group?: string | null } = {},
+  extra: { view?: TeamView | null; file?: string | null; board?: string | null; add?: boolean; item?: string | null; focus?: string | null; comment?: string | null; group?: string | null } = {},
 ): string {
-  return teamLink(teamId, "projects", {
-    project: projectId ?? null,
-    file: extra.file ?? null,
-    board: extra.board ?? null,
-    review: extra.review ? "1" : null,
-    sub: extra.sub ?? null,
-    add: extra.add ? "1" : null,
-    item: extra.item ?? null,
-    focus: extra.focus ?? null,
-    comment: extra.comment ?? null,
-    group: extra.group ?? null,
-  });
+  return teamLink(teamId, "projects", teamRouteParams(projectId, extra));
 }
 
 /** Değişken değeri çözümü: kullanıcı yazdığı > dosya değişkeni (proje ortak değişkeni YOK; adlar büyük/küçük harf duyarsız). */

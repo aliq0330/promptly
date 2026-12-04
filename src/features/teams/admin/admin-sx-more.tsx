@@ -10,8 +10,8 @@ import { createTeamGroup, deleteTeamGroup, exportTeam, listTeamGroups, listTeamM
 import { teamLink } from "@/lib/teams";
 import { teamColor } from "./admin-sx";
 import { download } from "./team-admin-section";
-import type { TeamCtx } from "./team-page";
-import { TEAM_TONES } from "./team-ui";
+import type { TeamCtx } from "../team-page";
+import { TEAM_TONES } from "../team-ui";
 
 /**
  * Ekip yönetimi — mockup'ta olmayan yüzeyler (Gruplar · Dışa aktar), AYNI ayar dilinde (docs/history/482-*). Telefonda tam ekran sayfa,
