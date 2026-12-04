@@ -66,7 +66,10 @@ export function MediaPlayer({
   const [rate, setRate] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [idle, setIdle] = useState(false);
-  const [scrubbing, setScrubbing] = useState(false);
+  const [scrubbing, setScrubbingState] = useState(false);
+  // Ref mirrors the state: pointermove events fired before the re-render must still see an active drag.
+  const scrubbingRef = useRef(false);
+  const setScrubbing = (on: boolean) => { scrubbingRef.current = on; setScrubbingState(on); };
   const [tip, setTip] = useState<{ x: number; text: string } | null>(null);
 
   /** The line's fill follows the video straight from the element (not through React state): smooth while playing, no re-render per frame. */
@@ -303,13 +306,13 @@ export function MediaPlayer({
           }}
           onPointerMove={(event) => {
             showTip(event);
-            if (!scrubbing) return;
+            if (!scrubbingRef.current) return;
             const at = timeAt(event);
             if (at) seek(at.seconds);
           }}
           onPointerUp={() => setScrubbing(false)}
           onPointerCancel={() => setScrubbing(false)}
-          onPointerLeave={() => !scrubbing && setTip(null)}
+          onPointerLeave={() => !scrubbingRef.current && setTip(null)}
           className="group/scrub relative flex h-9 cursor-pointer touch-none items-end outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
         >
           {tip && (scrubbing || !idle) && (

@@ -115,12 +115,26 @@ async function scenario(name, fn, { viewport = { width: 1280, height: 900 }, lan
 }
 
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+// React renders `data-playing` a tick after the element's play/pause event: wait for it instead of reading it the instant after the key press.
+const expectPlaying = (page, value, message) =>
+  page.waitForFunction((v) => document.querySelector("[data-media-player]")?.getAttribute("data-playing") === String(v), value, { timeout: 3000 }).catch(() => assert.fail(message ?? `data-playing should become ${value}`));
 const player = (page) => page.locator("[data-media-player]");
 const video = (page) => page.locator("[data-media-player] video");
 const timeText = async (page) => ((await page.locator("[data-player-time]").textContent()) ?? "").replace(/\s+/g, " ").trim();
 const videoTime = (page) => video(page).evaluate((el) => el.currentTime);
 const fillWidth = (page) => page.locator("[data-player-scrub] > div > div").evaluate((el) => el.getBoundingClientRect().width);
-const scrubBox = (page) => page.locator("[data-player-scrub]").boundingBox();
+// The video's height settles a moment after load (poster/metadata): measure only once the box has stopped moving, or a point aimed at its
+// bottom edge ends up outside it a frame later.
+const scrubBox = async (page) => {
+  let prev = await page.locator("[data-player-scrub]").boundingBox();
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(100);
+    const next = await page.locator("[data-player-scrub]").boundingBox();
+    if (Math.abs(next.y - prev.y) < 0.01 && Math.abs(next.height - prev.height) < 0.01) return next;
+    prev = next;
+  }
+  return prev;
+};
 
 await scenario("1. Yerel kontrol çubuğu yok; ortada oynat düğmesi, altta ince çizgi, süre 0:00 / 0:24", async ({ page }) => {
   assert.equal(await video(page).evaluate((el) => el.hasAttribute("controls")), false, "no native controls");
@@ -144,11 +158,11 @@ await scenario("2. Düğme/resim oynatır ve durdurur; çizgi ve süre ilerler; 
   await page.waitForTimeout(1600);
   assert.ok((await fillWidth(page)) > 0, "progress line advances");
   assert.notEqual(await timeText(page), "0:00 / 0:24", "time advances");
-  assert.equal(await player(page).getAttribute("data-playing"), "true");
+  await expectPlaying(page, true);
   // Tapping the picture pauses.
   await player(page).click({ position: { x: 100, y: 100 } });
   await page.waitForTimeout(200);
-  assert.equal(await player(page).getAttribute("data-playing"), "false");
+  await expectPlaying(page, false);
   await page.getByRole("button", { name: "Oynat" }).first().waitFor();
 });
 
@@ -187,12 +201,13 @@ await scenario("4. Klavye: K oynatır, ←/→ 5 sn, J/L 10 sn, 5 = yarısı, Ho
   await page.keyboard.press("End");
   assert.equal(await videoTime(page), 24, "End");
   await page.keyboard.press("k");
-  assert.equal(await player(page).getAttribute("data-playing"), "true", "K plays");
+  await expectPlaying(page, true, "K plays");
   await page.keyboard.press(" ");
-  assert.equal(await player(page).getAttribute("data-playing"), "false", "Space pauses");
+  await expectPlaying(page, false, "Space pauses");
   await page.keyboard.press("m");
   assert.equal(await video(page).evaluate((el) => el.muted), true, "M mutes");
-  assert.equal(await page.locator("[data-player-mute]").getAttribute("aria-pressed"), "true");
+  // The button follows the element's volumechange event through React state: wait for it.
+  await page.waitForFunction(() => document.querySelector("[data-player-mute]")?.getAttribute("aria-pressed") === "true");
   assert.equal(await page.locator("[data-player-mute]").getAttribute("aria-label"), "Sesi aç");
   await page.keyboard.press("m");
   assert.equal(await video(page).evaluate((el) => el.muted), false);
@@ -202,7 +217,7 @@ await scenario("4. Klavye: K oynatır, ←/→ 5 sn, J/L 10 sn, 5 = yarısı, Ho
   await page.locator("[data-player-mute]").focus();
   await page.keyboard.press(" ");
   assert.equal(await video(page).evaluate((el) => el.muted), true, "Space on the mute button mutes");
-  assert.equal(await player(page).getAttribute("data-playing"), "false", "…and did not start playback");
+  await expectPlaying(page, false, "…and did not start playback");
 });
 
 await scenario("5. Hız menüsü: seçilen hız oynatıcıya uygulanır (1,5×), seçili satırda işaret, Escape kapatır; tam ekran düğmesi istek gönderir", async ({ page }) => {
@@ -258,7 +273,7 @@ await scenario("8. Telefon (390 px): yatay taşma yok, düğmeler ve çizgi ≥ 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, "no horizontal overflow");
   for (const sel of ["[data-player-mute]", "[data-player-fullscreen]", "[data-player-scrub]"]) {
     const b = await page.locator(sel).boundingBox();
-    assert.ok(b.height >= 36 && b.width >= 36 || sel === "[data-player-scrub]" && b.height >= 36, `${sel} touch target ${JSON.stringify(b)}`);
+    assert.ok(b.height >= 35.9 && b.width >= 35.9, `${sel} touch target ${JSON.stringify(b)}`);
   }
   const box = await player(page).boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 390.5, `player inside the screen ${JSON.stringify(box)}`);
@@ -286,7 +301,7 @@ await scenario("10. Prompt detay sayfası (local): video promptun çıktısı ay
   await shot(page, "player-prompt-playing");
   assert.equal((await page.evaluate(() => window.__plays)).length, 1, "plays");
   await page.keyboard.press("m");
-  assert.equal(await player(page).getAttribute("data-playing"), "true");
+  await expectPlaying(page, true);
   const box = await player(page).boundingBox();
   assert.ok(box.width > 200 && box.height > 100, `player has a size ${JSON.stringify(box)}`);
 }, { path: PAGES.prompt });

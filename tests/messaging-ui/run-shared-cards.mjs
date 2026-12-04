@@ -104,7 +104,8 @@ await scenario("4. Yanıt çubuğu: kime yanıt verildiği + tek satır özet; f
   assert.match(await bar.textContent(), /Bob kullanıcısına yanıt veriyorsun/);
   assert.match(await bar.textContent(), /bob düz metin/);
   assert.equal(await bar.locator("[data-reply-thumb]").count(), 0, "text message has no picture");
-  await bar.getByRole("button").click();
+  // On the slow CI runner this click once hung at "scrolling into view" while the composer was still re-laying out: retry it once, short.
+  await bar.getByRole("button").click({ timeout: 3000 }).catch(() => bar.getByRole("button").click());
   assert.equal(await bar.count(), 0, "cancel closes the bar");
 }, { setup: REPLY_SEED });
 
