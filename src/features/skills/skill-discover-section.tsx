@@ -129,11 +129,14 @@ export function SkillFilterSections({ filters }: { filters: SkillDiscoverFilters
 export function SkillDiscoverSection({ search, filters }: { search: InlineSearch; filters: SkillDiscoverFilters }) {
   const { t } = useTranslation();
   // Metin 300 ms bekletilir; @kişi / #etiket çipleri bilinçli bir seçimdir, hemen uygulanır (docs/history/501-*: sunucu `p_author_ids` / `p_tag_slugs`).
-  const [query, setQuery] = useState(search.query.trim());
+  // Boşalan kutu beklemeden uygulanır: `@kişi` çipe dönüşünce temizlenen metin 300 ms daha sorguda kalıp çiple BİRLİKTE sunucuya gitmesin.
+  const rawQuery = search.query.trim();
+  const [debouncedQuery, setDebouncedQuery] = useState(rawQuery);
   useEffect(() => {
-    const id = setTimeout(() => setQuery(search.query.trim()), 300);
+    const id = setTimeout(() => setDebouncedQuery(rawQuery), 300);
     return () => clearTimeout(id);
-  }, [search.query]);
+  }, [rawQuery]);
+  const query = rawQuery === "" ? "" : debouncedQuery;
   const authorKey = search.authorIds.join(",");
   const tagKey = search.tagSlugs.join(",");
   const { sort, category, compat, hasPackage } = filters;
