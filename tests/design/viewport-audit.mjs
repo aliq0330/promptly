@@ -3,6 +3,10 @@
 // Ağ taklitli (tests/messaging-ui/mock.mjs); gerçek Supabase'e/fiziksel cihaza KARŞI DENENMEDİ.
 //   NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npm run build   (out/ yoksa)
 //   VP=phone|tablet|desktop [THEMES=light,dark] [SHOTS=/tmp/ui-audit] [ONLY=discover,prompt] node tests/design/viewport-audit.mjs
+// CANLI MOD (gerçek siteye, gerçek hesapla; yalnız OKUR — hiçbir şey göndermez/silmez/tıklamaz, yalnız oturum açar ve sayfaları gezer):
+//   LIVE=1 PROMPTLY_USER=<kullanıcı adı> PROMPTLY_PASS=<şifre> VP=phone node tests/design/viewport-audit.mjs   [LIVE_URL=https://aliq0330.github.io/promptly]
+//   Şifre YALNIZ ortam değişkeninden okunur; dosyaya/rapora/konsola yazılmaz. Gerçek veri geldiği için taklit ve sabit sayfa kimlikleri kullanılmaz:
+//   detay sayfaları Keşfet'ten bulunan ilk gerçek prompt/istek/workflow/ayar paketi bağlantılarıdır.
 // Çıktı: SHOTS/<vp>/<sayfa>-<boyut>-<tema>-<dilim>.png (kaydırma dilimleri) + SHOTS/<vp>/report.json (+ konsola özet).
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -13,7 +17,9 @@ import { PAGES, installDetailData, seedComments } from "../messaging-ui/detail-f
 
 const VP = process.env.VP ?? "phone";
 const PORT = Number(process.env.PORT ?? 4297);
-const BASE = `http://localhost:${PORT}/promptly`;
+const LIVE = process.env.LIVE === "1";
+const BASE = LIVE ? (process.env.LIVE_URL ?? "https://aliq0330.github.io/promptly").replace(/\/$/, "") : `http://localhost:${PORT}/promptly`;
+const BASE_PATH = LIVE ? new URL(BASE).pathname.replace(/\/$/, "") : "/promptly";
 const OUT = `${process.env.SHOTS ?? "/tmp/ui-audit"}/${VP}`;
 const THEMES = (process.env.THEMES ?? "light").split(",");
 fs.mkdirSync(OUT, { recursive: true });
@@ -31,8 +37,13 @@ const ALL_PAGES = [
   ["preset", PAGES.preset], ["communities", "/communities"], ["spaces", "/spaces"], ["teams", "/teams"], ["saved", "/saved"],
   ["settings", "/settings"], ["settings-preferences", "/settings/preferences"], ["notifications", "/notifications"],
 ];
+const LIVE_PAGES = [
+  ["home", "/"], ["discover", "/discover"], ["communities", "/communities"], ["spaces", "/spaces"], ["teams", "/teams"], ["saved", "/saved"],
+  ["settings", "/settings"], ["settings-preferences", "/settings/preferences"], ["notifications", "/notifications"], ["messages", "/messages"],
+  ["my-content", "/my-content"], ["insights", "/insights"], ["profile", `/profile/real?username=${encodeURIComponent(process.env.PROMPTLY_USER ?? "")}`],
+];
 const only = process.env.ONLY?.split(",");
-const PAGES_TO_SHOOT = only ? ALL_PAGES.filter(([n]) => only.includes(n)) : ALL_PAGES;
+let PAGES_TO_SHOOT = only ? (LIVE ? LIVE_PAGES : ALL_PAGES).filter(([n]) => only.includes(n)) : (LIVE ? LIVE_PAGES : ALL_PAGES);
 
 // Sayfanın içinde çalışır: ölçülebilir sorunları döner (yorum yok, yalnız ölçüm).
 function measure({ minTarget, checkTargets }) {
@@ -93,19 +104,45 @@ function measure({ minTarget, checkTargets }) {
   return out;
 }
 
-const server = await serve(PORT);
+const server = LIVE ? null : await serve(PORT);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
+let storageState;
+if (LIVE) {
+  const { PROMPTLY_USER: user, PROMPTLY_PASS: pass } = process.env;
+  if (!user || !pass) throw new Error("LIVE=1 için PROMPTLY_USER ve PROMPTLY_PASS ortam değişkenleri gerekir");
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem("promptly-language", "tr"); localStorage.setItem("promptly-tour-seen", "1"); } catch {} });
+  const lp = await ctx.newPage();
+  lp.setDefaultTimeout(20000);
+  await lp.goto(`${BASE}/login`, { waitUntil: "load" });
+  await lp.fill("#login-email", user);
+  await lp.fill("#login-password", pass);
+  await lp.click("button[type=submit]");
+  // Giriş bitti mi: oturum belirteci yazılana kadar bekle (statik sitede adres "/login/" olabilir — adrese bakmak güvenilmez).
+  try { await lp.waitForFunction(() => Object.keys(localStorage).some((k) => k.includes("auth-token")), null, { timeout: 30000 }); }
+  catch { throw new Error("Giriş başarısız (oturum belirteci oluşmadı) — kullanıcı adı/şifre ya da ağ erişimi kontrol edilmeli"); }
+  await lp.waitForTimeout(3000);
+  // Keşfet'ten ilk gerçek detay bağlantıları (her tür için bir tane).
+  await lp.goto(`${BASE}/discover`, { waitUntil: "load" });
+  await lp.waitForTimeout(3500);
+  const found = await lp.evaluate(() => Array.from(document.querySelectorAll("a[href]")).map((a) => a.getAttribute("href")));
+  for (const [label, frag] of [["prompt", "/prompts/local"], ["request", "/requests/local"], ["workflow", "/workflows/local"], ["preset", "/presets/local"]]) {
+    const href = found.find((h) => h && h.includes(frag));
+    if (href && (!only || only.includes(label))) PAGES_TO_SHOOT.push([label, href.startsWith(BASE_PATH) ? href.slice(BASE_PATH.length) : href]);
+  }
+  storageState = await ctx.storageState();
+  await ctx.close();
+  console.log(`canlı giriş tamam; ${PAGES_TO_SHOOT.length} sayfa taranacak`);
+}
 const report = [];
 for (const [name, path] of PAGES_TO_SHOOT) {
   for (const [sizeName, width, height] of SIZES) {
     for (const theme of THEMES) {
-      const db = createDb();
-      setupCommunities(db);
-      seedComments(db, "prompt");
+      const db = LIVE ? null : createDb();
+      if (!LIVE) { setupCommunities(db); seedComments(db, "prompt"); }
       const touch = width < 1024;
-      const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: width < 768, deviceScaleFactor: 1 });
-      await installMock(context, db, {});
-      await installDetailData(context);
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: width < 768, deviceScaleFactor: 1, ...(LIVE ? { storageState } : {}) });
+      if (!LIVE) { await installMock(context, db, {}); await installDetailData(context); }
       await context.addInitScript((th) => {
         try { localStorage.setItem("promptly-language", "tr"); localStorage.setItem("promptly-tour-seen", "1"); localStorage.setItem("promptly-theme", th); } catch {}
       }, theme);
@@ -117,7 +154,7 @@ for (const [name, path] of PAGES_TO_SHOOT) {
       const entry = { page: name, size: sizeName, theme, path };
       try {
         await page.goto(BASE + path, { waitUntil: "load" });
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(LIVE ? 3000 : 1200);
         entry.measured = await page.evaluate(measure, { minTarget: 36, checkTargets: touch });
         entry.consoleErrors = consoleErrors.filter((t) => !/Failed to load resource|net::ERR|favicon|WebSocket connection|realtime\/v1/i.test(t)).slice(0, 8);
         // Görüntü = gerçek kaydırma konumlarında görünür-alan DİLİMLERİ (-1, -2, …). Tam sayfa (fullPage) görüntü GÜVENİLMEZ:
@@ -144,7 +181,7 @@ for (const [name, path] of PAGES_TO_SHOOT) {
   }
 }
 await browser.close();
-server.close();
+server?.close();
 fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 2));
 
 // Konsol özeti: yalnız sorunlu satırlar.
