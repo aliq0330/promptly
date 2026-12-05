@@ -46,9 +46,9 @@ export default function SettingsPage() {
   const iconClass = "text-text-secondary";
   return (
     <div className="mx-auto w-full max-w-[37.5rem] animate-rise-in px-3 pb-10 pt-2 sm:px-6 lg:px-8 lg:pt-6">
-      <header className="sx-set-bar" style={{ marginLeft: 0 }}>
+      <header className={cn("sx-set-bar", duplicate)} style={{ marginLeft: 0 }}>
         <div className="min-w-0">
-          <h1 className={cn("sx-set-title", duplicate)}>{t("nav.settings")}</h1>
+          <h1 className="sx-set-title">{t("nav.settings")}</h1>
         </div>
       </header>
       <p className="sx-set-lead">

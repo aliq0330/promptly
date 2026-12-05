@@ -400,8 +400,8 @@ export function DiscoverEditorial({ onSeeAllCreators }: { onSeeAllCreators: () =
       {data.weekPrompt && (
         <Section label={t("discover.ed.popular")}>
           <SectionHead title={t("discover.ed.popular")} hint={t("discover.ed.popularHint")} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ArtTile href={promptHref(data.weekPrompt)} prompt={data.weekPrompt} className="min-h-72 p-6 lg:min-h-[26rem]">
+          <div className="grid gap-6 xl:grid-cols-2">
+            <ArtTile href={promptHref(data.weekPrompt)} prompt={data.weekPrompt} className="min-h-72 p-6 xl:min-h-[26rem]">
               <span className="flex items-center gap-1.5 text-caption font-semibold text-on-art-muted">
                 <Trophy size={12} aria-hidden />
                 {t("discover.ed.weekPrompt")}

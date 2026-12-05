@@ -33,17 +33,17 @@ const CARD = INSIGHT_CARD;
 function InsightsSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg lg:col-span-1" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg xl:col-span-1" />
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-[7.5rem] rounded-lg" />
         ))}
-        <Skeleton className="h-[7.5rem] rounded-lg lg:col-span-2" />
+        <Skeleton className="h-[7.5rem] rounded-lg xl:col-span-2" />
       </div>
       <Skeleton className="h-[22rem] rounded-xl" />
-      <div className="flex flex-col gap-5 lg:flex-row">
+      <div className="flex flex-col gap-5 xl:flex-row">
         <Skeleton className="h-[26rem] flex-1 rounded-xl" />
-        <Skeleton className="h-[26rem] rounded-xl lg:w-[22rem]" />
+        <Skeleton className="h-[26rem] rounded-xl xl:w-[22rem]" />
       </div>
     </div>
   );
@@ -123,24 +123,24 @@ function ReadyBody({ data, period }: { data: CreatorInsights; period: InsightPer
           </div>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <InsightStatTile className="col-span-2 lg:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={summary.copies} previous={summary.prevCopies} days={period} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <InsightStatTile className="col-span-2 xl:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={summary.copies} previous={summary.prevCopies} days={period} />
         <InsightStatTile icon={Plug} label={t("insights.tile.api")} current={api.current} previous={api.previous} days={period} detail={t("insights.tile.apiDetail", { api: summary.apiUses, mcp: summary.mcpUses })} />
         <InsightStatTile icon={ImagePlus} label={t("insights.tile.results")} current={summary.results} previous={summary.prevResults} days={period} />
         <InsightStatTile icon={Heart} label={t("insights.tile.reactions")} current={summary.reactions} previous={summary.prevReactions} days={period} />
         <InsightStatTile icon={MessageCircle} label={t("insights.tile.comments")} current={summary.comments} previous={summary.prevComments} days={period} />
         <InsightStatTile icon={Bookmark} label={t("insights.tile.saves")} current={summary.saves} previous={summary.prevSaves} days={period} />
-        <InsightStatTile className="lg:col-span-2" icon={UserPlus} label={t("insights.tile.followers")} current={summary.followers} previous={summary.prevFollowers} days={period} />
+        <InsightStatTile className="xl:col-span-2" icon={UserPlus} label={t("insights.tile.followers")} current={summary.followers} previous={summary.prevFollowers} days={period} />
       </div>
 
       <InsightTrendCard days={days} periodDays={period} />
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-stretch">
         <section className={`${CARD} min-w-0 flex-1`} aria-labelledby="insights-top-title">
           <h2 id="insights-top-title" className="mb-2 text-h2 font-bold text-text">{t("insights.top.title")}</h2>
           <InsightTopList items={top} />
         </section>
-        <section className={`${CARD} lg:w-[22rem] lg:shrink-0`} aria-labelledby="insights-mix-title">
+        <section className={`${CARD} xl:w-[22rem] xl:shrink-0`} aria-labelledby="insights-mix-title">
           <h2 id="insights-mix-title" className="mb-3 text-h2 font-bold text-text">{t("insights.mix.title")}</h2>
           <InsightReactionMix rows={reactions} days={period} />
         </section>

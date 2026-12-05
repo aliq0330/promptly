@@ -6,6 +6,8 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 
 // Meydan, left-aligned under the name since docs/history/243-*: one inline line — "148 gönderi · 1.284 takipçi · 312 takip".
 const STAT_CLASS = "inline-flex items-baseline gap-1.5 text-body text-text-secondary";
+// Dokunulabilir sayaç (düğme/bağlantı): dokunmatik genişliklerde (< lg) en az 36 px yüksek; masaüstünde satır yüksekliği değişmez.
+const STAT_TARGET_CLASS = "max-lg:min-h-9 max-lg:items-center";
 const STAT_VALUE_CLASS = "font-semibold tabular-nums text-text";
 
 function Stat({
@@ -40,7 +42,7 @@ function StatButton({
     <button
       type="button"
       onClick={onClick}
-      className={cn(STAT_CLASS, "rounded-sm transition-colors hover:text-text", className)}
+      className={cn(STAT_CLASS, STAT_TARGET_CLASS, "rounded-sm transition-colors hover:text-text", className)}
     >
       <strong className={STAT_VALUE_CLASS}>{formatCount(value)}</strong>
       {label}
@@ -78,7 +80,7 @@ export function ProfileStats({
     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
       <StatButton label={t("profile.postsSuffix")} value={total} onClick={onSelectPosts} />
       {isOwnProfile ? (
-        <Link href="/followers" className={cn(STAT_CLASS, "rounded-sm transition-colors hover:text-text")}>
+        <Link href="/followers" className={cn(STAT_CLASS, STAT_TARGET_CLASS, "rounded-sm transition-colors hover:text-text")}>
           <strong className={STAT_VALUE_CLASS}>{formatCount(followerCount)}</strong>
           {t("profile.followersSuffix")}
         </Link>
@@ -86,7 +88,7 @@ export function ProfileStats({
         <Stat label={t("profile.followersSuffix")} value={followerCount} />
       )}
       {isOwnProfile ? (
-        <Link href="/following" className={cn(STAT_CLASS, "rounded-sm transition-colors hover:text-text")}>
+        <Link href="/following" className={cn(STAT_CLASS, STAT_TARGET_CLASS, "rounded-sm transition-colors hover:text-text")}>
           <strong className={STAT_VALUE_CLASS}>{formatCount(followingCount)}</strong>
           {t("profile.followingSuffix")}
         </Link>

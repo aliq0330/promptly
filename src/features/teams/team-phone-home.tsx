@@ -6,7 +6,6 @@ import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { BookOpen } from "@/components/icons/book-open";
 import { FolderOpen } from "@/components/icons/folder-open";
 import { Check } from "@/components/icons/check";
-import { MessageCircle } from "@/components/icons/message-circle";
 import { MessagesSquare } from "@/components/icons/messages-square";
 import { Settings } from "@/components/icons/settings";
 import { Shapes } from "@/components/icons/shapes";
@@ -129,7 +128,7 @@ export function TeamPhoneHome({ team, tabs, canInvite, onInvite }: { team: TeamS
         }
         primary={
           <Link href={teamHubHref(team.id)} className={buttonClassName({ variant: "primary", className: "h-11 min-w-0 flex-1 gap-2" })} data-team-open-chat>
-            <MessageCircle size={20} aria-hidden />
+            <MessagesSquare size={20} aria-hidden />
             <span className="truncate">{t("tm.header.openChat")}</span>
             {team.unreadCount > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-caption font-semibold text-primary-text">{formatUnread(team.unreadCount)}</span>}
           </Link>
@@ -151,7 +150,7 @@ export function TeamPhoneHome({ team, tabs, canInvite, onInvite }: { team: TeamS
             {waiting.map((row) => (
               <PhoneHomeRow
                 key={row.key}
-                thumb={row.action === "chat" ? <MessageCircle size={20} aria-hidden /> : <Check size={20} aria-hidden />}
+                thumb={row.action === "chat" ? <MessagesSquare size={20} aria-hidden /> : <Check size={20} aria-hidden />}
                 title={row.title}
                 sub={row.sub}
                 href={row.href}
