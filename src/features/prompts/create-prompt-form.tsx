@@ -356,6 +356,10 @@ export function CreatePromptForm() {
   }, [editingPrompt, duplicateSource, answeredRequest, sourceChecked, fieldsSeeded]);
 
   const [publishError, setPublishError] = useState<string | null>(null);
+  // Hata kutusu "Kim görsün?" adımındadır; telefonda o adım kapalıyken yayın başarısızlığı hiç görünmüyordu (ekran "takılı" kalıyordu).
+  useEffect(() => {
+    if (publishError) revealComposeField("compose-publish");
+  }, [publishError]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [draftNotice, setDraftNotice] = useState(false);
   const isEditingDraft = isEditMode && editingPrompt?.status === "draft";

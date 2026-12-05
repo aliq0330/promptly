@@ -144,7 +144,9 @@ export async function replaceVariablesForPrompt(promptId: string, drafts: Variab
         sort_order: index,
         // Plain text variables omit the typed columns so saving keeps working
         // on a project that hasn't applied the typed-variables migration yet.
-        ...(isPlain(spec) ? {} : { type: spec.type, options: spec.options, config: spec.config }),
+        // But a bulk insert with differing keys makes PostgREST send the missing ones as explicit NULL (the column
+        // DEFAULT is NOT applied) → "null value in column type": as soon as ONE row is typed, EVERY row carries them.
+        ...(anyTyped || !isPlain(spec) ? { type: spec.type, options: spec.options, config: spec.config } : {}),
       })),
     )
     .select(anyTyped ? VARIABLE_SELECT : LEGACY_VARIABLE_SELECT);
