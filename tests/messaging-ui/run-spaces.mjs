@@ -178,7 +178,8 @@ const wallWorld = (db) => {
   db.spacePalettes.push({ id: "p1", space_id: SID(1), name: "Kış paleti", description: "", colors: ["#1f3a5f", "#a9c5e8", "#f2e6d9", "#c0562a", "#2b2b2b"], source: "manual", source_item_id: null, position: 0, created_by: null, created_at: "2026-09-20T10:00:00Z", updated_at: "2026-09-21T10:00:00Z" });
   db.addItem(SID(1), { id: "bbbbbbbb-0000-4000-8000-000000000012", kind: "palette", palette_id: "p1", x: 820, y: 300, w: 280, h: 150, z: 9 });
 };
-for (const [w, cols, aside] of [[1440, 3, true], [820, 2, false], [390, 2, false]]) {
+// 1180 = sol menü + içerik: yan sütun yalnız xl+ (1280) açılır — panel standardı, docs/history/524-*.
+for (const [w, cols, aside] of [[1440, 3, true], [1280, 3, true], [1180, 3, false], [820, 2, false], [390, 2, false]]) {
   await scenario(`33. Genel bakış (${w}): tam bant (etiketler, serif açıklama, palet şeridi, Panoyu aç + Davet et), simgesiz sekmeler, ${cols} sütunlu karışık duvar, yan sütun ${aside ? "var" : "yok"}`, async ({ page }) => {
     await page.goto(`${BASE}/spaces/local?id=${SID(1)}`);
     const band = page.locator("[data-space-band]");

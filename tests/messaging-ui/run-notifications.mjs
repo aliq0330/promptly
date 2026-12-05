@@ -455,6 +455,14 @@ await scenario("16. Tümünü okundu yap: rozet 0, listedeki noktalar kalkar; 'H
   await page.keyboard.press("Escape");
 });
 
+await scenario("11b. Panel standardı (docs/history/524-*): 1180 px (sol menü + içerik) bölünmüş değil tek liste; 1280 px'te bölünür", async ({ page }) => {
+  await page.goto(`${BASE}/notifications`);
+  await page.locator("[data-notification-page]").waitFor();
+  assert.equal(await page.locator("[data-notification-page]").getAttribute("data-notification-page"), "list", "1180: ikinci panel yok");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => document.querySelector("[data-notification-page]")?.getAttribute("data-notification-page") === "split");
+}, { viewport: { width: 1180, height: 900 } });
+
 await scenario("17. Mobil (390): zil panel açmaz, doğrudan sayfaya gider; kartlar genişler; Ayrıntı tam sayfa; geri listeye döner", async ({ page, state }) => {
   await page.goto(`${BASE}/`);
   const link = page.locator('a[aria-label*="Bildirimler"]').first();

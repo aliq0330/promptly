@@ -31,6 +31,7 @@ import {
   type RelationNode,
 } from "@/lib/relations/types";
 import { cn, relationMapHref } from "@/lib/utils";
+import { SECOND_PANE_QUERY } from "@/lib/page-columns";
 import { AddRelationModal } from "./add-relation-modal";
 import { RelationDetailPanel } from "./relation-detail-panel";
 import { RelationGraph as RelationCanvas } from "./relation-graph";
@@ -65,7 +66,7 @@ export function RelationMapView() {
   const [filter, setFilter] = useState<RelationFilter>("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const isDesktop = useMediaQuery(SECOND_PANE_QUERY);
   const [viewMode, setViewMode] = useState<ViewMode>("map");
   const [fitSignal, setFitSignal] = useState(0);
   const [showAdd, setShowAdd] = useState(false);
@@ -257,11 +258,11 @@ export function RelationMapView() {
           />
         </div>
       ) : (
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-2">
             <div className="relative overflow-hidden rounded-lg card-soft shadow-card" data-relation-stage>
               {viewMode === "map" ? (
-                <div className="h-[68dvh] min-h-[420px] lg:h-[640px]">
+                <div className="h-[68dvh] min-h-[420px] xl:h-[640px]">
                   {visibleEdges.length === 0 ? (
                     <p className="grid h-full place-items-center px-6 text-center text-small text-text-muted">{t("relations.emptyFiltered")}</p>
                   ) : (
@@ -306,7 +307,7 @@ export function RelationMapView() {
             </ul>
           </div>
 
-          <aside className={cn("hidden lg:block")}>{panel({ className: "lg:sticky lg:top-24 lg:max-h-[640px]" })}</aside>
+          <aside className="hidden xl:block">{panel({ className: "xl:sticky xl:top-24 xl:max-h-[640px]" })}</aside>
         </div>
       )}
 

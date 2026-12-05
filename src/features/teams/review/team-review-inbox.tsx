@@ -150,7 +150,7 @@ export function TeamReviewInbox({ ctx, detail, onChanged }: { ctx: TeamCtx; deta
       {queue !== null && rows.length === 0 && proposals.length === 0 && <EmptyState scene="inbox" icon={ListChecks} title={t("tp.review.inboxEmpty")} description={t("tp.review.inboxEmptyBody")} />}
 
       {queue !== null && rows.length > 0 && (
-        <div className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)]">
           <ul className="space-y-2" data-testid="review-list">
             {rows.map((item) => (
               <li key={item.id}>

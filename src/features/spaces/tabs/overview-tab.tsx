@@ -9,6 +9,7 @@ import { ScrollRow } from "@/components/ui/scroll-row";
 import { Avatar } from "@/components/ui/avatar";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
+import { ASIDE_COLUMN_CLASS, ASIDE_GRID_CLASS } from "@/lib/page-columns";
 import { SPACE_ROLE_LABEL, type SpaceTab } from "@/lib/spaces";
 import type { SpaceItem, SpaceMember, SpacePalette } from "@/lib/supabase/spaces";
 import { useSpaceContext } from "../space-provider";
@@ -36,7 +37,7 @@ export function OverviewTab({ onNavigate, members }: { onNavigate: (tab: SpaceTa
 
   if (items.length === 0 && palettes.length === 0) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" data-testid="space-overview-empty">
+      <div className={ASIDE_GRID_CLASS} data-testid="space-overview-empty">
         <div className="space-y-4 rounded-xl border border-dashed border-border p-6">
           <h2 className="text-h2 font-bold text-text">{t("spaces.overview.emptyTitle")}</h2>
           <p className="max-w-lg text-small text-text-secondary">{caps.edit ? t("spaces.overview.emptyEditor") : t("spaces.overview.emptyViewer")}</p>
@@ -71,7 +72,7 @@ export function OverviewTab({ onNavigate, members }: { onNavigate: (tab: SpaceTa
   const hidden = recent.length - WALL_LIMIT;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6" data-testid="space-overview">
+    <div className={ASIDE_GRID_CLASS} data-testid="space-overview">
       <div className="min-w-0 space-y-4">
         {/* Telefon: sayı çipleri (dokununca ilgili sekme); büyük ekranda sayılar bandın etiketindedir. */}
         <ScrollRow wrapperClassName="md:hidden" className="gap-1.5" data-testid="space-overview-stats">
@@ -177,7 +178,7 @@ function OverviewAside({ members }: { members: SpaceMember[] | null }) {
     </section>
   );
   return (
-    <aside className="hidden space-y-3 lg:sticky lg:top-24 lg:block lg:self-start" data-testid="space-overview-aside">
+    <aside className={cn(ASIDE_COLUMN_CLASS, "space-y-3 xl:sticky xl:top-24")} data-testid="space-overview-aside">
       {shown.length > 0 &&
         section(
           t("spaces.members.title"),
