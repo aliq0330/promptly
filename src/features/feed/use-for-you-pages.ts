@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchForYouPage, type FeedCursor, type FeedEntry, type ForYouReason } from "@/lib/supabase/feed";
 import { cameFromHistory } from "@/lib/history-navigation";
 import { readSnapshot, writeSnapshot } from "@/lib/feed-snapshot";
+import { withoutDeleted } from "@/lib/deleted-content";
 import { useAuth } from "@/features/auth/auth-provider";
 import type { FeedQuery } from "./use-feed-pages";
 
@@ -51,7 +52,7 @@ export function useForYouPages(query: ForYouQuery, enabled: boolean) {
   const key = `${asOf}|${kind}|${taxonomy.contentType}|${taxonomy.category}|${taxonomy.subcategory}`;
   const cacheKey = snapshotKey(query);
   const [state, setState] = useState<ForYouState | null>(() =>
-    cameFromHistory() && historyMemory && historyMemory.key === key ? { ...historyMemory, loadingMore: false } : null,
+    cameFromHistory() && historyMemory && historyMemory.key === key ? { ...historyMemory, items: withoutDeleted(historyMemory.items), loadingMore: false } : null,
   );
   const restoredKey = useRef(state?.key ?? null);
 
@@ -72,7 +73,7 @@ export function useForYouPages(query: ForYouQuery, enabled: boolean) {
     const saved = owner ? readSnapshot<ForYouSnapshot>(owner, cacheKey) : null;
     if (saved && saved.data.items.length > 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved copy must be on screen before the network answers
-      setState((prev) => prev ?? { key, asOf, items: saved.data.items, reasons: saved.data.reasons ?? {}, cursor: null, failed: false, loadingMore: false, stale: true });
+      setState((prev) => prev ?? { key, asOf, items: withoutDeleted(saved.data.items), reasons: saved.data.reasons ?? {}, cursor: null, failed: false, loadingMore: false, stale: true });
     }
     fetchForYouPage({ asOf, kind, taxonomy })
       .then((page) => {
