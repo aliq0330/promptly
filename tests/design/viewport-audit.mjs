@@ -4,7 +4,8 @@
 //   NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npm run build   (out/ yoksa)
 //   VP=phone|tablet|desktop [THEMES=light,dark] [SHOTS=/tmp/ui-audit] [ONLY=discover,prompt] node tests/design/viewport-audit.mjs
 // CANLI MOD (gerçek siteye, gerçek hesapla; yalnız OKUR — hiçbir şey göndermez/silmez/tıklamaz, yalnız oturum açar ve sayfaları gezer):
-//   LIVE=1 PROMPTLY_USER=<kullanıcı adı> PROMPTLY_PASS=<şifre> VP=phone node tests/design/viewport-audit.mjs   [LIVE_URL=https://aliq0330.github.io/promptly]
+//   ⚠ Her çalıştırma Supabase Egress kotasını tüketir (Free: 5 GB/ay; 2026-12'de aşıldı) → ALLOW_LIVE_EGRESS=1 gerekir, yalnız gerektiğinde ve ONLY=… ile dar çalıştır.
+//   ALLOW_LIVE_EGRESS=1 LIVE=1 PROMPTLY_USER=<kullanıcı adı> PROMPTLY_PASS=<şifre> VP=phone node tests/design/viewport-audit.mjs   [LIVE_URL=https://aliq0330.github.io/promptly]
 //   Şifre YALNIZ ortam değişkeninden okunur; dosyaya/rapora/konsola yazılmaz. Gerçek veri geldiği için taklit ve sabit sayfa kimlikleri kullanılmaz:
 //   detay sayfaları Keşfet'ten bulunan ilk gerçek prompt/istek/workflow/ayar paketi bağlantılarıdır.
 // Çıktı: SHOTS/<vp>/<sayfa>-<boyut>-<tema>-<dilim>.png (kaydırma dilimleri) + SHOTS/<vp>/report.json (+ konsola özet).
@@ -18,6 +19,10 @@ import { PAGES, installDetailData, seedComments } from "../messaging-ui/detail-f
 const VP = process.env.VP ?? "phone";
 const PORT = Number(process.env.PORT ?? 4297);
 const LIVE = process.env.LIVE === "1";
+// Canlı kip her sayfa yüklemesinde gerçek Supabase'ten veri indirir ve Egress kotasını (Free: 5 GB/ay) tüketir; yanlışlıkla çalışmasın.
+if (LIVE && process.env.ALLOW_LIVE_EGRESS !== "1") {
+  throw new Error("LIVE=1 gerçek Supabase'e istek atar ve Egress kotasını tüketir. Bilerek çalıştırıyorsan ALLOW_LIVE_EGRESS=1 ekle (az sayfa için ONLY=… kullan).");
+}
 const BASE = LIVE ? (process.env.LIVE_URL ?? "https://aliq0330.github.io/promptly").replace(/\/$/, "") : `http://localhost:${PORT}/promptly`;
 const BASE_PATH = LIVE ? new URL(BASE).pathname.replace(/\/$/, "") : "/promptly";
 const OUT = `${process.env.SHOTS ?? "/tmp/ui-audit"}/${VP}`;

@@ -9,7 +9,8 @@
 //      (`request.timing()` + Resource Timing), LCP/CLS/INP (PerformanceObserver), JS/CSS/görsel/medya ağırlığı, isteğe bağlı HAR.
 //
 //   node tests/perf/measure-requests.mjs [--root=out] [--label=sonra] [--json=sonuc.json] [--only=ana] [--guest-only] [--revisit]
-//   node tests/perf/measure-requests.mjs --live=https://aliq0330.github.io/promptly --har=perf-har --mobile
+//   ALLOW_LIVE_EGRESS=1 node tests/perf/measure-requests.mjs --live=https://aliq0330.github.io/promptly --har=perf-har --mobile
+//   (canlı kip Supabase Egress kotasını tüketir; ALLOW_LIVE_EGRESS=1 olmadan çalışmaz)
 //
 // Gereksinim: `playwright` (repoya bağımlılık eklenmez: `npm i --no-save playwright` ya da genel kurulum), `CHROMIUM_PATH` isteğe bağlı.
 import { chromium } from "playwright";
@@ -25,6 +26,10 @@ const args = Object.fromEntries(
   }),
 );
 const LIVE = typeof args.live === "string" ? args.live.replace(/\/$/, "") : null;
+// Canlı kip gerçek Supabase'ten veri indirir ve Egress kotasını (Free: 5 GB/ay) tüketir; yanlışlıkla çalışmasın.
+if (LIVE && process.env.ALLOW_LIVE_EGRESS !== "1") {
+  throw new Error("--live gerçek Supabase'e istek atar ve Egress kotasını tüketir. Bilerek çalıştırıyorsan ALLOW_LIVE_EGRESS=1 ekle.");
+}
 const ROOT = path.resolve(args.root ?? new URL("../../out", import.meta.url).pathname);
 const LABEL = args.label ?? (LIVE ? "canli" : "taklit");
 const ONLY = args.only ?? "";
