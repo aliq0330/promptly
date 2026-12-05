@@ -427,7 +427,8 @@ function DraftCard({
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <Link href={item.href} onClick={onContinue} className={buttonClassName({ size: "sm" })} data-draft-continue="">
+          {/* `replace`: taslaktan taslağa geçmek yazma ekranının içinde kalır, geçmişe kayıt eklemez (✕ tek adımda çıkar). */}
+          <Link href={item.href} replace onClick={onContinue} className={buttonClassName({ size: "sm" })} data-draft-continue="">
             {t("draft.continue")}
           </Link>
           <span className="min-w-0 flex-1 truncate text-caption text-text-muted">{current ? t("cs.drafts.currentOpen") : ""}</span>

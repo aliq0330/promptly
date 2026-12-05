@@ -224,7 +224,10 @@ export function CreateRequestForm() {
         },
         ownProfile,
       );
-      if (!leaving) router.push(`/requests/new?edit=${draft.id}`);
+      // Adres `?edit=` ile değişse de aynı form örneği yaşar: kilit açılmazsa sonraki "Paylaş" sessizce hiçbir şey yapmaz.
+      setIsSubmitting(false);
+      // `replace`: yazma ekranının içinde adres değişimi geçmişe kayıt eklemez, yoksa her taslak ✕'i bir adım daha geriye sarar.
+      if (!leaving) router.replace(`/requests/new?edit=${draft.id}`);
       return true;
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : t("draft.saveFailed"));

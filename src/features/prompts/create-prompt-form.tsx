@@ -442,7 +442,7 @@ export function CreatePromptForm() {
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      router.push(`/create?edit=${promptId}&outputFailed=${encodeURIComponent(message || "1")}`);
+      router.replace(`/create?edit=${promptId}&outputFailed=${encodeURIComponent(message || "1")}`);
       return false;
     }
   }
@@ -541,11 +541,14 @@ export function CreatePromptForm() {
       );
       const variablesSaved = await saveVariables(draft.id, variableDrafts);
       await saveDna(draft.id);
+      // Adres `?edit=` ile değişse de aynı form örneği yaşar: kilit açılmazsa sonraki "Paylaş" sessizce hiçbir şey yapmaz.
+      setIsSubmitting(false);
+      // `replace`: yazma ekranının içinde adres değişimi geçmişe kayıt eklemez, yoksa her taslak ✕'i bir adım daha geriye sarar.
       if (!variablesSaved) {
-        router.push(`/create?edit=${draft.id}&varsFailed=1`);
+        router.replace(`/create?edit=${draft.id}&varsFailed=1`);
         return false;
       }
-      if (!leaving) router.push(`/create?edit=${draft.id}`);
+      if (!leaving) router.replace(`/create?edit=${draft.id}`);
       return true;
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : t("draft.saveFailed"));
@@ -641,7 +644,7 @@ export function CreatePromptForm() {
       announcePublished();
       if (!variablesSaved) {
         // Prompt yayında ama değişkenleri yazılamadı: düzenleme ekranında uyarıyla aç (metindeki jetonlar "Tümünü tanımla" ile tek dokunuşta tanımlanır).
-        router.push(`/create?edit=${published.id}&varsFailed=1`);
+        router.replace(`/create?edit=${published.id}&varsFailed=1`);
         return;
       }
       router.push((await returnToTeam("prompt", published.id)) ?? (await returnToCommunity("prompt", published.id)) ?? promptHref(published));
