@@ -119,14 +119,14 @@ await scenario("2c. prompt: çıktı görseli telefonda kenardan kenara, kendi o
   const title = await box(page.locator("[data-detail-band] h1"));
   assert.ok(title.top >= b.bottom - 1, "title sits under the art on phones");
 }, { viewport: { width: 390, height: 844 } });
-await scenario("2f. prompt: tablette görsel ortada büyük (≤600px), başlık altında; masaüstünde yan yana (kapak ≤520px geniş)", "prompt", async ({ page }) => {
+await scenario("2f. prompt: tablette (md+) kapak solda, başlık sağında yan yana (kapak ≤46% genişlik, ≤600px yüksek)", "prompt", async ({ page }) => {
   const art = page.locator("[data-detail-band] figure button").first();
   await art.waitFor();
   const b = await box(art);
   const h = await art.evaluate((el) => el.getBoundingClientRect().height);
   const title = await box(page.locator("[data-detail-band] h1"));
-  assert.ok(h > 240 && h <= 601 && b.width > 390, `tablet art (${b.width}×${h})`);
-  assert.ok(title.top >= b.bottom - 1, "title under the art on tablets");
+  assert.ok(h > 200 && h <= 601 && b.width > 240 && b.width <= 820 * 0.47, `tablet art (${b.width}×${h})`);
+  assert.ok(title.left >= b.right - 1, "title beside the art on tablets");
 }, { viewport: { width: 820, height: 1180 } });
 await scenario("2g. prompt: masaüstünde kapak solda, başlık sağında (yan yana), kapak 300px'ten büyük", "prompt", async ({ page }) => {
   const art = page.locator("[data-detail-band] figure button").first();

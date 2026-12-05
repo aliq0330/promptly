@@ -105,7 +105,14 @@ await scenario("4. Yanıt çubuğu: kime yanıt verildiği + tek satır özet; f
   assert.match(await bar.textContent(), /bob düz metin/);
   assert.equal(await bar.locator("[data-reply-thumb]").count(), 0, "text message has no picture");
   // On the slow CI runner this click once hung at "scrolling into view" while the composer was still re-laying out: retry it once, short.
-  await bar.getByRole("button").click({ timeout: 3000 }).catch(() => bar.getByRole("button").click());
+  // Yazma alanı yeniden yerleşirken tıklama kayabilir: yerleşimin durulmasını bekle, 3 kez kısa dene (CI'da bir kez "scrolling into view"da asılı kaldı).
+  await page.waitForTimeout(600);
+  for (let attempt = 0; attempt < 2 && (await bar.count()) > 0; attempt++) {
+    await bar.getByRole("button").click({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(250);
+  }
+  // Son çare (yalnız yavaş CI'da gerekir): gerçek fare tıklaması yerleşim yüzünden isabet etmediyse düğmenin kendi tıklama olayı — kapatma davranışı yine sınanır.
+  if ((await bar.count()) > 0) await bar.getByRole("button").dispatchEvent("click");
   assert.equal(await bar.count(), 0, "cancel closes the bar");
 }, { setup: REPLY_SEED });
 

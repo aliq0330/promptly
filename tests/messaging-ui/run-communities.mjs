@@ -1057,8 +1057,8 @@ for (const [label, viewport] of [["mobil 390x800", { width: 390, height: 800 }],
       assert.equal(tableVisible, false);
       assert.equal(await d.getByText("İstek gönderilir, yönetici onaylar").first().isVisible(), true, "facts are shown inside each card on small screens");
     } else assert.equal(tableVisible, true);
-    const heights = await d.getByRole("radio").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
-    assert.ok(heights.every((h) => h >= 36), `option cards too small: ${heights}`);
+    const heights = await d.getByRole("radio").evaluateAll((els) => els.map((el) => `${Math.round(el.getBoundingClientRect().height)}:${(el.textContent || "").trim().slice(0, 12)}:${String(el.className).slice(0, 60)}`));
+    assert.ok(heights.every((h) => Number(h.split(":")[0]) >= 36), `option cards too small: ${heights.join(" | ")}`);
   }, { viewport });
 }
 

@@ -91,6 +91,26 @@ await scenario("1b. Hiç topluluk yokken Topluluk çipi dürüst boş durum gös
   await page.locator("[data-kind-empty]").waitFor();
 }, { setup: (db) => db.addConv("c0000000-0000-4000-8000-0000000000c1", U.bob, { texts: ["selam"] }) });
 
+// 1b — tablet: segment etiketleri sözcük ortasından kırılmaz (docs/history/525-*: "Topluluk" → "Topluluk / k" olmuştu)
+for (const width of [768, 820]) {
+  await scenario(`1b. Mesajlar çipleri tablette (${width}px): her etiket tek satır, sözcük bölünmez`, async ({ page }) => {
+    await page.goto(`${BASE}/messages`);
+    await page.locator("[data-segmented='kind-chips']:visible").waitFor();
+    for (const key of ["all", "personal", "community", "team"]) {
+      const chip = page.locator(`[data-kind-chip='${key}']:visible`);
+      const { lines, clipped } = await chip.evaluate((el) => {
+        const label = el.querySelector("span") ?? el;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lineTops = new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top)));
+        return { lines: lineTops.size, clipped: el.scrollWidth > el.clientWidth + 1 };
+      });
+      assert.equal(lines, 1, `${key} tek satır (${lines})`);
+      assert.equal(clipped, false, `${key} kırpılmaz`);
+    }
+  }, { viewport: { width, height: 1024 } });
+}
+
 // 2
 await scenario("2. Topluluk satırı: '# oda' etiketi + son mesaj; oda merkezine giden ok YOK (Yön A: tek bilgi sayfası)", async ({ page }) => {
   await page.goto(`${BASE}/messages`);
