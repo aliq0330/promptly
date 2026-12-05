@@ -20,6 +20,7 @@ import { boardItemHref, groupBoard } from "@/lib/team-center";
 import { projectLink } from "@/lib/team-projects";
 import { teamLink } from "@/lib/teams";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import { ASIDE_COLUMN_CLASS, ASIDE_GRID_CLASS } from "@/lib/page-columns";
 import { ProjectAccessEditor } from "./project-access-editor";
 import { ProjectRoleChip } from "./project-ui";
 import { useTeamChannelList } from "../team-chat-data";
@@ -73,7 +74,7 @@ export function TeamProjectsSection({ ctx }: { ctx: TeamCtx }) {
   }, [board]);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_var(--aside-w)]" data-testid="team-projects">
+    <div className={cn("space-y-5 xl:space-y-0", ASIDE_GRID_CLASS)} data-testid="team-projects">
       <section className="min-w-0 space-y-4 md:space-y-5">
         <WaitingStrip ctx={ctx} />
 
@@ -128,7 +129,7 @@ export function TeamProjectsSection({ ctx }: { ctx: TeamCtx }) {
         )}
       </section>
 
-      <aside className="min-w-0 space-y-4 max-lg:hidden" data-testid="team-overview-aside">
+      <aside className={cn(ASIDE_COLUMN_CLASS, "space-y-4")} data-testid="team-overview-aside">
         <MembersCard ctx={ctx} />
         <ActivityCard ctx={ctx} />
       </aside>

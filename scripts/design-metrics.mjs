@@ -41,6 +41,12 @@ const METRICS = [
     allow: ["components/ui/option-group.tsx", "components/ui/choice-group.tsx", "components/ui/swatch-group.tsx", "components/ui/menu-radio.tsx", "features/content/taxonomy-picker.tsx"],
     tsxOnly: true,
   }),
+  // Panel standardı (docs/history/524-*): yan sütun / ikinci bölme `xl`'de açılır (lg'de kenar çubuğu zaten 248 px yer tutar). `lg:grid-cols-[…px|rem|--aside-w …]` ya da `max-lg:hidden` yan sütunu yazan ekran,
+  // aynı tablette başka ekranlardan farklı panel sayısı gösterir. Bilinçli istisna (uygulama çubuğu olmayan tam ekran çalışma yüzeyleri) `allow` listesindedir.
+  className("lgSecondPane", "lg'de yan sütun / ikinci bölme (xl olmalı: lib/page-columns.ts)", /(^|[^\w-])lg:grid-cols-\[[^\]"'`]*(var\(--aside-w\)|\d+px|\d+(\.\d+)?rem)[^\]"'`]*\]/g, {
+    allow: ["features/content/compose.tsx", "features/content/compose-steps.tsx", "features/stories/story-creator.tsx", "features/prompt-compare/smart-merge-panel.tsx", "features/spaces/spaces-home.tsx"],
+    tsxOnly: true,
+  }),
   className("statusAlpha", "durum rengi alfa zemin (bg-*/10|12|15)", /bg-(success|warning|danger)\/(10|12|15)(?![\w-])/g),
   className("zArbitrary", "ham z-[…]", /(^|[^\w-])z-\[\d+\]/g),
   className("fontBoldSmall", "12–13px metinde font-bold/extrabold", /text-(caption|label)[^"'`]*\bfont-(bold|extrabold)\b|\bfont-(bold|extrabold)\b[^"'`]*text-(caption|label)/g),

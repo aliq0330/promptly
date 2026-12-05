@@ -511,7 +511,7 @@ export function StudioView() {
   return (
     <PageContainer>
       <PageHeader title={t("generate.title")} description={t("generate.subtitle")} />
-      <div className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:items-start">
+      <div className="mt-6 grid gap-6 sm:mt-8 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] xl:items-start">
         <div className="min-w-0 space-y-4">
           {/* KAYNAK: the prompt is the base, a preset an optional layer (docs/history/228-*) */}
           <section aria-labelledby="studio-source-title" className={STUDIO_CARD}>
@@ -837,7 +837,7 @@ export function StudioView() {
         </div>
 
         {/* SONUÇ */}
-        <div ref={resultsRef} className={`min-w-0 space-y-4 ${stick ? "lg:sticky lg:top-20 lg:self-start" : ""}`}>
+        <div ref={resultsRef} className={`min-w-0 space-y-4 ${stick ? "xl:sticky xl:top-20 xl:self-start" : ""}`}>
           <section aria-label={t("generate.results")} className={`${STUDIO_CARD} space-y-3`}>
             <h2 className={STUDIO_LABEL}>{t("generate.results")}</h2>
             {publishError && (

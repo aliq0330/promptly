@@ -26,6 +26,7 @@ import { groupNotificationsByDay, type NotificationDayGroup } from "@/lib/notifi
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
+import { SECOND_PANE_MIN_WIDTH } from "@/lib/page-columns";
 
 const GROUP_LABEL_KEYS: Record<NotificationDayGroup, TranslationKey> = {
   today: "notifications.groupToday",
@@ -45,7 +46,7 @@ function Inbox() {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useSearchParams();
-  const wide = useMinWidth(1024);
+  const wide = useMinWidth(SECOND_PANE_MIN_WIDTH);
   const { unreadCount, markAllRead, clearAll } = useNotifications();
   // `?view=snoozed` (Ayarlar → Ertelenenler) gibi bağlantılar o görünümle açılır.
   const [view, setView] = useState<NotificationView>(() => {
@@ -175,7 +176,7 @@ function Inbox() {
               ))}
             {list.status === "ready" && <LoadMore failed={list.moreFailed} hasMore={list.hasMore} loadingMore={list.loadingMore} onLoadMore={() => void list.loadMore()} auto />}
           </div>
-          <div className="min-w-0 flex-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+          <div className="min-w-0 flex-1 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto">
             {selected ? <NotificationDetail key={selected.key} card={selected} list={list} variant="panel" /> : list.status === "ready" ? <p className="rounded-lg card-flat p-10 text-center text-small text-text-muted">{t("nc.selectOne")}</p> : null}
           </div>
         </div>
