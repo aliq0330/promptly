@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { ArrowLeft } from "@/components/icons/arrow-left";
 import { Info } from "@/components/icons/info";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { MessagesSquare } from "@/components/icons/messages-square";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
+import { HUB_BLEED_CLASS, HUB_BLEED_TOP_CLASS } from "@/features/hub/hub-kit";
 import { BAND_TONE } from "../team-band";
 import { TeamMark } from "../team-ui";
 
@@ -67,7 +68,7 @@ export function DrillHeader({
   const { t } = useTranslation();
   const iconButton = "grid h-11 w-11 shrink-0 place-items-center rounded-sm text-text hover:bg-surface/60";
   return (
-    <header className={cn("-mx-3 px-2 pb-3 pt-1.5 sm:-mx-5 md:hidden", BAND_TONE[tone ?? "primary"] ?? BAND_TONE.primary)} data-drill-header>
+    <header className={cn("px-2 pb-3 pt-1.5 md:hidden", HUB_BLEED_CLASS, HUB_BLEED_TOP_CLASS, BAND_TONE[tone ?? "primary"] ?? BAND_TONE.primary)} data-drill-header>
       <div className="flex items-center">
         <Link href={backHref} aria-label={t("tp.page.up")} className={iconButton} data-drill-back>
           <ArrowLeft size={24} aria-hidden />
@@ -75,7 +76,7 @@ export function DrillHeader({
         <span className="min-w-0 flex-1 truncate px-1 text-caption text-text-secondary">{markName ? parent : null}</span>
         {chatHref && (
           <Link href={chatHref} aria-label={t("tp.page.openChat")} className={iconButton} data-drill-chat>
-            <MessageCircle size={24} aria-hidden />
+            <MessagesSquare size={24} aria-hidden />
           </Link>
         )}
         {onInfo && (

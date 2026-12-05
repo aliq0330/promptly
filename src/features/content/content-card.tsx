@@ -403,7 +403,7 @@ export function ContentCardPost({
       {children && <div className="mt-2 space-y-2 empty:hidden">{children}</div>}
       <div className="relative z-10 flex items-center gap-2 pt-3">
         {author ? (
-          <Link href={profileHref(author)} className="flex min-w-0 flex-1 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <Link href={profileHref(author)} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus">
             <Avatar src={author.avatarUrl} alt="" size={24} className="shrink-0" />
             <span className="min-w-0 truncate text-small font-medium text-text hover:text-primary-text">{name}</span>
           </Link>

@@ -32,12 +32,12 @@ import type { PromptContentType } from "@/types";
 function PromptInsightsSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg lg:col-span-1" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg xl:col-span-1" />
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-[7.5rem] rounded-lg" />
         ))}
-        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg lg:col-span-1" />
+        <Skeleton className="col-span-2 h-[7.5rem] rounded-lg xl:col-span-1" />
       </div>
       <Skeleton className="h-[22rem] rounded-xl" />
       <Skeleton className="h-[16rem] rounded-xl" />
@@ -123,14 +123,14 @@ export function PromptInsightsView() {
 
           {state.status === "ready" && (
             <div className="flex flex-col gap-5">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-                <InsightStatTile className="col-span-2 lg:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={state.data.summary.copies} previous={state.data.summary.prevCopies} days={period} />
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+                <InsightStatTile className="col-span-2 xl:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={state.data.summary.copies} previous={state.data.summary.prevCopies} days={period} />
                 <InsightStatTile icon={ImagePlus} label={t("insights.tile.results")} current={state.data.summary.results} previous={state.data.summary.prevResults} days={period} />
                 <InsightStatTile icon={Heart} label={t("insights.tile.reactions")} current={state.data.summary.reactions} previous={state.data.summary.prevReactions} days={period} />
                 <InsightStatTile icon={MessageCircle} label={t("insights.tile.comments")} current={state.data.summary.comments} previous={state.data.summary.prevComments} days={period} />
                 <InsightStatTile icon={Bookmark} label={t("insights.tile.saves")} current={state.data.summary.saves} previous={state.data.summary.prevSaves} days={period} />
                 <InsightStatTile
-                  className="col-span-2 lg:col-span-1"
+                  className="col-span-2 xl:col-span-1"
                   icon={Plug}
                   label={t("insights.tile.api")}
                   current={totalApiUses(state.data.summary).current}

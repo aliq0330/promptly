@@ -200,7 +200,7 @@ export const HUB_CARD_CHIP_CLASS = "rounded-xs bg-surface px-2 py-[3px] text-cap
 /** Sağ üst köşedeki "N yeni" / "2 onay" gibi dikkat rozeti (kapağın rengi ne olursa olsun okunsun diye beyaz zemin, turuncu metin). */
 export const HUB_CARD_BADGE_CLASS = "rounded-xs bg-surface px-2 py-[3px] text-caption font-semibold text-primary-text";
 export const HUB_CARD_CORNER_BUTTON_CLASS =
-  "grid h-8 w-8 place-items-center rounded-sm bg-surface/90 text-text-secondary shadow-xs transition-colors hover:bg-surface hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  "grid h-9 w-9 place-items-center rounded-sm bg-surface/90 text-text-secondary shadow-xs transition-colors hover:bg-surface hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 /** Kartın alt satırındaki küçük eylem düğmesi (36 px): birincil (Aç, Katıl) ya da kenarlıklı (tamamlanmış durum). */
 export const HUB_CARD_ACTION_CLASS = "h-9 shrink-0 px-[0.875rem] text-label";
