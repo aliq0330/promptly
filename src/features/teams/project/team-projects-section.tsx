@@ -243,7 +243,7 @@ function ActivityCard({ ctx }: { ctx: TeamCtx }) {
       <ul>
         {(rows ?? []).map((row, index) => (
           <li key={`${row.kind}-${row.at}-${index}`} className="border-t border-border-soft py-2 text-small first:border-t-0" data-activity={row.kind}>
-            <span className="font-semibold text-text">{row.actorName ?? t("tc.activity.someone")}</span> <span className="text-text">{t(ACTIVITY_KEY[row.kind], { title: row.title ?? "" })}</span>
+            <span className="font-semibold text-text">{row.actorName ?? t("tc.activity.someone")}</span> <span className="text-text">{t(ACTIVITY_KEY[row.kind], { title: row.title?.trim() || t("cs.untitled") })}</span>
             <span className="block text-caption text-text-muted">
               {formatRelativeTime(row.at, language)}
               {row.projectTitle ? ` · ${row.fileTitle ?? row.projectTitle}` : ""}

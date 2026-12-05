@@ -803,7 +803,8 @@ await scenario("38. Telefon (Merkez, mockup): kenardan kenara bant (im + ad üst
   const nameBox = await band.getByRole("heading", { name: "Atölye Mor" }).boundingBox();
   assert.ok(nameBox.y < chatBox.y, "ad düğmenin üstünde");
   assert.equal(await band.locator("[data-hub-band-kicker]").isVisible(), false, "etiket satırı telefonda yok (bilgi alt satırda)");
-  assert.match(await band.locator("[data-team-meta]").innerText(), /6 üye · Pazarlama ve tasarım · Sahip/);
+  assert.match(await band.locator("[data-team-meta]").innerText(), /6 üye · Sahip/);
+  assert.match(await band.locator("[data-hub-band-description]").innerText(), /Pazarlama ve tasarım/);
   await band.locator("[data-team-menu]").click();
   await band.locator("[data-team-menu-list]").waitFor();
   await band.locator("[data-team-invite-header]").waitFor();

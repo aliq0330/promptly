@@ -283,15 +283,9 @@ export function FeedTab(props: CommunityTabProps) {
         />
       ) : (
         <>
-          {pinned.length > 0 && (
-            <ContentGrid as="ul" columns={FEED_GRID_COLUMNS} aria-label={t("communities.feed.pinnedAria")}>
-              {pinned.filter((post) => post.id !== focusPost?.id).map((post) => (
-                <PostItem key={post.id} post={post} viewerId={viewerId} role={role} canPin={canPin} canModerate={canModerate} mode={engage} onToast={onToast} onPin={togglePin} onAction={setAction} onChanged={() => void refreshAll()} />
-              ))}
-            </ContentGrid>
-          )}
+          {/* Sabitlenenler ve akış TEK ızgarada: ayrı bir ızgaradaki tek sabit gönderi yarım genişlikte kalıp sağ yarıyı boş bırakıyordu. */}
           <ContentGrid as="ul" columns={FEED_GRID_COLUMNS}>
-            {posts.filter((post) => post.id !== focusPost?.id).map((post) => (
+            {[...pinned, ...posts].filter((post, index, all) => post.id !== focusPost?.id && all.findIndex((other) => other.id === post.id) === index).map((post) => (
               <PostItem key={post.id} post={post} viewerId={viewerId} role={role} canPin={canPin} canModerate={canModerate} mode={engage} onToast={onToast} onPin={togglePin} onAction={setAction} onChanged={() => void refreshAll()} />
             ))}
           </ContentGrid>

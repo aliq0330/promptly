@@ -28,7 +28,7 @@ export function Breadcrumbs({ crumbs }: { crumbs: DrillCrumb[] }) {
         <span key={`${index}-${crumb.label}`} className="inline-flex items-center gap-1.5">
           {index > 0 && <span aria-hidden>›</span>}
           {crumb.href && index < crumbs.length - 1 ? (
-            <Link href={crumb.href} className="hover:text-text hover:underline">
+            <Link href={crumb.href} className="inline-flex min-h-9 items-center hover:text-text hover:underline">
               {crumb.label}
             </Link>
           ) : (

@@ -269,7 +269,7 @@ function ThreadCommentNode({ comment, depth, tree }: { comment: PromptComment; d
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-text-muted">
-                <Link href={profileHref(comment.author)} className="text-body font-semibold text-text hover:underline">
+                <Link href={profileHref(comment.author)} className="tap-area text-body font-semibold text-text hover:underline" data-small-target="">
                   {comment.author.displayName}
                 </Link>
                 {isByOwner && <AuthorBadge />}

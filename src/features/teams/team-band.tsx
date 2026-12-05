@@ -126,9 +126,10 @@ export function TeamBand({
         </>
       }
       title={<h1 data-team-name="">{team.name}</h1>}
+      description={description || undefined}
       byline={
         <p className="min-w-0 truncate" data-team-meta data-team-header-block>
-          {[t("tm.card.members", { count: team.memberCount }), description].filter(Boolean).join(" · ")}
+          {t("tm.card.members", { count: team.memberCount })}
           <span className="lg:hidden"> · {role}</span>
           <span className="hidden lg:inline"> · {t("tp.header.projects", { count: team.spaceCount })}</span>
           {onlineCount > 0 && (

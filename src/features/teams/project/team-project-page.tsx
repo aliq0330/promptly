@@ -371,13 +371,13 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
         />
         <Breadcrumbs crumbs={[{ label: t("tc.tab.overview"), href: overview }, { label: t("tp.list.title"), href: overview }, { label: project.title }]} />
 
-        <header className={cn("hidden items-center gap-4 rounded-xl px-[18px] py-4 md:flex", BAND_TONE[project.tone] ?? BAND_TONE.primary)} data-project-header>
+        <header className={cn("hidden items-center gap-x-4 gap-y-3 rounded-xl px-[18px] py-4 md:flex md:flex-wrap xl:flex-nowrap", BAND_TONE[project.tone] ?? BAND_TONE.primary)} data-project-header>
           <button type="button" onClick={() => setExplorerOpen(true)} data-explorer-open="" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-small font-semibold text-text hover:bg-surface-soft xl:hidden">
             <List size={20} aria-hidden />
             {t("tf.explorer.open")}
           </button>
           <TeamMark name={project.title} tone={project.tone} solid size={56} className="rounded-lg" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[14rem] flex-1">
             <p className="text-caption font-semibold text-primary-text">
               {t("tp.page.kicker")} · {t("tc.proj.yourRole")}: {t(projectRoleLabelKey(myRole)).toLocaleUpperCase()}
             </p>

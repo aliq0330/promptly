@@ -122,13 +122,15 @@ export function HubControls({
   const { t } = useTranslation();
   return (
     <div className="my-[0.875rem] flex flex-wrap items-center gap-[0.625rem]" data-hub-controls="">
-      <span className="min-w-[5.625rem] flex-1 text-small text-text-muted" aria-live="polite">
-        {count}
-      </span>
+      {count != null && (
+        <span className="min-w-[5.625rem] flex-1 text-small text-text-muted" aria-live="polite">
+          {count}
+        </span>
+      )}
       {!hideSearch && (
         <form
           role="search"
-          className="w-full shrink-0 sm:w-[13.75rem]"
+          className={cn("shrink-0 sm:w-[13.75rem]", count != null ? "w-full" : "min-w-0 flex-1 sm:flex-none")}
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit?.();
@@ -398,8 +400,8 @@ export function HubDetailBand({
           <div className="absolute inset-0 bg-background/55" />
         </div>
       )}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 p-4 md:grid-cols-[auto_minmax(12rem,1fr)_auto] md:gap-x-5 md:p-5 xl:gap-x-6 xl:px-7 xl:py-6">
-        <div className={cn("relative shrink-0 overflow-hidden bg-surface md:row-span-3", BAND_ART_SIZE[artSize])} data-hub-band-art="">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 p-4 md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-5 md:p-5 xl:grid-cols-[auto_minmax(12rem,1fr)_auto] xl:gap-x-6 xl:px-7 xl:py-6">
+        <div className={cn("relative shrink-0 overflow-hidden bg-surface md:row-span-4 xl:row-span-3", BAND_ART_SIZE[artSize])} data-hub-band-art="">
           {art}
         </div>
         <div className="col-start-2 row-start-1 min-w-0">
@@ -414,7 +416,7 @@ export function HubDetailBand({
         )}
         {faces && <div className="mt-3 hidden min-w-0 md:col-start-2 md:row-start-3 md:block" data-hub-band-faces="">{faces}</div>}
         {(actions || menu) && (
-          <div className="col-span-2 row-start-3 mt-3 flex min-w-0 items-center gap-2 md:col-span-1 md:col-start-3 md:row-span-3 md:row-start-1 md:mt-0 md:max-w-sm md:self-center xl:max-w-none" data-hub-band-actions="">
+          <div className="col-span-2 row-start-3 mt-3 flex min-w-0 items-center gap-2 md:col-start-2 md:row-start-4 md:mt-3 xl:col-span-1 xl:col-start-3 xl:row-span-3 xl:row-start-1 xl:mt-0 xl:max-w-none xl:self-center" data-hub-band-actions="">
             {actions}
             {menu && <div className="shrink-0" data-hub-band-menu="">{menu}</div>}
           </div>

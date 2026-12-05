@@ -63,9 +63,14 @@ const relativeTimeFormatters: Record<Language, Intl.RelativeTimeFormat> = {
  * language` so this respects the site-wide language toggle (CLAUDE.md's i18n
  * audit).
  */
+/** Bu tarihten önceki / geçersiz zaman damgası "kayıt yok" demektir (boş tarih 1970'e düşer → "57 yıl önce" yazılmasın). */
+const MIN_PLAUSIBLE_TIME = Date.UTC(2000, 0, 1);
+
 export function formatRelativeTime(isoDate: string, language: Language = "tr"): string {
   const formatter = relativeTimeFormatters[language];
-  const diffSeconds = (new Date(isoDate).getTime() - Date.now()) / 1000;
+  const at = new Date(isoDate).getTime();
+  if (!Number.isFinite(at) || at < MIN_PLAUSIBLE_TIME) return "";
+  const diffSeconds = (at - Date.now()) / 1000;
   for (const [unit, secondsInUnit] of RELATIVE_TIME_UNITS) {
     if (Math.abs(diffSeconds) >= secondsInUnit) {
       return formatter.format(Math.round(diffSeconds / secondsInUnit), unit);

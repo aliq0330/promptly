@@ -52,7 +52,7 @@ export function NavRail({ desktop = false }: { desktop?: boolean }) {
   return (
     <aside data-app-chrome aria-label={t("nav.sidebarLabel")} className={cn("sticky top-0 z-(--z-nav) hidden h-dvh w-(--nav-rail-w) shrink-0 flex-col items-center border-r border-border-soft bg-surface px-1.5 pb-4 md:flex", desktop ? "" : "lg:hidden")}>
       <div className="flex h-16 items-center justify-center">
-        <Link href="/" className="rounded-md" aria-label="Promptly">
+        <Link href="/" className="inline-flex size-9 items-center justify-center rounded-md" aria-label="Promptly">
           <BrandMark size={34} />
         </Link>
       </div>

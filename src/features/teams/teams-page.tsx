@@ -396,7 +396,7 @@ function TeamCard({ team, approvals }: { team: TeamSummary; approvals: number })
             href={teamHubHref(team.id)}
             data-team-open-chat
             aria-label={t("tm.card.openChat")}
-            className="tap-area inline-flex items-center gap-1.5 rounded-sm p-1.5 text-text-secondary hover:bg-surface-soft"
+            className="inline-flex size-9 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-soft"
           >
             <MessagesSquare size={16} aria-hidden />
           </Link>

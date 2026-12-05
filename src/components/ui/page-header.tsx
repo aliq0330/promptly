@@ -67,7 +67,7 @@ export function SectionHeader({
       {href && (
         <Link
           href={href}
-          className="inline-flex shrink-0 items-center gap-1 text-label font-medium text-text-secondary transition-colors hover:text-primary-text"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 text-label font-medium text-text-secondary transition-colors hover:text-primary-text"
         >
           {resolvedLinkLabel}
           <ArrowRight size={16} />
