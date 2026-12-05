@@ -92,9 +92,9 @@ export function DetailBand({
   /** Topic pages (tag / category / tool, docs/history/211-*): on phones the small art sits BESIDE the title instead of above it. */
   compact?: boolean;
   /**
-   * Post detail pages (prompt / request / workflow / preset / result): the PICTURE is the page's main thing. On phones and
-   * tablets the art sits on its own blurred block — edge to edge on phones, centred and rounded on tablets — and the
-   * kicker / title / author lines sit UNDER it on the page colour; from `lg` it is the usual side-by-side band.
+   * Post detail pages (prompt / request / workflow / preset / result): the PICTURE is the page's main thing. On phones the
+   * art sits on its own blurred block, edge to edge, and the kicker / title / author lines sit UNDER it on the page
+   * colour; from `md` (tablets and up) it is the usual side-by-side band.
    */
   hero?: boolean;
   [data: `data-${string}`]: string | undefined;
@@ -104,14 +104,14 @@ export function DetailBand({
       <header
         data-detail-band
         {...rest}
-        className="relative isolate lg:bg-[var(--band-tint,var(--color-primary-soft))]"
+        className="relative isolate md:bg-[var(--band-tint,var(--color-primary-soft))]"
         style={tint ? ({ "--band-tint": bandTint(tint) } as CSSProperties) : undefined}
       >
         {before}
-        <div className="mx-auto flex w-full max-w-6xl flex-col lg:flex-row lg:items-end lg:gap-9 lg:px-8 lg:py-10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col md:flex-row md:items-end md:gap-9 md:px-6 md:py-10 lg:px-8">
           {/* The art block: its own tinted box below `lg` (the backdrop only fills it); from `lg` it dissolves (`contents`) so the
               backdrop and the ⋮ menu belong to the whole band again. */}
-          <div className="relative isolate flex flex-col items-center bg-[var(--band-tint,var(--color-primary-soft))] max-md:[&>span]:my-6 md:px-6 md:py-7 lg:contents lg:*:shrink-0">
+          <div className="relative isolate flex flex-col items-center bg-[var(--band-tint,var(--color-primary-soft))] max-md:[&>span]:my-6 md:contents md:*:shrink-0">
             {backdrop && (
               <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
                 <div className="absolute inset-0 scale-150 opacity-70 blur-3xl saturate-150">{backdrop}</div>
@@ -125,7 +125,7 @@ export function DetailBand({
             )}
             {art}
           </div>
-          <div className="min-w-0 flex-1 space-y-3 px-3 pt-5 sm:px-6 lg:px-0 lg:pt-0">
+          <div className="min-w-0 flex-1 space-y-3 px-3 pt-5 sm:px-6 md:px-0 md:pt-0">
             {kicker}
             {title}
             {byline}
@@ -146,7 +146,7 @@ export function DetailBand({
       {/* With a menu the band starts a little lower on phones/tablets, so the ⋮ sits above the art instead of on it. */}
       <div
         className={cn(
-          "relative mx-auto flex w-full max-w-6xl px-3 sm:px-6 lg:flex-row lg:items-end lg:gap-9 lg:px-8 lg:pb-10 lg:pt-10",
+          "relative mx-auto flex w-full max-w-6xl px-3 sm:px-6 md:flex-row md:items-end md:gap-9 md:pb-10 md:pt-10 lg:px-8",
           compact ? "flex-row items-center gap-4 pb-5" : "flex-col gap-6 pb-7",
           menu ? "pt-11" : compact ? "pt-5" : "pt-6",
         )}
@@ -156,8 +156,8 @@ export function DetailBand({
             {menu}
           </div>
         )}
-        <div className="flex min-w-0 shrink-0 flex-col items-center gap-3 lg:max-w-[42%] lg:items-start">{art}</div>
-        <div className={cn("min-w-0 flex-1 space-y-3", align === "center" && "flex flex-col items-center text-center lg:items-start lg:text-left")}>
+        <div className="flex min-w-0 shrink-0 flex-col items-center gap-3 md:max-w-[42%] md:items-start">{art}</div>
+        <div className={cn("min-w-0 flex-1 space-y-3", align === "center" && "flex flex-col items-center text-center md:items-start md:text-left")}>
           {kicker}
           {title}
           {byline}
@@ -190,7 +190,7 @@ export function DetailArt({
 }) {
   const { t } = useTranslation();
   return (
-    <figure className="flex w-full flex-col items-center gap-3 lg:w-[520px] lg:max-w-[46%] lg:items-start">
+    <figure className="flex w-full flex-col items-center gap-3 md:w-[520px] md:max-w-[46%] md:items-start">
       {onOpen ? (
         <button
           ref={buttonRef}
@@ -208,7 +208,7 @@ export function DetailArt({
         </div>
       )}
       <figcaption className="sr-only">{caption}</figcaption>
-      {thumbnails && <div className="flex flex-wrap justify-center gap-2 max-md:px-3 max-md:pb-3 lg:justify-start">{thumbnails}</div>}
+      {thumbnails && <div className="flex flex-wrap justify-center gap-2 max-md:px-3 max-md:pb-3 md:justify-start">{thumbnails}</div>}
     </figure>
   );
 }
@@ -557,7 +557,7 @@ export function AsideSection({
 export function ViewAllLink({ href }: { href: string }) {
   const { t } = useTranslation();
   return (
-    <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-primary-text transition-opacity hover:opacity-80">
+    <Link href={href} className="inline-flex min-h-9 shrink-0 items-center gap-1 text-caption font-medium text-primary-text transition-opacity hover:opacity-80">
       {t("common.viewAll")}
       <ArrowRight size={12} aria-hidden />
     </Link>

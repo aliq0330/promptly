@@ -82,7 +82,7 @@ export function OverviewTab({ onNavigate, members }: { onNavigate: (tab: SpaceTa
           <StatChip label={t("spaces.count.notes", { count: notes.length })} onClick={() => onNavigate("notes")} stat="notes" />
         </ScrollRow>
 
-        <div className="columns-2 gap-3 md:gap-4 lg:columns-3" role="list" aria-label={t("spaces.overview.wallAria")} data-testid="space-overview-wall">
+        <div className="columns-2 gap-3 md:gap-4 xl:columns-3" role="list" aria-label={t("spaces.overview.wallAria")} data-testid="space-overview-wall">
           {tiles.map((tile) => (
             <div key={tile.key} role="listitem" className="mb-3 break-inside-avoid md:mb-4">
               {"palette" in tile ? <PaletteTile palette={tile.palette} onOpen={() => onNavigate("palette")} /> : <ItemTile item={tile.item} onNavigate={onNavigate} />}

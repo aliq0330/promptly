@@ -5,7 +5,7 @@ import { Code2 } from "@/components/icons/code-2";
 import { Heart } from "@/components/icons/heart";
 import { ImagePlus } from "@/components/icons/image-plus";
 import { Lock } from "@/components/icons/lock";
-import { Mail } from "@/components/icons/mail";
+import { MessagesSquare } from "@/components/icons/messages-square";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { MessageCircleHeart } from "@/components/icons/message-circle-heart";
 import { MessageCircleQuestion } from "@/components/icons/message-circle-question";
@@ -144,8 +144,8 @@ export const NOTIFICATION_ICONS = {
   request_response_selected: CircleCheck,
   request_response_unselected: RotateCcw,
   request_response_closed: Lock,
-  message: Mail,
-  message_request: Mail,
+  message: MessagesSquare,
+  message_request: MessagesSquare,
   system: Bell,
   prompt_edited: Pencil,
   request_edited: Pencil,

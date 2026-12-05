@@ -20,7 +20,6 @@ import { SettingsLinkCard, SettingsLinkRow } from "@/features/settings/settings-
 import { supabase } from "@/lib/supabase/client";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { usePhoneDuplicateClass } from "@/components/layout/phone-title";
-import { cn } from "@/lib/utils";
 
 
 /**
@@ -46,11 +45,14 @@ export default function SettingsPage() {
   const iconClass = "text-text-secondary";
   return (
     <div className="mx-auto w-full max-w-[37.5rem] animate-rise-in px-3 pb-10 pt-2 sm:px-6 lg:px-8 lg:pt-6">
-      <header className={cn("sx-set-bar", duplicate)} style={{ marginLeft: 0 }}>
-        <div className="min-w-0">
-          <h1 className="sx-set-title">{t("nav.settings")}</h1>
-        </div>
-      </header>
+      {/* Başlık üst çubuktaki adla aynı: telefonda TÜM bant gizlenir (`.sx-set-bar` katmansız `display:flex` olduğu için sınıf başlığa değil sarmalayıcıya konur). */}
+      <div className={duplicate}>
+        <header className="sx-set-bar" style={{ marginLeft: 0 }}>
+          <div className="min-w-0">
+            <h1 className="sx-set-title">{t("nav.settings")}</h1>
+          </div>
+        </header>
+      </div>
       <p className="sx-set-lead">
         {t("settings.profileHintBefore")}{" "}
         <Link href="/profile/edit" className="font-medium text-primary-text hover:underline">

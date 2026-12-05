@@ -17,6 +17,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { useAuth } from "@/features/auth/auth-provider";
 import { type ContentSortKey } from "@/features/content/sort-select";
 import { ListControlRow, SadeTitle } from "@/features/content/list-control-row";
+import { CONTROL_ICON_BUTTON } from "@/features/content/section-menu";
 import { SheetChips, SheetSection } from "@/features/content/list-toolbar";
 import type { SectionMenuItem } from "@/features/content/section-menu";
 import { PromptCard } from "@/features/prompts/prompt-card";
@@ -68,6 +69,21 @@ interface Entry {
  * the same per-author fetchers the profile uses; RLS returns a member their
  * own private rows too.
  */
+/** İçe/Dışa aktar: kontrol satırındaki iki ikon düğmesi (ayrı bir satır açmaz). */
+function ExchangeButtons({ onImport, onExport }: { onImport: () => void; onExport: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <button type="button" onClick={onImport} aria-label={t("exchange.import.menu")} title={t("exchange.import.menu")} data-testid="my-content-import" className={CONTROL_ICON_BUTTON}>
+        <Upload size={24} aria-hidden />
+      </button>
+      <button type="button" onClick={onExport} aria-label={t("exchange.export.menu")} title={t("exchange.export.menu")} data-testid="my-content-export" className={CONTROL_ICON_BUTTON}>
+        <Download size={24} aria-hidden />
+      </button>
+    </>
+  );
+}
+
 export function MyContentView() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -247,6 +263,7 @@ export function MyContentView() {
   const searching = searchOpen || search !== "";
   const menuItems: SectionMenuItem<Kind>[] = kindTabs.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, meta: "count" in tab ? tab.count : undefined, dividerBefore: tab.key === "drafts" }));
 
+  const exchangeKind = kind === "requests" ? "request" : kind === "presets" ? "preset" : kind === "skills" ? "skill" : "workflow";
   return (
     <PageContainer className="space-y-5 pb-16 pt-3 sm:pt-5">
       <SadeTitle>{t("myContent.title")}</SadeTitle>
@@ -278,31 +295,17 @@ export function MyContentView() {
               }
         }
         create={kind === "drafts" ? undefined : createLinks[kind]}
+        trailing={
+          kind === "prompts" ? (
+            <ExchangeButtons onImport={() => setImportOpen(true)} onExport={() => setExportOpen(true)} />
+          ) : kind === "requests" || kind === "presets" || kind === "workflows" || kind === "skills" ? (
+            <ExchangeButtons
+              onImport={() => setContentExchange({ mode: "import", kind: exchangeKind })}
+              onExport={() => setContentExchange({ mode: "export", kind: exchangeKind })}
+            />
+          ) : undefined
+        }
       />
-      {kind === "prompts" && (
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setImportOpen(true)} data-testid="my-content-import">
-            <Upload size={16} />
-            {t("exchange.import.menu")}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setExportOpen(true)} data-testid="my-content-export">
-            <Download size={16} />
-            {t("exchange.export.menu")}
-          </Button>
-        </div>
-      )}
-      {(kind === "requests" || kind === "presets" || kind === "workflows" || kind === "skills") && (
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setContentExchange({ mode: "import", kind: kind === "requests" ? "request" : kind === "presets" ? "preset" : kind === "skills" ? "skill" : "workflow" })} data-testid="my-content-import">
-            <Upload size={16} />
-            {t("exchange.import.menu")}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setContentExchange({ mode: "export", kind: kind === "requests" ? "request" : kind === "presets" ? "preset" : kind === "skills" ? "skill" : "workflow" })} data-testid="my-content-export">
-            <Download size={16} />
-            {t("exchange.export.menu")}
-          </Button>
-        </div>
-      )}
       {searching && kind !== "drafts" && (
         <div className="relative">
           <Search size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />

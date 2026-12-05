@@ -261,7 +261,7 @@ export default function EditProfilePage() {
                   type="button"
                   onClick={() => toggleInterest(interest)}
                   className={cn(
-                    "rounded-sm border px-2.5 py-1 text-caption font-medium transition-colors",
+                    "min-h-9 rounded-sm border px-3 py-1 text-small font-medium transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-surface text-text-muted hover:text-text",

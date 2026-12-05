@@ -130,6 +130,27 @@ if (LIVE) {
     const href = found.find((h) => h && h.includes(frag));
     if (href && (!only || only.includes(label))) PAGES_TO_SHOOT.push([label, href.startsWith(BASE_PATH) ? href.slice(BASE_PATH.length) : href]);
   }
+  // Topluluk / ekip / Space ve ekip proje-dosya-pano sayfaları: listeden ilk gerçek kaydı bul (hesapta yoksa o sayfa atlanır).
+  const grab = async (listPath, frag, label) => {
+    await lp.goto(`${BASE}${listPath}`, { waitUntil: "load" });
+    await lp.waitForFunction(() => !document.querySelector(".skeleton-shimmer"), null, { timeout: 9000 }).catch(() => {});
+    await lp.waitForTimeout(800);
+    const hrefs = await lp.evaluate(() => Array.from(document.querySelectorAll("a[href]")).map((a) => a.getAttribute("href")));
+    const href = hrefs.find((h) => h && h.includes(frag));
+    if (href && (!only || only.includes(label))) PAGES_TO_SHOOT.push([label, href.startsWith(BASE_PATH) ? href.slice(BASE_PATH.length) : href]);
+    return href ? (href.startsWith(BASE_PATH) ? href.slice(BASE_PATH.length) : href) : null;
+  };
+  await grab("/communities", "/communities/local", "community");
+  await grab("/communities?tab=posts", "/communities/post/local", "community-post");
+  await grab("/spaces", "/spaces/local", "space");
+  const teamHref = await grab("/teams", "/teams/local", "team");
+  if (teamHref) {
+    const projHref = await grab(teamHref, "project=", "team-project");
+    if (projHref) {
+      const fileHref = await grab(projHref, "file=", "team-file");
+      if (fileHref) await grab(fileHref, "board=", "team-board");
+    }
+  }
   storageState = await ctx.storageState();
   await ctx.close();
   console.log(`canlı giriş tamam; ${PAGES_TO_SHOOT.length} sayfa taranacak`);
@@ -154,7 +175,10 @@ for (const [name, path] of PAGES_TO_SHOOT) {
       const entry = { page: name, size: sizeName, theme, path };
       try {
         await page.goto(BASE + path, { waitUntil: "load" });
-        await page.waitForTimeout(LIVE ? 3000 : 1200);
+        await page.waitForTimeout(LIVE ? 2000 : 1000);
+        // İskelet (yükleniyor) bitene kadar bekle (en çok 9 sn); aksi hâlde "boş ana alan" yanlış alarmı çıkar.
+        await page.waitForFunction(() => !document.querySelector(".skeleton-shimmer"), null, { timeout: 9000 }).catch(() => { entry.stillLoading = true; });
+        await page.waitForTimeout(400);
         entry.measured = await page.evaluate(measure, { minTarget: 36, checkTargets: touch });
         entry.consoleErrors = consoleErrors.filter((t) => !/Failed to load resource|net::ERR|favicon|WebSocket connection|realtime\/v1/i.test(t)).slice(0, 8);
         // Görüntü = gerçek kaydırma konumlarında görünür-alan DİLİMLERİ (-1, -2, …). Tam sayfa (fullPage) görüntü GÜVENİLMEZ:
@@ -197,6 +221,7 @@ for (const e of report) {
   if (m?.brokenImages.length) flags.push(`bozuk-görsel×${m.brokenImages.length}`);
   if (m?.gaps.length) flags.push(`boş-aralık×${m.gaps.length}`);
   if (m?.emptyMain) flags.push("boş-içerik");
+  if (e.stillLoading) flags.push("hâlâ-yükleniyor(9sn)");
   if (e.consoleErrors?.length) flags.push(`konsol-hata×${e.consoleErrors.length}`);
   if (flags.length) { issues += 1; console.log(`${e.page} @ ${e.size} ${e.theme}: ${flags.join(", ")}`); }
 }

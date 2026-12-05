@@ -174,7 +174,7 @@ export function CreatorStripSlot({ strips, ordinal }: { strips: CreatorStrips; o
           {t("creators.strip.title")}
         </h2>
         <div className="flex shrink-0 items-center gap-1">
-          <Link href="/discover?section=creators" data-creator-strip-all className="rounded-sm px-1 text-small font-medium text-text-secondary transition-colors duration-200 hover:text-text">
+          <Link href="/discover?section=creators" data-creator-strip-all className="inline-flex min-h-9 items-center rounded-sm px-1 text-small font-medium text-text-secondary transition-colors duration-200 hover:text-text">
             {t("common.viewAll")}
           </Link>
           <button

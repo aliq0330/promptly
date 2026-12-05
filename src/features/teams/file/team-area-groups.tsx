@@ -46,7 +46,7 @@ export function FileViewToggle({ view, onView, boardDisabled }: { view: "list" |
       value={view}
       onChange={onView}
       testId="area-view-toggle"
-      className="min-w-0 flex-1 md:max-w-56 md:flex-none [&>button]:min-h-11 md:[&>button]:min-h-9"
+      className="min-w-0 flex-1 md:max-w-64 md:flex-none [&>button]:min-h-11 md:[&>button]:min-h-9"
       options={[
         { key: "list", label: t("tf.viewMode.list"), icon: ListChecks, attrs: { "data-area-view": "list" } },
         { key: "board", label: t("tf.viewMode.board"), icon: Presentation, disabled: boardDisabled, hint: boardDisabled ? t("tf.viewMode.noBoard") : undefined, attrs: { "data-area-view": "board" } },

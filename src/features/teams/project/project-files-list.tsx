@@ -144,7 +144,7 @@ export function ProjectFilesList({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Thumb tone="plum" />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <Link href={legacy.href} data-project-main-area="" className="block truncate text-body font-semibold text-text after:absolute after:inset-0">
+                  <Link href={legacy.href} data-project-main-area="" data-small-target="" className="block truncate text-body font-semibold text-text after:absolute after:inset-0">
                     {t("tb.file.legacyTitle")}
                   </Link>
                   <p className="text-small text-text-secondary xl:hidden">{t("tp.home.sharedSub", { items: legacy.itemCount })}</p>
@@ -178,6 +178,7 @@ export function ProjectFilesList({
                         href={projectLink(teamId, project.id, { file: file.id })}
                         data-file-card={file.id}
                         data-project-file-card=""
+                        data-small-target=""
                         className="min-w-0 truncate text-body font-semibold text-text after:absolute after:inset-0"
                       >
                         {file.title}

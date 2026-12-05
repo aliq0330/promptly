@@ -25,7 +25,7 @@ export default function FollowingPage() {
 
   return (
     <PageContainer className="space-y-6">
-      <section className="space-y-3">
+      <section className="max-w-3xl space-y-3">
         <h1 className={cn("text-h1 font-bold text-text", duplicate)}>{t("nav.followingPeople")}</h1>
         <PagedListState list={followed} skeleton={<p className="py-10 text-center text-small text-text-muted">{t("common.loading")}</p>}>
           <CreatorList users={followed.items} />
