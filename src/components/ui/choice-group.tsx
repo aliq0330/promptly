@@ -74,7 +74,7 @@ export function ChoiceGroup<K extends string>({
           variant === "sx-seg" && selected && "on",
           variant === "sx-chips" && cn("chip", selected && "on"),
           variant === "pill" && cn("inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-4", selected ? "border-primary bg-primary-soft font-semibold text-primary-text" : "border-border-strong bg-surface font-medium text-text-secondary hover:bg-surface-soft"),
-          variant === "segmented" && cn("inline-flex min-h-9 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1.5 leading-tight", selected ? "bg-surface font-semibold text-primary-text shadow-xs" : "font-medium text-text-secondary hover:text-text"),
+          variant === "segmented" && cn("inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 leading-tight", selected ? "bg-surface font-semibold text-primary-text shadow-xs" : "font-medium text-text-secondary hover:text-text"),
           variant === "tile" && cn("flex flex-col items-center justify-center gap-1.5 rounded-sm border text-center leading-tight", iconOnly ? "h-12 px-0" : "min-h-18 px-2 py-2", selected ? "border-primary bg-primary-soft font-semibold text-primary-text" : "border-border-strong bg-surface font-medium text-text-secondary hover:bg-surface-soft"),
         )}
       >
@@ -94,7 +94,7 @@ export function ChoiceGroup<K extends string>({
       data-choice-group={testId}
       className={cn(
         variant === "pill" && "flex flex-wrap gap-2",
-        variant === "segmented" && "flex max-w-full overflow-x-auto rounded-sm bg-surface-soft p-0.5 scrollbar-none",
+        variant === "segmented" && "flex rounded-sm bg-surface-soft p-0.5",
         variant === "sx-seg" && "seg",
         variant === "sx-chips" && "chips",
         variant === "tile" && (iconOnly ? "grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2" : "grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2"),
