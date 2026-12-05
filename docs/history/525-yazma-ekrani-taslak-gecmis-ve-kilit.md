@@ -8,3 +8,11 @@ Kök neden iki parçaydı (507'nin kendisi değil, çok taslak akışını gör�
 2. **Geçmiş şişiyordu.** Yazma ekranı içindeki adres değişimleri (`?edit=` geçişi, `varsFailed`/`outputFailed` yönlendirmesi, taslaklar penceresinde "Devam et") `push` idi; her biri geçmişe bir `/create` kaydı ekliyor, ✕ (`useComposeLeave` → `router.back()`) önceki yazma ekranlarına dönüyordu. Hepsi `replace` oldu. Yayından sonra içeriğe gidiş `push` olarak kaldı.
 
 Not: ✕'in `router.back()` kullanması bilerek korundu (geldiği sayfaya dönmek). Dosyalar: `create-prompt-form.tsx`, `create-request-form.tsx`, `drafts-button.tsx`. Çeviri eklenmedi (görünen metin yok). Gerçek tarayıcıda/Supabase'e karşı denenmedi; `tsc` ve `eslint` temiz.
+
+## Ek: taslaktan Paylaş yayınlıyor ama ekranda kalıyor (asıl kök neden)
+
+Canlı Postgres günlüğü: `null value in column "type" of relation "prompt_variables" violates not-null constraint` (POST `/rest/v1/prompt_variables` → 400). `replaceVariablesForPrompt` düz metin değişkenlerde `type/options/config` göndermiyordu; aynı promptta tipli + düz değişken karışınca PostgREST toplu eklemede eksik anahtarı açık `NULL` yazar (sütun DEFAULT'u uygulanmaz) → ekleme reddedilir. Prompt zaten yayınlanmıştı, ama `saveVariables` `false` dönünce form "sayfada kal" yoluna girdi ve hata mesajı telefonda KAPALI olan "Kim görsün?" adımının içinde kaldığı için görünmedi.
+
+- `prompt-variables.ts`: bir satır tipliyse HER satır `type/options/config` taşır.
+- `create-prompt-form.tsx`: `publishError` oluşunca "Kim görsün?" adımı açılır ve oraya kaydırılır (`revealComposeField("compose-publish")`).
+- Bilinen zararsız gürültü: önizleme kartı `prompt_likes`'ı `prompt_id=in.(preview)` ile sorgular (400). Dokunulmadı.
