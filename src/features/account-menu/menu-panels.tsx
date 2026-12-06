@@ -20,7 +20,7 @@ import { useMenuOverview } from "./use-menu-overview";
 import { useTilePrefs } from "./use-tile-prefs";
 
 /**
- * Telefonda «Sen» TAM EKRAN sayfasıdır (docs/history/528-*; 462'deki alttan açılan kartın yerini aldı): üstte «Sen · Düzenle · ✕», arama, hero
+ * Telefonda «Sen» TAM EKRAN sayfasıdır (docs/history/529-*; 462'deki alttan açılan kartın yerini aldı): üstte «Sen · Düzenle · ✕», arama, hero
  * (profil + çevrimiçi/rahatsız etme), dikkat şeridi, Bento kısayollar, hızlı ayarlar, ayar dizini, çıkış. Aramada gövde yerini «odak» görünümü
  * (son aramalar, sık kullanılan ayarlar) ya da sonuçlar alır; Düzenle kısayol kutularını sıralar/gizler/boyutlar. `body`'ye taşınır (başlığın
  * yığın bağlamından çıkmak için), açıkken sayfa kaymaz, Esc kapatır, kapanınca odak tetikleyiciye döner.
@@ -136,7 +136,7 @@ function PanelButtons({ onNavigate }: { onNavigate: () => void }) {
 }
 
 /**
- * Tablet ve masaüstünde avatarın açtığı kompakt açılır panel (docs/history/528-*): üst çubuğun sağında, perdesiz, tek sütun. Kenar çubuğunda/rayda
+ * Tablet ve masaüstünde avatarın açtığı kompakt açılır panel (docs/history/529-*): üst çubuğun sağında, perdesiz, tek sütun. Kenar çubuğunda/rayda
  * zaten olan hedefler (Topluluklar, Ekipler, Spaces, Studio, Kaydedilenler…) burada TEKRARLANMAZ; arama yalnız ayarları + İçeriklerim/Profilim'i arar.
  * Tablet (`md–lg`) ayrıca dikkat şeridi ve rayda olmayan dört hedefi taşır (`lg:hidden`). Panel açıkken ⌘/Ctrl+K aramaya odaklanır.
  */

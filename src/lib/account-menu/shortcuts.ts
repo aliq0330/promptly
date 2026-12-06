@@ -1,5 +1,5 @@
 /**
- * «Sen» sayfasındaki kısayol kutularının düzeni (docs/history/528-*) — SAF kurallar: sıra, gizleme, boyut, varsayılana dönme ve saklama biçimi.
+ * «Sen» sayfasındaki kısayol kutularının düzeni (docs/history/529-*) — SAF kurallar: sıra, gizleme, boyut, varsayılana dönme ve saklama biçimi.
  * Tercih cihazda (`localStorage`, kişi başına) tutulur; bilinmeyen kimlik düşer, eksik olan varsayılan sırada sona eklenir (yeni bir kutu eklenince
  * eski tercih bozulmaz).
  */

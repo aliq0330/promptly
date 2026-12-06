@@ -12,7 +12,7 @@ import { listMyInvitations } from "@/lib/supabase/teams";
 import { fetchProjectTodos } from "@/lib/supabase/team-projects";
 
 /**
- * «Sen» menüsündeki kutuların ve dikkat şeridinin sayıları/küçük görselleri (docs/history/528-*). Hepsi mevcut okumalardır (yeni SQL yok);
+ * «Sen» menüsündeki kutuların ve dikkat şeridinin sayıları/küçük görselleri (docs/history/529-*). Hepsi mevcut okumalardır (yeni SQL yok);
  * menü ilk açıldığında bir kez, sonra en çok 2 dakikada bir tazelenir. Her parça AYRI hata verir: biri yüklenemezse yalnız o kutu süssüz çizilir
  * (rozet "0" diye yalan söylemek yerine yok sayılır → `null`). Modül tekili: kimlik değişince sayfa baştan yüklenir (CLAUDE.md §8.10).
  */

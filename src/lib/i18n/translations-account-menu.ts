@@ -1,5 +1,5 @@
 /**
- * «Sen» menüsü (docs/history/528-*) — TR/EN metinleri. `translations.ts` bu nesneyi açar. `am.s.<kimlik>` arama dizinindeki satır adı,
+ * «Sen» menüsü (docs/history/529-*) — TR/EN metinleri. `translations.ts` bu nesneyi açar. `am.s.<kimlik>` arama dizinindeki satır adı,
  * `am.k.<kimlik>` o satırın anahtar sözcükleri (aramada eşleşir, ekranda görünmez), `am.p.*` satırın yol bilgisidir.
  */
 export const accountMenuTranslations = {

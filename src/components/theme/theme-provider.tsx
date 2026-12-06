@@ -14,7 +14,7 @@ import {
  * palettes were removed, so there is no palette state, attribute or storage key any more.
  */
 export type Theme = "light" | "dark";
-/** Kişinin seçimi: açık, koyu ya da cihazı izle (docs/history/528-*). `theme` her zaman çözülmüş açık/koyudur. */
+/** Kişinin seçimi: açık, koyu ya da cihazı izle (docs/history/529-*). `theme` her zaman çözülmüş açık/koyudur. */
 export type ThemeMode = Theme | "system";
 
 interface ThemeContextValue {

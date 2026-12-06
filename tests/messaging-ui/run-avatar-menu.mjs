@@ -1,4 +1,4 @@
-// «Sen» menüsü (docs/history/528-*), ağ taklitli: telefonda TAM EKRAN sayfa (hero, Bento, hızlı ayarlar, ayar dizini, arama odak/sonuç, kısayol düzenleme),
+// «Sen» menüsü (docs/history/529-*), ağ taklitli: telefonda TAM EKRAN sayfa (hero, Bento, hızlı ayarlar, ayar dizini, arama odak/sonuç, kısayol düzenleme),
 // tablet/masaüstünde üst çubuktaki avatardan açılan kompakt panel. Gerçek Supabase'e/cihaza KARŞI DENENMEDİ; sayılar RPC taklitleriyle verilir.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";

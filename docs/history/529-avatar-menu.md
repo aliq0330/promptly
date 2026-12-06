@@ -1,4 +1,4 @@
-# 528 — «Sen» avatar menüsü (üst çubuk sağında; telefonda tam ekran sayfa, tablet/masaüstünde kompakt panel)
+# 529 — «Sen» avatar menüsü (üst çubuk sağında; telefonda tam ekran sayfa, tablet/masaüstünde kompakt panel)
 
 Kullanıcı üç mockup tuvali arasından seçti ve «birebir, eksiksiz uygula» dedi. `387-*`/`462-*`'deki «Sen» düzenini (rayın/kenar çubuğunun altındaki kart, telefonda alttan açılan menü) değiştirir.
 

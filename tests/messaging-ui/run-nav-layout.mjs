@@ -1,5 +1,5 @@
 // Gezinme yerleşimi (docs/history/387-*): bir hedef, bir yer. Masaüstü kenar çubuğu · tablet etiketli ray · telefon alt çubuk + «Sen» sayfası;
-// üst çubuk durum (arama · Odak · bildirim · mesaj) + en sağda «Sen» avatarı (docs/history/528-*: telefonda tam ekran sayfa, tablet/masaüstünde açılır panel;
+// üst çubuk durum (arama · Odak · bildirim · mesaj) + en sağda «Sen» avatarı (docs/history/529-*: telefonda tam ekran sayfa, tablet/masaüstünde açılır panel;
 // ray/kenar çubuğunda «Sen» kartı yok). Mesajlar hapı masaüstünde KALIR (kullanıcı kararı).
 // Ağ taklitli; gerçek Supabase'e/cihaza KARŞI DENENMEDİ.
 import { chromium } from "playwright";

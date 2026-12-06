@@ -22,7 +22,7 @@ import { AccountMenu, GuestAuthMenu } from "@/components/layout/account-menu";
 import { phoneTitleKey } from "@/lib/phone-chrome";
 
 /**
- * Üst çubuk. Tablet/masaüstü (md+) = DURUM, gezinme değil (docs/history/387-*): arama · Odak · bildirim · mesajlar · avatar («Sen» açılır paneli, docs/history/528-*).
+ * Üst çubuk. Tablet/masaüstü (md+) = DURUM, gezinme değil (docs/history/387-*): arama · Odak · bildirim · mesajlar · avatar («Sen» açılır paneli, docs/history/529-*).
  * TELEFON (<md, docs/history/462-*): solda logo + sayfanın adı, sağda avatar («Sen» tam ekran sayfasını açar). Odak, Mesajlar, Bildirimler ve arama (Keşfet)
  * alt çubuğa taşındı; üst çubukta tekrarlanmaz. Misafir "Giriş Yap" / "Kayıt Ol" (`GuestAuthMenu`) görür.
  */
@@ -114,7 +114,7 @@ export function Header() {
             )}
           </div>
         )}
-        {/* «Sen» (docs/history/528-*): her boyutta üst çubuğun en sağında — telefonda tam ekran sayfa, tablet/masaüstünde açılır panel. */}
+        {/* «Sen» (docs/history/529-*): her boyutta üst çubuğun en sağında — telefonda tam ekran sayfa, tablet/masaüstünde açılır panel. */}
         {status === "authenticated" && <AccountMenu />}
         {/* Members change the theme from the account menu; guests (no menu) keep the quick toggle here. */}
         {status === "unauthenticated" && <ThemeToggle />}

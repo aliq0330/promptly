@@ -1,5 +1,5 @@
 /**
- * «Sen» menüsünün arama dizini (docs/history/528-*) — SAF kurallar (React/Supabase yok, `node --test` ile sınanır).
+ * «Sen» menüsünün arama dizini (docs/history/529-*) — SAF kurallar (React/Supabase yok, `node --test` ile sınanır).
  * Dizin iki türdür: «Gidilecek yerler» (`go`) ve «Ayarlar» (`set`). Bir giriş görünen metnini çeviri anahtarlarından alır; burada yalnız
  * kimlik, anahtar, hedef ve satır içi denetim tanımı durur. Eşleme `label + path + kw` üzerinde, büyük/küçük harfe duyarsız, `tr` yerel ayarıyla
  * ("İ/ı" doğru küçülür) ve çok sözcüklü sorguda HER sözcük aranır (VE).

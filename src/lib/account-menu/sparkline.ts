@@ -1,5 +1,5 @@
 /**
- * «Sen» menüsündeki Yaratıcı paneli kutusunun çizgisi (docs/history/528-*) — SAF: günlük sayılardan SVG `points` metni üretir. Tek nokta ya da hepsi
+ * «Sen» menüsündeki Yaratıcı paneli kutusunun çizgisi (docs/history/529-*) — SAF: günlük sayılardan SVG `points` metni üretir. Tek nokta ya da hepsi
  * sıfırsa düz çizgi döner (boş seri hiçbir şey çizmez). Y ekseni ters (SVG), uçlarda `pad` kadar boşluk bırakılır.
  */
 export function sparklinePoints(series: readonly number[], width: number, height: number, pad = 2): string {

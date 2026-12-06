@@ -11,7 +11,7 @@ import { isSelfHidden } from "@/lib/presence";
 import { fetchMyCallSettings, type MyCallSettings } from "@/lib/supabase/calls";
 
 /**
- * «Sen» menüsünün satır içi denetimleri tek yerde (docs/history/528-*): çevrimiçi durumu, rahatsız etme saatleri, canlı bildirim kartı, görünüm, dil ve
+ * «Sen» menüsünün satır içi denetimleri tek yerde (docs/history/529-*): çevrimiçi durumu, rahatsız etme saatleri, canlı bildirim kartı, görünüm, dil ve
  * «kim arayabilir» değeri. Her denetim mevcut ayar deposunu/sağlayıcısını kullanır (ikinci bir durum kaynağı yoktur); kayıt başarısız olursa depo kendi
  * değerini geri alır ve burada `failed` işaretlenir (satırın altında kısa uyarı).
  */

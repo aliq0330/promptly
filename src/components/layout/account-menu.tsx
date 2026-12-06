@@ -66,7 +66,7 @@ function MenuLink({ href, icon: Icon, label, onNavigate }: { href: string; icon:
 }
 
 /**
- * «Sen» — üst çubuğun SAĞINDAKİ avatar (docs/history/528-*; 387'de rayın/kenar çubuğunun altındaki kartı, 462'de yalnız telefonun avatarıydı). Her boyutta
+ * «Sen» — üst çubuğun SAĞINDAKİ avatar (docs/history/529-*; 387'de rayın/kenar çubuğunun altındaki kartı, 462'de yalnız telefonun avatarıydı). Her boyutta
  * aynı tetikleyici: telefonda (`< md`) TAM EKRAN «Sen» sayfasını (`PhoneYouPage`), tablet/masaüstünde (`md+`) avatarın altında perdesiz kompakt bir açılır
  * paneli (`AccountPopoverPanel`) açar. Avatarın köşesindeki küçük ok "menü açar" der; açıkken avatar turuncu halkalıdır.
  */

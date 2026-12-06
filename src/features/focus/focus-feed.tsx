@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "@/components/icons/chevron-down";
@@ -278,6 +278,60 @@ function FocusMenu({ mediaOnly, onToggleMedia, muted, onToggleMuted }: { mediaOn
     </div>
   );
 }
+/* ------------------------------------------------------------------ card depth */
+
+/**
+ * The card transition of the phone feed (docs/history/528-*): while a finger / momentum carries the column, the two posts on screen shrink a little
+ * and round their corners the further they are from rest (`--focus-depth` 0..1 → `.focus-slide`, globals.css). The scroll itself stays the browser's
+ * (native snap + momentum); this only writes two numbers per frame on the slides in view. Every post is one screen high, so the position is arithmetic.
+ */
+function useFocusCardDepth(scrollerRef: RefObject<HTMLDivElement | null>, enabled: boolean, listKey: string) {
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !enabled) return;
+    let frame = 0;
+    let touched: HTMLElement[] = [];
+    const update = () => {
+      frame = 0;
+      const height = scroller.clientHeight;
+      if (height <= 0) return;
+      const position = scroller.scrollTop / height;
+      const next: HTMLElement[] = [];
+      for (let index = Math.floor(position); index <= Math.ceil(position); index += 1) {
+        const slide = scroller.children[index];
+        if (!(slide instanceof HTMLElement) || !slide.hasAttribute("data-slide-index")) continue;
+        slide.style.setProperty("--focus-depth", Math.min(1, Math.abs(index - position)).toFixed(3));
+        next.push(slide);
+      }
+      for (const slide of touched) if (!next.includes(slide)) slide.style.removeProperty("--focus-depth");
+      touched = next;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      for (const slide of touched) slide.style.removeProperty("--focus-depth");
+    };
+  }, [scrollerRef, enabled, listKey]);
+}
+
+/** A thin progress rail on the phone's left edge: up to five posts around the active one, the active one a tall pill. Decorative — the column itself is the control. */
+function FocusPostRail({ active, total }: { active: number; total: number }) {
+  if (total < 2) return null;
+  const shown = Math.min(total, 5);
+  const first = Math.max(0, Math.min(active - 2, total - shown));
+  return (
+    <div aria-hidden data-focus-rail="" className="pointer-events-none absolute left-1.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-start gap-1.5 md:hidden max-md:group-data-[sheet=fill]/stage:opacity-0">
+      {Array.from({ length: shown }, (_, offset) => first + offset).map((index) => (
+        <span key={index} className={cn("w-1 rounded-full transition-[height,background-color,opacity] duration-300 ease-soft", index === active ? "h-8 bg-primary" : "h-3.5 bg-on-art opacity-40")} />
+      ))}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------------ screen */
 
 function FocusScreen() {
@@ -334,6 +388,7 @@ function FocusScreen() {
   // Which list (tab + filter) the slides were positioned for — a new list opens at its own start.
   const positionedFor = useRef<string | null>(null);
   const total = items.length;
+  useFocusCardDepth(scrollerRef, !isDesktop && !reducedMotion, `${memoryKey}:${loading}:${total}`);
 
   // Scroll position that puts a slide at the top of the column (each post is one screen high).
   const slideTop = (slide: HTMLElement) => slide.offsetTop;
@@ -645,10 +700,12 @@ function FocusScreen() {
                     )}
                   >
                     {items.map((item, index) => (
-                      <FocusFeedSlide key={feedItemKey(item)} item={item} index={index} active={index === active} near={focusFeedIsNear(index, active)} editing={editingFor(item)} />
+                      <FocusFeedSlide key={feedItemKey(item)} item={item} index={index} active={index === active} near={focusFeedIsNear(index, active)} editing={editingFor(item)} next={items[index + 1]} />
                     ))}
                     <FeedEndSlide index={total} hasMore={hasMore} loadingMore={loadingMore} failed={failed} onRetry={() => void loadMore()} onTop={() => go(0)} onClose={close} />
                   </div>
+
+                  {!isDesktop && !sheetOpen && <FocusPostRail active={activeIndex} total={total} />}
 
                   {/* From `md`: ‹ › page through a post's results; ↑ ↓ step between posts. */}
                   {activeResults > 1 && (

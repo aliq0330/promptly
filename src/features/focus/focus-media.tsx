@@ -171,7 +171,7 @@ function ResultImage({ cover, priority, near }: { cover: FocusFeedCover; priorit
 
 /**
  * A post's results (docs/history/436-*): one full-bleed picture per result in a sideways scroll-snap row — a swipe (or ← →) pages through them,
- * the vertical swipe stays the feed's. `onIndex` reports the result in view for the "1/4 sonuç" chip.
+ * the vertical swipe stays the feed's (`touch-pan-y`: with `pan-x` alone a finger that lands on the picture could never scroll the column — docs/history/528-*). `onIndex` reports the result in view for the "1/4 sonuç" chip.
  */
 export function ResultsRow({ covers, active, near, onIndex }: { covers: FocusFeedCover[]; active: boolean; near: boolean; onIndex: (index: number) => void }) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -197,7 +197,7 @@ export function ResultsRow({ covers, active, near, onIndex }: { covers: FocusFee
       ref={rowRef}
       data-results-row=""
       data-count={covers.length}
-      className="scrollbar-none absolute inset-0 flex touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
+      className="scrollbar-none absolute inset-0 flex touch-pan-x touch-pan-y snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
     >
       {covers.map((cover, index) => (
         <ResultImage key={`${index}:${cover.url}`} cover={cover} priority={active && index === 0} near={near && (index === 0 || active)} />

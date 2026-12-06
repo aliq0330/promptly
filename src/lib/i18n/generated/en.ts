@@ -7826,6 +7826,7 @@ const dictionary: Record<string, string> = {
   "focusFeed.readyToCopy": "Ready to copy · {{count}} characters",
   "focusFeed.repliesCount": "{{count}} replies",
   "focusFeed.workflowStrip": "{{count}} steps · also runs automatically with your own key",
+  "focusFeed.nextUp": "Next · {{title}}",
   "focusFeed.openSkill": "Open Skill",
   "focusFeed.openCard": "Open the prompt card",
   "focusFeed.stepFallback": "Step {{n}}",

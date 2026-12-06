@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DEFAULT_TILE_PREFS, TILE_PREFS_KEY, isDefaultTilePrefs, parseTilePrefs, serializeTilePrefs, type TilePrefs } from "@/lib/account-menu/shortcuts";
 
-/** Kısayol kutularının düzeni (docs/history/528-*): kişi başına, bu cihazda (`localStorage`). Yazılamazsa oturum boyu bellekte kalır. */
+/** Kısayol kutularının düzeni (docs/history/529-*): kişi başına, bu cihazda (`localStorage`). Yazılamazsa oturum boyu bellekte kalır. */
 export function useTilePrefs(): { prefs: TilePrefs; update: (next: TilePrefs) => void } {
   const { user } = useAuth();
   const key = user ? `${TILE_PREFS_KEY}:${user.id}` : null;

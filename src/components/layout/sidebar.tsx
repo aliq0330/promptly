@@ -16,7 +16,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 
 /**
  * Masaüstü (lg+): 248 px kenar çubuğu (docs/history/387-*). Sıra: marka · Oluştur · gezinme grupları (başlıksız · Çalışma · Kütüphane)
- * («Sen» avatarı üst çubuğun sağındadır, docs/history/528-*; altta hesap kartı yok). Tablet için ayrı ince ray (`NavRail`), telefon için alt çubuk (`MobileNav`).
+ * («Sen» avatarı üst çubuğun sağındadır, docs/history/529-*; altta hesap kartı yok). Tablet için ayrı ince ray (`NavRail`), telefon için alt çubuk (`MobileNav`).
  */
 export function Sidebar() {
   const pathname = usePathname();

@@ -16,7 +16,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { hasSwitchOrigin, returnToOwnAccount, SWITCH_OWNER_USERNAME } from "@/lib/supabase/account-switch";
 import { cn } from "@/lib/utils";
 
-/** Hesap eylemleri tek yerde (docs/history/387-*, 528-*): menü kapanınca bile yaşaması gereken durum (hesap değiştirme penceresi) sahibi bileşendedir. */
+/** Hesap eylemleri tek yerde (docs/history/387-*, 529-*): menü kapanınca bile yaşaması gereken durum (hesap değiştirme penceresi) sahibi bileşendedir. */
 export function useAccountActions(close: () => void) {
   const router = useRouter();
   const { signOut } = useAuth();

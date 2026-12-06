@@ -7826,6 +7826,7 @@ const dictionary: Record<string, string> = {
   "focusFeed.readyToCopy": "Kopyalamaya hazır · {{count}} karakter",
   "focusFeed.repliesCount": "{{count}} yanıt",
   "focusFeed.workflowStrip": "{{count}} adım · kendi anahtarınla otomatik de çalışır",
+  "focusFeed.nextUp": "Sonraki · {{title}}",
   "focusFeed.openSkill": "Beceriyi aç",
   "focusFeed.openCard": "Prompt kartını aç",
   "focusFeed.stepFallback": "Adım {{n}}",

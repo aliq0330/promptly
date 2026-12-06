@@ -158,7 +158,7 @@ await scenario("9 hidden while the compose screen or the story viewer is open (s
   assert.equal(await notice(page).evaluate((el) => getComputedStyle(el).visibility), "visible", "and it comes back");
 });
 
-await scenario("10 desktop: terms and privacy links in the «Sen» panel opened from the avatar in the header (docs/history/528-*)", async ({ page }) => {
+await scenario("10 desktop: terms and privacy links in the «Sen» panel opened from the avatar in the header (docs/history/529-*)", async ({ page }) => {
   await page.goto(BASE + "/settings/");
   await page.locator("header[data-app-header] [data-header-you]").click();
   const panel = page.locator("[data-account-popover] [data-menu-footer]");
