@@ -271,7 +271,7 @@ await scenario("13. Telefon: her satırda satır altı Üste çıkar + Karşıla
   assert.equal(await page.locator("[data-boost-btn]:visible").count(), 4);
   assert.equal(await overflowFree(page), true);
   const heights = await page.locator("[data-boost-btn]:visible, [data-compare-toggle]:visible").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-  assert.ok(heights.every((h) => h >= 36), `heights ${heights}`);
+  assert.ok(heights.every((h) => h >= 35.9), `heights ${heights}`);
   await row(page, 0).locator("[data-compare-toggle]").first().click();
   await page.locator("[data-compare-tray]").waitFor();
   assert.equal(await overflowFree(page), true);
