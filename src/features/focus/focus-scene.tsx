@@ -1,33 +1,21 @@
 "use client";
 
-import { memo, useContext, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { memo, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronUp } from "@/components/icons/chevron-up";
-import { Reply } from "@/components/icons/reply";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
 import { Avatar } from "@/components/ui/avatar";
-import { useAuth } from "@/features/auth/auth-provider";
-import { CopyPromptButton } from "@/features/prompts/copy-prompt-button";
-import { FollowButton } from "@/features/profile/follow-button";
-import { postMeta } from "@/features/prompts/post-header";
 import type { PostFeedItem } from "@/features/feed/types";
-import { focusFeedCover, focusFeedImages, focusFeedLayout, focusFeedPrimaryAction, focusFeedTone, type FocusTone } from "@/lib/focus-feed";
-import { focusSheetGesture } from "@/lib/focus-sheet";
+import { focusFeedCover, focusFeedImages, focusFeedLayout, focusFeedTone, type FocusTone } from "@/lib/focus-feed";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import type { Language } from "@/lib/i18n/translations";
 import { presetParameterEntries } from "@/lib/preset-utils";
-import { summarizeWorks } from "@/lib/prompt-works";
-import { SKILL_COMPAT_LABEL, skillLabelText } from "@/lib/skills/categories";
-import { cn, profileHref, workflowHref } from "@/lib/utils";
-import type { UserProfile } from "@/types";
-import { FocusPanelContext, HIDE_WHILE_SHEET } from "./focus-context";
+import { cn, profileHref } from "@/lib/utils";
+import { FocusPanelContext, HIDE_WHILE_FILL } from "./focus-context";
 import { FocusFeedRail } from "./focus-feed-rail";
 import { usePromptFill, type PromptFill } from "./focus-fill";
 import { PlayableMedia, ResultsRow } from "./focus-media";
-import { itemHref, modelOf, RequestBrief, RequestStatus, SkillBrief, type SlideModel } from "./focus-structures";
-import { FocusPromptLine, FocusPromptWords } from "./focus-words";
-import { usePromptOutput, usePromptWorks, useWorkflowFocusSteps } from "./use-focus-data";
+import { modelOf, RequestBrief, RequestStatus, SkillBrief, type SlideModel } from "./focus-structures";
+import { FocusPhonePage } from "./focus-phone-page";
+import { FocusPromptWords } from "./focus-words";
+import { usePromptOutput, useWorkflowFocusSteps } from "./use-focus-data";
 
 /**
  * One post of Odak, the "Sahne" (docs/history/436-*, the A + C merge): a full screen of the vertical feed. The post's own content is the scene —
@@ -50,39 +38,6 @@ const TONE_FADE: Record<FocusTone, string> = {
   workflow: "from-focus-workflow",
   skill: "from-focus-skill",
 };
-
-/* ------------------------------------------------------------------- byline */
-
-/** The slide's author line: avatar, name with "Takip Et" beside it (not for yourself), @user · time under. */
-function SlideByline({ author, createdAt, language, near }: { author: UserProfile; createdAt: string; language: Language; near: boolean }) {
-  const { user } = useAuth();
-  const href = profileHref(author);
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
-        <Avatar src={author.avatarUrl} alt={author.displayName} size={40} />
-      </Link>
-      <div className="min-w-0 leading-tight">
-        <div className="flex min-w-0 items-center gap-2">
-          <Link href={href} className="min-w-0 truncate text-label font-semibold text-on-art hover:underline">
-            {author.displayName}
-          </Link>
-          {near && user?.id !== author.id && <FollowButton user={author} tone="art" className="shrink-0" />}
-        </div>
-        <p className="mt-0.5 truncate text-caption text-on-art-muted">{postMeta(author.username, createdAt, language)}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The short facts under the title: kind · tool · the kind's own count · (prompts) how many people it worked for. */
-function metaLine(item: PostFeedItem, model: SlideModel, worksYes: number, t: ReturnType<typeof useTranslation>["t"]): string {
-  const parts: string[] = [model.typeLabel];
-  if (model.tool) parts.push(model.tool);
-  if (item.kind === "workflow") parts.push(t("workflow.stepCount", { count: String(item.data.stepCount) }));
-  if (worksYes > 0) parts.push(t("focusFeed.workedFor", { count: String(worksYes) }));
-  return parts.join(" · ");
-}
 
 /* -------------------------------------------------------------- scene bodies */
 
@@ -174,7 +129,7 @@ function SceneBody({
   const { t } = useTranslation();
   const hasVariables = (fill?.variables.length ?? 0) > 0;
   return (
-    <div className="absolute inset-0 px-6 pt-[calc(6rem+env(safe-area-inset-top))] max-md:pr-[5rem] max-md:pb-[17rem] md:p-8">
+    <div className="absolute inset-0 px-6 pt-[calc(6rem+env(safe-area-inset-top))] max-md:pr-[5rem] max-md:pb-6 max-md:group-data-[sheet=fill]/stage:pb-[9rem] md:p-8">
       <div className="relative h-full overflow-hidden">
         <div className="flex flex-col gap-4">
           <SceneLabel
@@ -224,168 +179,6 @@ function SceneBody({
   );
 }
 
-/* -------------------------------------------------------------- prompt strip */
-
-/** The strip's big button — what the post's kind does (`focusFeedPrimaryAction`): copy the filled prompt, answer a request, try a preset, run a workflow, open a Skill. */
-function PeekAction({ item, fill }: { item: PostFeedItem; fill: PromptFill | null }) {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  const action = focusFeedPrimaryAction(item, user?.id ?? null);
-  const pill = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-label font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
-  const attr = { "data-focus-peek-action": action };
-  switch (action) {
-    case "copy":
-      return item.kind === "prompt" ? (
-        <span {...attr}>
-          <CopyPromptButton text={fill?.text ?? item.data.promptText} promptId={item.data.id} variant="primary" size="md" className="h-11 gap-2 whitespace-nowrap rounded-sm px-5 text-label font-semibold" />
-        </span>
-      ) : null;
-    case "reply":
-      return item.kind === "request" ? (
-        <Link href={`/create?answerRequest=${item.data.id}`} className={pill} {...attr}>
-          <Reply size={20} aria-hidden />
-          {t("request.reply")}
-        </Link>
-      ) : null;
-    case "detail":
-      return (
-        <Link href={itemHref(item)} className={pill} {...attr}>
-          {t("focusFeed.openDetail")}
-        </Link>
-      );
-    case "tryPreset":
-      return item.kind === "preset" ? (
-        <Link href={`/studio?preset=${encodeURIComponent(item.data.id)}`} className={pill} {...attr}>
-          <SlidersHorizontal size={20} aria-hidden />
-          {t("presetTry.button")}
-        </Link>
-      ) : null;
-    case "runWorkflow":
-      return item.kind === "workflow" ? (
-        <Link href={`${workflowHref(item.data)}${workflowHref(item.data).includes("?") ? "&" : "?"}run=1`} className={pill} {...attr}>
-          {t("workflow.run.start")}
-        </Link>
-      ) : null;
-    case "openSkill":
-      return (
-        <Link href={itemHref(item)} className={pill} {...attr}>
-          <Sparkles size={20} aria-hidden />
-          {t("focusFeed.openSkill")}
-        </Link>
-      );
-  }
-}
-
-/** A value chip of the strip: "ton: teknik" / "ton: boş" — the variable and what it is set to right now. */
-function ValueChip({ name, value, empty }: { name: string; value: string; empty: string }) {
-  return (
-    <span className="inline-flex h-7 max-w-full min-w-0 shrink-0 items-center rounded-sm bg-secondary-soft px-3 text-caption font-semibold text-secondary">
-      <span className="truncate">
-        {name}: {value || empty}
-      </span>
-    </span>
-  );
-}
-
-/**
- * The prompt strip (docs/history/436-*): the card's closed state, a thin bar at the screen's foot. Its left side opens the card
- * (a tap, or a drag up); its right side is the post kind's one big action — copying needs no panel.
- */
-function FocusPeek({ item, model, fill, textScene }: { item: PostFeedItem; model: SlideModel; fill: PromptFill | null; textScene: boolean }) {
-  const { t, language } = useTranslation();
-  const { openSheet } = useContext(FocusPanelContext);
-  const drag = useRef<{ y: number; t: number } | null>(null);
-  const handlers = {
-    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-      if (event.pointerType === "mouse") return;
-      drag.current = { y: event.clientY, t: performance.now() };
-    },
-    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-      const start = drag.current;
-      drag.current = null;
-      if (start && focusSheetGesture(event.clientY - start.y, performance.now() - start.t) === "up") openSheet(item);
-    },
-    onPointerCancel: () => {
-      drag.current = null;
-    },
-  };
-  const prompt = item.kind === "prompt" ? item.data : null;
-  const variableCount = fill?.variables.length ?? 0;
-  const empty = t("focusFeed.varEmpty");
-  const chips = fill?.variables.filter((variable) => fill.visible[variable.name] !== false) ?? [];
-
-  const label = prompt ? (
-    <span className="flex items-center gap-1.5 text-caption font-semibold text-on-art-muted">
-      {textScene && variableCount > 0 ? t("focusFeed.variables") : t("focusFeed.promptLabel")}
-      {!textScene && variableCount > 0 && <span className="text-secondary">· {t("focusFeed.variableCount", { count: String(variableCount) })}</span>}
-      <ChevronUp size={16} aria-hidden />
-    </span>
-  ) : (
-    <span className="flex items-center gap-1.5 text-caption font-semibold text-on-art-muted">
-      {model.typeLabel}
-      <ChevronUp size={16} aria-hidden />
-    </span>
-  );
-
-  let line: ReactNode = null;
-  if (prompt) {
-    line =
-      textScene && variableCount > 0 ? (
-        <span className="flex min-w-0 gap-2 overflow-hidden">
-          {chips.slice(0, 2).map((variable) => (
-            <ValueChip key={variable.id} name={variable.name} value={fill?.values[variable.name] ?? ""} empty={empty} />
-          ))}
-          {chips.length > 2 && <ValueChip name="+" value={String(chips.length - 2)} empty={empty} />}
-        </span>
-      ) : textScene ? (
-        <span className="text-caption text-on-art-muted">{t("focusFeed.readyToCopy", { count: prompt.promptText.length.toLocaleString() })}</span>
-      ) : (
-        <FocusPromptLine prompt={prompt} fill={fill} />
-      );
-  } else if (item.kind === "request") {
-    line = <span className="text-caption text-on-art-muted">{t("focusFeed.repliesCount", { count: String(item.data.responseCount) })}</span>;
-  } else if (item.kind === "preset") {
-    const count = presetParameterEntries(item.data, language).length;
-    line = count > 0 ? <span className="text-caption text-on-art-muted">{t("preset.paramCount", { count })}</span> : null;
-  } else if (item.kind === "workflow") {
-    line = <span className="text-caption text-on-art-muted">{t("focusFeed.workflowStrip", { count: String(item.data.stepCount) })}</span>;
-  } else if (item.kind === "skill") {
-    line = (
-      <span className="truncate text-caption text-on-art-muted">
-        {item.data.compat.map((tool) => skillLabelText(SKILL_COMPAT_LABEL[tool], t)).join(", ")}
-        {` · v${item.data.version}`}
-      </span>
-    );
-  }
-
-  return (
-    <div
-      data-focus-peek=""
-      {...handlers}
-      className={cn(
-        HIDE_WHILE_SHEET,
-        "absolute inset-x-0 bottom-0 z-20 touch-none rounded-t-xl border-t border-on-art-faint/40 bg-story-stage/95 px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden",
-      )}
-    >
-      <span aria-hidden className="mx-auto mb-2 block h-1 w-10 rounded-full bg-border-strong" />
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => openSheet(item)}
-          aria-haspopup="dialog"
-          aria-label={t("focusFeed.openCard")}
-          data-focus-peek-open=""
-          className="flex min-h-11 min-w-0 flex-1 flex-col items-stretch justify-center gap-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          {label}
-          {line}
-        </button>
-        <PeekAction item={item} fill={fill} />
-      </div>
-    </div>
-  );
-}
-
 /* --------------------------------------------------------------------- slide */
 
 /**
@@ -406,9 +199,8 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
   /** The variable of THIS post the picker is open on (text scene: its chip is ringed). */
   editing: string | null;
 }) {
-  const { t, language } = useTranslation();
-  const { editVariable } = useContext(FocusPanelContext);
-  const titleId = useId();
+  const { t } = useTranslation();
+  const { editVariable, desktop } = useContext(FocusPanelContext);
   const model = modelOf(item, t);
   const cover = focusFeedCover(item);
   const layout = focusFeedLayout(item);
@@ -419,8 +211,6 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
   const tone = focusFeedTone(item, playableWithoutMedia);
   const images = layout === "visual" ? focusFeedImages(item) : [];
   const fill = usePromptFill(prompt, near);
-  const { data: works } = usePromptWorks(prompt?.id ?? null, active);
-  const worksYes = works ? summarizeWorks(works.yes, works.no).tier === "none" ? 0 : works.yes : 0;
   const [resultIndex, setResultIndex] = useState(0);
   const picture = tone === null;
 
@@ -428,13 +218,16 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
     <section
       data-slide-index={index}
       data-focus-tone={tone ?? undefined}
-      aria-labelledby={titleId}
-      className="relative h-full shrink-0 snap-start snap-always md:flex md:items-center md:justify-center"
+      aria-label={model.title}
+      className="relative h-full shrink-0 snap-start snap-always max-md:overflow-hidden md:flex md:items-center md:justify-center"
     >
+      {/* Phone: the slide is a TRACK (docs/history/527-*) — the scene on top, the prompt page right under it; opening the page carries the track up. */}
+      <div className="focus-track">
+      <div className="focus-scene-box">
       <div
         data-album-art
         className={cn(
-          "absolute inset-x-0 top-0 h-full overflow-hidden",
+          "absolute inset-0 overflow-hidden",
           "md:relative md:inset-auto md:aspect-[4/5] md:h-[min(44rem,calc(100%-9rem))] md:shrink-0 md:rounded-xl md:shadow-[0_30px_70px_rgb(0_0_0/0.5)]",
           tone ? TONE_BG[tone] : "bg-story-stage",
         )}
@@ -458,7 +251,7 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
         {picture && (
           <>
             <div aria-hidden className="art-scrim-top pointer-events-none absolute inset-x-0 top-0 h-36" />
-            <div aria-hidden className={cn(HIDE_WHILE_SHEET, "art-scrim pointer-events-none absolute inset-x-0 bottom-0 h-[24rem] md:h-40")} />
+            <div aria-hidden className="art-scrim pointer-events-none absolute inset-x-0 bottom-0 h-44 md:h-40" />
           </>
         )}
 
@@ -488,18 +281,17 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
         </Link>
       </div>
 
-      {/* Phone: rail, author + title, prompt strip. */}
-      <div className={cn(HIDE_WHILE_SHEET, "absolute right-2 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-20 md:hidden")}>
-        <FocusFeedRail item={item} layout="reel" playable={layout === "playable" && !playableWithoutMedia} />
+      <div aria-hidden className="focus-dim md:hidden" />
+      {/* Phone: the action rail rides the scene's foot (it travels and fades with it). */}
+      <div className={cn(HIDE_WHILE_FILL, "absolute right-2 bottom-4 z-20 md:hidden")}>
+        <div className="focus-rail-fade">
+          <FocusFeedRail item={item} layout="reel" playable={layout === "playable" && !playableWithoutMedia} />
+        </div>
       </div>
-      <div className={cn(HIDE_WHILE_SHEET, "absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-4 right-[5rem] z-20 space-y-2 md:hidden")}>
-        <SlideByline author={model.author} createdAt={model.createdAt} language={language} near={near} />
-        <h2 id={titleId} className="line-clamp-2 break-words font-display text-h1 font-bold leading-[1.12] text-on-art">
-          {model.title}
-        </h2>
-        <p className="truncate text-caption font-semibold text-on-art-muted">{metaLine(item, model, worksYes, t)}</p>
       </div>
-      <FocusPeek item={item} model={model} fill={fill} textScene={tone === "text"} />
+      {/* The prompt page: its header is the strip at the screen's foot. */}
+      {!desktop && <FocusPhonePage item={item} model={model} fill={fill} textScene={tone === "text"} active={active} near={near} />}
+      </div>
     </section>
   );
 });

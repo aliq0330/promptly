@@ -1,69 +1,50 @@
 /**
- * Odak'ın prompt kartı (`docs/history/436-*`) — saf kurallar (React / Supabase yok, `focus-sheet.test.ts` sınar): kartın üç durumu
- * (kapalı şerit → yarım → tam), sürükleme eşiği, sekmeler, sonuç görsellerinde gezinme, klavye eşlemesi ve etkin gönderi hesabı.
+ * Odak'ın prompt sayfası (`docs/history/436-*`, `510-*`) — saf kurallar (React / Supabase yok, `focus-sheet.test.ts` sınar): telefonda sayfa
+ * gönderinin altındadır ve akışı kaydırır gibi aşağıdan yukarı gelir; açılma ilerlemesi `p` (0 = kapalı şerit, 1 = tam sayfa) sürüklemeyle sürekli
+ * değişir, bırakınca hız karar verir. Sekmeler, sonuç görsellerinde gezinme, klavye eşlemesi ve etkin gönderi hesabı da burada.
  */
 import type { PostEntry } from "@/lib/supabase/feed";
 
-/** `null` = kapalı (yalnız alttaki prompt şeridi görünür). */
-export type FocusSheetState = "half" | "full";
-
-/**
- * Kart yerden kopuk, yüzen bir alt penceredir (diğer alt pencerelerle aynı davranış; yalnız alttaki boşluk %3): yarım = sahnenin %75'i, büyük = %90'ı.
- * Oranlar sahne (kartın kabı) yüksekliğine göredir.
- */
-export const FOCUS_SHEET_GAP = 0.03;
-export const FOCUS_SHEET_HALF = 0.75;
-export const FOCUS_SHEET_TALL = 0.9;
-/** Bir dokunuş ile sürükleme arasındaki sınır (px): daha azı sekmeyi/düğmeyi seçer, fazlası kartı sürükler. */
+/** Bir dokunuş ile sürükleme arasındaki sınır (px): daha azı dokunuştur (şerit açılır, sekme seçilir), fazlası sayfayı sürükler. */
 export const FOCUS_SHEET_DRAG_SLOP = 6;
+/** Bırakırken bu hızdan (px/ms) hızlı bir fırlatma, konuma bakmadan yönüne karar verir. */
+export const FOCUS_PAGE_FLICK = 0.45;
+/** Açılış / kapanış süresi (ms): 140/220/340 dilinin "gelen şey" ucu. */
+export const FOCUS_PAGE_MS = 380;
 
-export function focusSheetStep(current: FocusSheetState | null, direction: "up" | "down"): FocusSheetState | null {
-  if (direction === "up") return current === null ? "half" : "full";
-  if (current === "full") return "half";
-  return null;
-}
-
-/** Sürüklemenin yönü: 48 px'ten uzun ya da hızlı (px/ms) fırlatma sayılır; aksi hâlde karar yok (kart yerinde kalır). */
-export function focusSheetGesture(dy: number, elapsedMs: number): "up" | "down" | null {
-  const velocity = Math.abs(dy) / Math.max(1, elapsedMs);
-  if (Math.abs(dy) > 48 || (Math.abs(dy) > 12 && velocity > 0.5)) return dy < 0 ? "up" : "down";
-  return null;
-}
-
-/** Sürükleme bırakılınca kartın gideceği yer: hız (px/ms, + = yukarı) 200 ms ileri izdüşürülür; yarımın %70'inin altı kapatır, yarımdan büyüğe giden yolun üçte birinin üstü büyütür. */
-export function focusSheetRelease(height: number, velocity: number, half: number, tall: number): "closed" | FocusSheetState {
-  const projected = height + velocity * 200;
-  if (projected < half * 0.7) return "closed";
-  if (projected > half + (tall - half) * 0.33) return "full";
-  return "half";
-}
-
-export interface FocusSheetDragInput {
-  /** Kartın görünen yüksekliği (px); yarımın altı = aşağı iniyor, `floor` altına inmez. */
-  height: number;
-  /** Bu hareketteki dikey değişim (+ = aşağı). */
-  dy: number;
-  /** `body` = içerik alanından başlayan sürükleme (kaydırılabilir bir atası var), `head` = başlık/tutamak/sekmeler/alt çubuk. */
-  region: "head" | "body";
-  /** İçerik kaydırıcısının şimdiki `scrollTop`'u (`head`'te önemsiz). */
-  scrollTop: number;
-  tall: number;
-  floor: number;
+/** İlerlemeyi 0..1 aralığına kıstırır. */
+export function focusPageClamp(value: number): number {
+  return Math.max(0, Math.min(1, value));
 }
 
 /**
- * Bir sürükleme adımı: kartın yeni yüksekliği ve içeriğin ne kadar kaydırılacağı (`scroll`, + = aşağı kaydır).
- * Yukarı çekmek kartı büyütür, içerik %90'a varana kadar kaymaz; %90'da içerik kayar, en üstteyken aşağı çekmek kartı küçültür.
+ * Sürükleme sırasındaki ilerleme: parmak `dy` px (+ = aşağı) hareket etti; sayfa `distance` px yol alır (sahnenin yüksekliği), yukarı çekmek açar.
+ * `start` = sürükleme başladığındaki ilerleme.
  */
-export function focusSheetDrag({ height, dy, region, scrollTop, tall, floor }: FocusSheetDragInput): { height: number; scroll: number } {
-  const wanted = height - dy;
-  if (region === "body" && height >= tall - 0.5) {
-    if (dy > 0 && scrollTop <= 0) return { height: Math.max(floor, wanted), scroll: 0 };
-    return { height, scroll: -dy };
-  }
-  const over = wanted - tall;
-  if (over > 0) return { height: tall, scroll: region === "body" ? over : 0 };
-  return { height: Math.max(floor, wanted), scroll: 0 };
+export function focusPageDrag(start: number, dy: number, distance: number): number {
+  if (distance <= 0) return focusPageClamp(start);
+  return focusPageClamp(start - dy / distance);
+}
+
+/** Son örneklerden dikey hız (px/ms, + = yukarı). */
+export function focusPageVelocity(samples: readonly { y: number; t: number }[]): number {
+  if (samples.length < 2) return 0;
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  return last.t > first.t ? (first.y - last.y) / (last.t - first.t) : 0;
+}
+
+/** Bırakınca sayfanın gideceği yer: hızlı fırlatma yönünü izler, yavaşsa yarıdan ötesi açık sayılır. */
+export function focusPageRelease(progress: number, velocity: number): 0 | 1 {
+  if (velocity > FOCUS_PAGE_FLICK) return 1;
+  if (velocity < -FOCUS_PAGE_FLICK) return 0;
+  return progress > 0.5 ? 1 : 0;
+}
+
+/** Açılış eğrisi (ease-out cubic): hızlı başlar, yerine yumuşak oturur. */
+export function focusPageEase(t: number): number {
+  const x = focusPageClamp(t);
+  return 1 - Math.pow(1 - x, 3);
 }
 
 export type FocusTabId = "main" | "comments" | "results" | "versions";

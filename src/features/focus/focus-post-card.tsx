@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { ChevronRight } from "@/components/icons/chevron-right";
@@ -9,7 +9,6 @@ import { Reply } from "@/components/icons/reply";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { Sparkles } from "@/components/icons/sparkles";
 import { WandSparkles } from "@/components/icons/wand-sparkles";
-import { X } from "@/components/icons/x";
 import { Avatar } from "@/components/ui/avatar";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -26,17 +25,7 @@ import { VariableField } from "@/features/prompts/variable-field";
 import { useCommentCountDelta } from "@/features/prompts/comment-count-store";
 import type { PostFeedItem } from "@/features/feed/types";
 import { focusFeedPrimaryAction } from "@/lib/focus-feed";
-import {
-  FOCUS_SHEET_DRAG_SLOP,
-  FOCUS_SHEET_GAP,
-  FOCUS_SHEET_HALF,
-  FOCUS_SHEET_TALL,
-  focusSheetDrag,
-  focusSheetRelease,
-  focusTabs,
-  type FocusSheetState,
-  type FocusTabId,
-} from "@/lib/focus-sheet";
+import { focusTabs, type FocusTabId } from "@/lib/focus-sheet";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { resolveToolRefs } from "@/lib/ai-tool-catalog";
 import { isContentTypeId, taxonomyPathLabel } from "@/lib/content-taxonomy";
@@ -50,10 +39,11 @@ import { FocusAddToSpace, modelOf, RequestStatus, StructureBlock } from "./focus
 import { usePromptVersions, usePromptWorks } from "./use-focus-data";
 
 /**
- * Odak's card (docs/history/436-*, the "C" half of the merge): everything a post keeps off its face. On a phone it is the floating bottom card the
- * prompt strip opens (docs/history/437-*: like every other bottom sheet — detached from the edge with a 3% gap, 10px in from the sides, a dimmed
- * scrim behind, half 75% → large 90%, the header / handle / tabs / content all drag it) and from `md` the same body is the persistent side panel. A prompt's tabs are Prompt · Yorumlar · Sonuçlar · Sürümler; every other kind has its own
- * main tab + Yorumlar. The bottom bar carries the kind's big action (the strip's, `focusFeedPrimaryAction`) beside Beğeni and Kaydet.
+ * Odak's card (docs/history/436-*, the "C" half of the merge): everything a post keeps off its face. On a phone it is the full PAGE under the post
+ * (docs/history/527-*: the prompt strip is its header; `focus-phone-page.tsx` owns the header, the motion and the gestures, this file the tabs'
+ * panes and the bottom bar) and from `md` the same body is the persistent side panel. A prompt's tabs are Prompt · Yorumlar · Sonuçlar · Sürümler;
+ * every other kind has its own main tab + Yorumlar. The bottom bar carries the kind's big action (the strip's, `focusFeedPrimaryAction`) beside
+ * Beğeni and Kaydet.
  */
 
 const ROW =
@@ -106,35 +96,6 @@ function ExpandedHeader({ item, titleId, enabled }: { item: PostFeedItem; titleI
         {item.kind === "prompt" && <WorksLine prompt={item.data} enabled={enabled} />}
         {item.kind === "request" && <RequestStatus request={item.data} />}
       </div>
-    </div>
-  );
-}
-
-/** The floating card's own header: avatar, title, "@user · tool · when" and the ✕ — the strip the whole card is dragged by (docs/history/437-*). */
-function SheetHeader({ item, titleId, onClose }: { item: PostFeedItem; titleId: string; onClose: () => void }) {
-  const { t, language } = useTranslation();
-  const model = modelOf(item, t);
-  const when = postMeta(model.author.username, model.createdAt, language).split(" · ").pop();
-  const sub = [`@${model.author.username}`, model.tool || model.typeLabel, when].filter(Boolean).join(" · ");
-  return (
-    <div className="flex items-center gap-3 px-4 pb-3" data-focus-card-header="">
-      <Avatar src={model.author.avatarUrl} alt={model.author.displayName} size={36} />
-      <div className="min-w-0 flex-1">
-        <p id={titleId} className="truncate font-display text-h3 font-bold text-text">
-          {model.title}
-        </p>
-        <p className="truncate text-caption text-text-muted">{sub}</p>
-      </div>
-      <button
-        type="button"
-        data-no-sheet-drag=""
-        onClick={onClose}
-        aria-label={t("common.close")}
-        title={t("common.close")}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-surface-soft text-text transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        <X size={20} aria-hidden />
-      </button>
     </div>
   );
 }
@@ -326,7 +287,7 @@ function ActionBar({ item, fill, side }: { item: PostFeedItem; fill: PromptFill 
     );
   }
   return (
-    <div className={cn("flex shrink-0 items-center gap-2 border-t border-border-soft bg-surface pt-3", side ? "px-6 pb-6" : "px-4 pb-3")} data-focus-action-bar="">
+    <div className={cn("flex shrink-0 items-center gap-2 border-t border-border-soft bg-surface pt-3", side ? "px-6 pb-6" : "px-4 pb-[max(1rem,env(safe-area-inset-bottom))]")} data-focus-action-bar="">
       {main}
       {/* The side panel already has Beğeni / Yorum / Kaydet / Paylaş in its own row. */}
       {!side && <FocusFeedRail item={item} layout="bar" />}
@@ -354,25 +315,49 @@ function tabLabel(item: PostFeedItem, tab: FocusTabId, t: ReturnType<typeof useT
   }
 }
 
-interface BodyProps {
+/** What a card needs to draw one tab's scrolling pane. */
+interface PaneProps {
   item: PostFeedItem;
   fill: PromptFill | null;
-  tab: FocusTabId;
-  onTab: (tab: FocusTabId) => void;
-  /** `sheet` = the phone's floating card (its own drag header + tabs); `side` = the desktop panel. */
-  mode: "sheet" | "side";
-  /** Sheet only: the card is large, so the prompt's details (tool, category, tags, "try") and the ways on are shown too. */
-  large?: boolean;
-  /** Sheet only: the ✕. */
-  onClose?: () => void;
-  titleId: string;
+  current: FocusTabId;
+  /** Show the prompt's details (tool, category, tags, "try") and the ways on too. */
+  expanded: boolean;
+  /** The tall header is not there (the phone page), so the "Çalıştı mı?" tally sits on top of the prompt. */
+  inline: boolean;
 }
 
-/** The card's inside — header, tabs, the current pane, the action bar — shared by the phone card and the desktop side panel. */
-function CardBody({ item, fill, tab, onTab, mode, large = false, onClose, titleId }: BodyProps) {
-  const { t } = useTranslation();
+/** The current tab's scrolling pane (the prompt, its results, its versions, a kind's structure) — shared by the phone page and the side panel. */
+function CardPane({ item, fill, current, expanded, inline }: PaneProps) {
   const prompt = item.kind === "prompt" ? item.data : null;
   const { data: versions } = usePromptVersions(prompt?.id ?? null, true);
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-focus-card-scroll="">
+      {current === "results" && prompt ? (
+        <div className="px-5 py-4">
+          <PromptResultsSection target={{ type: "prompt", promptId: prompt.id, promptText: prompt.promptText }} />
+        </div>
+      ) : current === "versions" && prompt ? (
+        <div className="px-5 py-4">
+          <PromptHistoryPanel promptId={prompt.id} versions={versions ?? []} isOwner={false} />
+        </div>
+      ) : (
+        <>
+          {prompt ? <PromptPane prompt={prompt} fill={fill} expanded={expanded} inline={inline} /> : <KindPane item={item} inline={inline} />}
+          {(expanded || prompt === null) && <MoreRows item={item} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The tabs a post's card offers (a prompt: Prompt · Yorumlar · Sonuçlar · [Sürümler]; every other kind: its main tab + Yorumlar) and the one showing.
+ * `enabled` gates the versions lookup (only the active post asks).
+ */
+export function useFocusTabs(item: PostFeedItem, tab: FocusTabId, enabled: boolean) {
+  const { t } = useTranslation();
+  const prompt = item.kind === "prompt" ? item.data : null;
+  const { data: versions } = usePromptVersions(prompt?.id ?? null, enabled);
   const commentDelta = useCommentCountDelta(item.data.id);
   const commentCount = Math.max(0, item.data.commentCount + commentDelta);
   const tabs = useMemo(() => focusTabs(item.kind, (versions?.length ?? 0) > 0), [item.kind, versions?.length]);
@@ -382,349 +367,50 @@ function CardBody({ item, fill, tab, onTab, mode, large = false, onClose, titleI
     label: tabLabel(item, key, t),
     ...(key === "comments" ? { count: commentCount } : key === "versions" ? { count: versions?.length ?? 0 } : {}),
   }));
-  const sheet = mode === "sheet";
-  const expanded = !sheet || large;
-  const tabList = (
-    <div className={cn("shrink-0 border-b border-border-soft px-3", !sheet && "pt-1")}>
-      <Tabs items={items} active={current} onChange={onTab} ariaLabel={t("focusSheet.tabsAria")} />
-    </div>
-  );
+  return { items, current };
+}
 
+/** The tab row of the phone page's header (it takes the strip's prompt line's place as the page opens). */
+export function FocusPageTabs({ item, tab, onTab }: { item: PostFeedItem; tab: FocusTabId; onTab: (tab: FocusTabId) => void }) {
+  const { t } = useTranslation();
+  const { items, current } = useFocusTabs(item, tab, true);
+  return <Tabs items={items} active={current} onChange={onTab} ariaLabel={t("focusSheet.tabsAria")} className="w-full" />;
+}
+
+/** The phone page's inside, under its header: the current tab (comments carry their own composer), then the kind's big action beside Beğeni and Kaydet. */
+export function FocusPageContent({ item, fill, tab }: { item: PostFeedItem; fill: PromptFill | null; tab: FocusTabId }) {
+  const { current } = useFocusTabs(item, tab, true);
+  if (current === "comments") return <FocusCommentsBody item={item} />;
   return (
     <>
-      {sheet ? (
-        // Header, handle and tabs are the card's drag strip (docs/history/437-*): a tap on a tab selects it, a move past the slop drags the card.
-        <div data-focus-sheet-head="" className="shrink-0 cursor-grab select-none active:cursor-grabbing">
-          <div data-focus-sheet-grabber="" className="flex h-7 items-center justify-center">
-            <span aria-hidden className="block h-1.5 w-11 rounded-full bg-border-strong transition-[width,background-color] group-data-[drag]/ov:w-14 group-data-[drag]/ov:bg-primary" />
-          </div>
-          <SheetHeader item={item} titleId={titleId} onClose={onClose ?? (() => undefined)} />
-          {tabList}
-        </div>
-      ) : (
-        <>
-          <ExpandedHeader item={item} titleId={titleId} enabled />
-          <div className="px-3 pt-2" data-focus-panel-actions="">
-            <FocusFeedRail item={item} layout="panel" />
-          </div>
-          {tabList}
-        </>
-      )}
-
-      {current === "comments" ? (
-        <FocusCommentsBody item={item} />
-      ) : (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-focus-card-scroll="">
-            {current === "results" && prompt ? (
-              <div className="px-5 py-4">
-                <PromptResultsSection target={{ type: "prompt", promptId: prompt.id, promptText: prompt.promptText }} />
-              </div>
-            ) : current === "versions" && prompt ? (
-              <div className="px-5 py-4">
-                <PromptHistoryPanel promptId={prompt.id} versions={versions ?? []} isOwner={false} />
-              </div>
-            ) : (
-              <>
-                {prompt ? <PromptPane prompt={prompt} fill={fill} expanded={expanded} inline={sheet} /> : <KindPane item={item} inline={sheet} />}
-                {(expanded || prompt === null) && <MoreRows item={item} />}
-              </>
-            )}
-          </div>
-          <ActionBar item={item} fill={fill} side={mode === "side"} />
-        </>
-      )}
+      <CardPane item={item} fill={fill} current={current} expanded inline />
+      <ActionBar item={item} fill={fill} side={false} />
     </>
   );
 }
 
-/* --------------------------------------------------------------------- sheet */
-
-/** How far the on-screen keyboard covers the layout viewport (iOS Safari keeps fixed boxes behind it). */
-function useKeyboardInset() {
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)));
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-    };
-  }, []);
-  return inset;
-}
-
-/** Keeps a drag from starting inside a text field / slider (they own their pointer), or on anything that opts out. */
-const NO_DRAG = "input, textarea, select, [contenteditable='true'], [role='slider'], [data-no-sheet-drag]";
-
-/** The nearest ancestor of `from` (inside `root`) that scrolls vertically and has something to scroll — the card's body, the comments list. */
-function scrollerOf(from: Element | null, root: HTMLElement): HTMLElement | null {
-  for (let el = from; el && el !== root; el = el.parentElement) {
-    if (!(el instanceof HTMLElement)) continue;
-    const overflow = getComputedStyle(el).overflowY;
-    if ((overflow === "auto" || overflow === "scroll") && el.scrollHeight > el.clientHeight + 1) return el;
-  }
-  return null;
-}
-
-interface Drag {
-  id: number;
-  y0: number;
-  last: number;
-  samples: { y: number; t: number }[];
-  moved: boolean;
-  scroller: HTMLElement | null;
-}
-
-const CLOSE_MS = 340;
-
-/**
- * The phone's bottom card (docs/history/437-*), built like every other bottom sheet: it floats 3% above the edge, 10px in from the sides, with a
- * dimmed scrim behind it. Half = 75% of the stage, large = 90%. Dragging the header / handle / tabs / action bar — or the content, which scrolls
- * only once the card is large and at its top — resizes it continuously; on release the speed decides: past a third of the way up → large,
- * below 70% of half or a fast flick → closed. The scrim, Esc and ✕ close it. Height is written straight to the element while dragging
- * (no re-render per pointer move); the `state` prop is the settled size.
- */
-export function FocusPostSheet({
-  item,
-  fill,
-  state,
-  tab,
-  onTab,
-  onSnap,
-  onClose,
-}: {
-  item: PostFeedItem;
-  fill: PromptFill | null;
-  state: FocusSheetState;
-  tab: FocusTabId;
-  onTab: (tab: FocusTabId) => void;
-  onSnap: (state: FocusSheetState) => void;
-  onClose: () => void;
-}) {
-  const titleId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const scrimRef = useRef<HTMLDivElement>(null);
-  const keyboard = useKeyboardInset();
-  const keyboardRef = useRef(0);
-
-  const geo = useRef({ p: 0, gap: 0, half: 0, tall: 0, closed: 0 });
-  const height = useRef(0); // visible height (px); ≤ 0 = shut (negative: below the edge)
-  const snap = useRef<"closed" | FocusSheetState>("closed");
-  const drag = useRef<Drag | null>(null);
-  const closing = useRef(false);
-  const closeTimer = useRef<number | undefined>(undefined);
-  const suppressClick = useRef(false);
-  const onSnapRef = useRef(onSnap);
-  const onCloseRef = useRef(onClose);
-  useLayoutEffect(() => {
-    keyboardRef.current = keyboard;
-    onSnapRef.current = onSnap;
-    onCloseRef.current = onClose;
-  });
-
-  const measure = useCallback(() => {
-    const p = rootRef.current?.clientHeight ?? 0;
-    const gap = p * FOCUS_SHEET_GAP;
-    geo.current = { p, gap, half: p * FOCUS_SHEET_HALF, tall: p * FOCUS_SHEET_TALL, closed: -(gap + 12) };
-  }, []);
-
-  const paint = useCallback(() => {
-    const sheet = sheetRef.current;
-    const scrim = scrimRef.current;
-    if (!sheet || !scrim) return;
-    const { p, gap, half, tall } = geo.current;
-    const kb = keyboardRef.current;
-    const v = height.current;
-    // With the keyboard up the card sits right above it (not floating) and never grows taller than what is left.
-    const bottom = kb > 0 ? kb + 8 : gap;
-    const h = Math.min(Math.max(half, Math.min(v, tall)), Math.max(0, p - bottom - 8));
-    sheet.style.height = `${h}px`;
-    sheet.style.bottom = kb > 0 ? `${bottom}px` : `max(${gap}px, env(safe-area-inset-bottom))`;
-    sheet.style.transform = v < half ? `translateY(${half - v}px)` : "";
-    scrim.style.opacity = String(Math.max(0, Math.min(1, v / half)));
-  }, []);
-
-  const go = useCallback(
-    (name: "closed" | FocusSheetState, animate = true) => {
-      const g = geo.current;
-      snap.current = name;
-      rootRef.current?.toggleAttribute("data-anim", animate);
-      height.current = name === "closed" ? g.closed : name === "half" ? g.half : g.tall;
-      paint();
-    },
-    [paint],
-  );
-
-  const requestClose = useCallback(() => {
-    if (closing.current) return;
-    closing.current = true;
-    go("closed");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    closeTimer.current = window.setTimeout(() => onCloseRef.current(), reduce ? 0 : CLOSE_MS);
-  }, [go]);
-
-  // First paint is the shut card (no transition); after a forced reflow it slides up to its size.
-  useLayoutEffect(() => {
-    measure();
-    go("closed", false);
-    void sheetRef.current?.offsetHeight;
-    go(state);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only: later `state` changes are handled below
-  }, []);
-
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-
-  // The state changed from outside (the rail's comment button, a key): follow it.
-  useEffect(() => {
-    if (!closing.current && !drag.current && state !== snap.current) go(state);
-  }, [state, go]);
-
-  // The keyboard came or went / the screen turned: lay the card out again without animating.
-  useEffect(() => {
-    if (!drag.current && !closing.current) go(snap.current === "closed" ? state : snap.current, false);
-  }, [keyboard, go, state]);
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      measure();
-      if (!drag.current && !closing.current) go(snap.current === "closed" ? state : snap.current, false);
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [measure, go, state]);
-
-  // Focus moves into the card when it opens and back to the strip button that opened it when it closes.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    sheetRef.current?.focus({ preventScroll: true });
-    return () => previous?.focus({ preventScroll: true });
-  }, []);
-
-  // Esc closes the card, unless a dialog opened from inside it (report, collection picker…) is on top.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelectorAll('[aria-modal="true"]').length > 1) return;
-      event.preventDefault();
-      requestClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [requestClose]);
-
-  // Dragging: down on the sheet, then window-level move / up so a finger that leaves the card keeps steering it.
-  useEffect(() => {
-    const sheet = sheetRef.current;
-    if (!sheet) return;
-
-    function onDown(event: PointerEvent) {
-      if (event.button !== 0 || closing.current || !sheet) return;
-      const target = event.target as Element;
-      if (target.closest(NO_DRAG)) return;
-      const head = target.closest("[data-focus-sheet-head]");
-      drag.current = {
-        id: event.pointerId,
-        y0: event.clientY,
-        last: event.clientY,
-        samples: [{ y: event.clientY, t: performance.now() }],
-        moved: false,
-        scroller: head ? null : scrollerOf(target, sheet),
-      };
-    }
-    function onMove(event: PointerEvent) {
-      const g = drag.current;
-      if (!g || event.pointerId !== g.id || !sheet) return;
-      if (!g.moved) {
-        if (Math.abs(event.clientY - g.y0) < FOCUS_SHEET_DRAG_SLOP) return;
-        g.moved = true;
-        try {
-          sheet.setPointerCapture(event.pointerId);
-        } catch {
-          /* the pointer is already gone */
-        }
-        rootRef.current?.removeAttribute("data-anim");
-        rootRef.current?.setAttribute("data-drag", "");
-      }
-      const dy = event.clientY - g.last;
-      g.last = event.clientY;
-      g.samples.push({ y: event.clientY, t: performance.now() });
-      if (g.samples.length > 6) g.samples.shift();
-      const { tall, closed } = geo.current;
-      const step = focusSheetDrag({ height: height.current, dy, region: g.scroller ? "body" : "head", scrollTop: g.scroller?.scrollTop ?? 0, tall, floor: closed - 30 });
-      height.current = step.height;
-      if (g.scroller && step.scroll !== 0) g.scroller.scrollTop += step.scroll;
-      paint();
-    }
-    function onUp(event: PointerEvent) {
-      const g = drag.current;
-      if (!g || event.pointerId !== g.id) return;
-      drag.current = null;
-      rootRef.current?.removeAttribute("data-drag");
-      if (!g.moved) return;
-      // The click that follows a drag (a tab, a button under the finger) must not fire.
-      suppressClick.current = true;
-      window.setTimeout(() => {
-        suppressClick.current = false;
-      }, 60);
-      const first = g.samples[0];
-      const lastSample = g.samples[g.samples.length - 1];
-      const velocity = lastSample.t > first.t ? -(lastSample.y - first.y) / (lastSample.t - first.t) : 0; // px/ms, + = up
-      const { half, tall } = geo.current;
-      const next = focusSheetRelease(height.current, velocity, half, tall);
-      if (next === "closed") {
-        requestClose();
-        return;
-      }
-      go(next);
-      if (next !== state) onSnapRef.current(next);
-    }
-    function onClick(event: MouseEvent) {
-      if (!suppressClick.current) return;
-      event.stopPropagation();
-      event.preventDefault();
-    }
-    sheet.addEventListener("pointerdown", onDown);
-    sheet.addEventListener("click", onClick, true);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    return () => {
-      sheet.removeEventListener("pointerdown", onDown);
-      sheet.removeEventListener("click", onClick, true);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-  }, [go, paint, requestClose, state]);
-
+/** The desktop side panel's inside — header, actions row, tabs, the current pane, the action bar. */
+function CardBody({ item, fill, tab, onTab, titleId }: { item: PostFeedItem; fill: PromptFill | null; tab: FocusTabId; onTab: (tab: FocusTabId) => void; titleId: string }) {
+  const { t } = useTranslation();
+  const { items, current } = useFocusTabs(item, tab, true);
   return (
-    <div ref={rootRef} data-focus-sheet-root="" className="group/ov absolute inset-0 z-40 md:hidden">
-      <div
-        ref={scrimRef}
-        aria-hidden
-        onClick={requestClose}
-        data-focus-scrim=""
-        className="absolute inset-0 bg-scrim opacity-0 group-data-[anim]/ov:transition-opacity group-data-[anim]/ov:duration-[340ms] motion-reduce:transition-none"
-      />
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        data-focus-sheet=""
-        data-focus-sheet-state={state}
-        className="absolute left-[0.625rem] right-[0.625rem] flex touch-none flex-col overflow-hidden rounded-xl card-flat text-text shadow-pop outline-none group-data-[anim]/ov:transition-[height,transform] group-data-[anim]/ov:duration-[340ms] group-data-[anim]/ov:ease-soft motion-reduce:transition-none [&_*:not(input,textarea,select)]:touch-none"
-      >
-        <CardBody item={item} fill={fill} tab={tab} onTab={onTab} mode="sheet" large={state === "full"} onClose={requestClose} titleId={titleId} />
+    <>
+      <ExpandedHeader item={item} titleId={titleId} enabled />
+      <div className="px-3 pt-2" data-focus-panel-actions="">
+        <FocusFeedRail item={item} layout="panel" />
       </div>
-    </div>
+      <div className="shrink-0 border-b border-border-soft px-3 pt-1">
+        <Tabs items={items} active={current} onChange={onTab} ariaLabel={t("focusSheet.tabsAria")} />
+      </div>
+      {current === "comments" ? (
+        <FocusCommentsBody item={item} />
+      ) : (
+        <>
+          <CardPane item={item} fill={fill} current={current} expanded inline={false} />
+          <ActionBar item={item} fill={fill} side />
+        </>
+      )}
+    </>
   );
 }
 
@@ -762,7 +448,7 @@ export function FocusSidePanel({
         <ChevronRight size={20} aria-hidden />
       </button>
       <div className="flex min-h-0 flex-1 flex-col pt-4 [&>[data-focus-card-header]]:pr-20">
-        <CardBody item={item} fill={fill} tab={tab} onTab={onTab} mode="side" titleId={titleId} />
+        <CardBody item={item} fill={fill} tab={tab} onTab={onTab} titleId={titleId} />
       </div>
     </aside>
   );
