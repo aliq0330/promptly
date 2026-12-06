@@ -5,7 +5,7 @@ import { EngageCommentCount, EngageComments, EngageLike, EngageReactionSummary, 
 import { usePageTitle } from "@/components/layout/page-title";
 import { DetailMetaCard } from "@/features/content/detail-meta-card";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ContentTypeLabel } from "@/features/content/content-type-label";
 import { RelatedPrompts } from "@/features/prompts/related-prompts";
 import { TaxonomyLinks } from "@/features/content/taxonomy-links";
@@ -31,6 +31,7 @@ import { hasPendingCardTransition, useCardMediaTransition } from "@/lib/card-tra
 import { effectiveVariableValues } from "@/lib/prompt-variable-types";
 import { CONTENT_TYPE_META } from "@/features/prompts/content-type-meta";
 import { PostMenu } from "@/features/prompts/post-menu";
+import { useRealPrompts } from "@/features/prompts/real-prompts-provider";
 import { parseHighlightValue } from "@/lib/notification-utils";
 import { cn, formatCount, promptHref, relationMapHref } from "@/lib/utils";
 import { splitSourceNotes } from "@/lib/source-notes";
@@ -69,6 +70,8 @@ export function PromptDetailView({ prompt }: { prompt: Prompt }) {
   const heroRef = useCardMediaTransition<HTMLButtonElement>(selfHref);
 
   const { user } = useAuth();
+  const router = useRouter();
+  const { removeFromCache } = useRealPrompts();
   const isOwn = user?.id === prompt.author.id;
   const [variables, setVariables] = useState<PromptVariable[]>([]);
   // Viewer-typed overrides per variable name; anything not typed falls back to the default.
@@ -188,7 +191,15 @@ export function PromptDetailView({ prompt }: { prompt: Prompt }) {
           }
           menu={
             <RelationMapMenu kind="prompt" id={prompt.id}>
-              <PostMenu target={{ kind: "prompt", prompt }} surface="detail" />
+              <PostMenu
+                target={{ kind: "prompt", prompt }}
+                surface="detail"
+                onDeleted={() => {
+                  // Silinen sayfada kalınmaz: önbellekten çıkar, Ana Sayfa'ya git (replace: Geri tuşu silinmiş sayfaya dönmesin).
+                  removeFromCache(prompt.id);
+                  router.replace("/");
+                }}
+              />
             </RelationMapMenu>
           }
         />

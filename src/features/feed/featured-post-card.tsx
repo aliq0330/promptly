@@ -63,6 +63,7 @@ export function useFeaturedPosts(items: FeedItem[], enabled: boolean): { keys: S
 export function FeaturedPostCard({ prompt, stats, reason }: { prompt: Prompt; stats: { yes: number; no: number } | undefined; reason?: string }) {
   const { t, language } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [gone, setGone] = useState(false);
   const [results, setResults] = useState<number | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +94,9 @@ export function FeaturedPostCard({ prompt, stats, reason }: { prompt: Prompt; st
     }
   };
 
+  // Silinen gönderinin büyük kartı listede kalmaz.
+  if (gone) return null;
+
   return (
     <article className="flex flex-col overflow-hidden rounded-lg card-flat shadow-card sm:flex-row" data-featured-post="">
       <Link href={href} className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-surface-soft sm:w-[42%] sm:max-w-[360px]">
@@ -116,7 +120,7 @@ export function FeaturedPostCard({ prompt, stats, reason }: { prompt: Prompt; st
           <span className="font-semibold text-text">{t("featured.label")}</span>
           {reason && <span className="truncate">· {reason}</span>}
           <span className="ml-auto">
-            <PostTargetMenu prompt={prompt} />
+            <PostTargetMenu prompt={prompt} onDeleted={() => setGone(true)} />
           </span>
         </div>
         <Link href={href} className="font-display text-h1 font-extrabold leading-tight text-text hover:text-primary-text">

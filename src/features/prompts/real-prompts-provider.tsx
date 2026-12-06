@@ -30,6 +30,8 @@ interface RealPromptsContextValue {
   fetchById: (id: string) => Promise<Prompt | null>;
   addPrompt: (input: CreateRealPromptInput, authorProfile: UserProfile) => Promise<Prompt>;
   updatePrompt: (id: string, input: UpdateRealPromptInput) => Promise<Prompt>;
+  /** Gerçek ve başarılı bir silmeden sonra (`PostMenu`'nün `onDeleted`'ı) promptu önbellekten çıkarır; silme API'sini tekrar çağırmaz. */
+  removeFromCache: (id: string) => void;
 }
 
 const RealPromptsContext = createContext<RealPromptsContextValue | null>(null);
@@ -136,9 +138,13 @@ export function RealPromptsProvider({ children }: { children: React.ReactNode })
     [user, t],
   );
 
+  const removeFromCache = useCallback((id: string) => {
+    setRealPrompts((prev) => prev.filter((prompt) => prompt.id !== id));
+  }, []);
+
   const value = useMemo(
-    () => ({ realPrompts, loading, ensureLoaded, hasMore, loadingMore, loadMore, getCached, fetchById, addPrompt, updatePrompt }),
-    [realPrompts, loading, ensureLoaded, hasMore, loadingMore, loadMore, getCached, fetchById, addPrompt, updatePrompt],
+    () => ({ realPrompts, loading, ensureLoaded, hasMore, loadingMore, loadMore, getCached, fetchById, addPrompt, updatePrompt, removeFromCache }),
+    [realPrompts, loading, ensureLoaded, hasMore, loadingMore, loadMore, getCached, fetchById, addPrompt, updatePrompt, removeFromCache],
   );
 
   return <RealPromptsContext.Provider value={value}>{children}</RealPromptsContext.Provider>;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchFeedPage, type FeedCursor, type FeedEntry, type FeedPageParams } from "@/lib/supabase/feed";
 import { cameFromHistory } from "@/lib/history-navigation";
 import { readSnapshot, writeSnapshot } from "@/lib/feed-snapshot";
+import { withoutDeleted } from "@/lib/deleted-content";
 import { useAuth } from "@/features/auth/auth-provider";
 
 export type FeedQuery = Omit<FeedPageParams, "limit" | "cursor">;
@@ -62,7 +63,7 @@ export function useFeedPages(query: FeedQuery, enabled: boolean, { watchNew = fa
   const [state, setState] = useState<FeedState | null>(() => {
     if (!cameFromHistory()) return null;
     const kept = historyMemory.get(queryPart(key));
-    return kept && !kept.failed ? { ...kept, key, loadingMore: false } : null;
+    return kept && !kept.failed ? { ...kept, items: withoutDeleted(kept.items), key, loadingMore: false } : null;
   });
   // The first effect run must not refetch a list that was just put back.
   const restoredKey = useRef(state?.key ?? null);
@@ -87,7 +88,7 @@ export function useFeedPages(query: FeedQuery, enabled: boolean, { watchNew = fa
     const saved = snapshot ? readSnapshot<FeedEntry[]>(owner, cacheKey) : null;
     if (saved && saved.data.length > 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved copy must be on screen before the network answers
-      setState((prev) => (prev && prev.key === key && !prev.failed ? prev : { key, items: saved.data, cursor: null, failed: false, loadingMore: false, stale: true }));
+      setState((prev) => (prev && prev.key === key && !prev.failed ? prev : { key, items: withoutDeleted(saved.data), cursor: null, failed: false, loadingMore: false, stale: true }));
     }
     fetchFeedPage({ scope, order, kind, taxonomy, openOnly, hasMedia, tag, tool, authors, tags, tools })
       .then((page) => {
