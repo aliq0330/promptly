@@ -22,12 +22,12 @@ import { fetchOwnPreferences, updateOwnPreferences } from "@/lib/supabase/profil
 export function PreferencesSync() {
   const { user } = useAuth();
   const { language, setLanguage } = useLanguage();
-  const { theme, setTheme } = useTheme();
+  const { theme, mode, setTheme } = useTheme();
 
-  const current = useRef({ language, theme });
+  const current = useRef({ language, theme, mode });
   useEffect(() => {
-    current.current = { language, theme };
-  }, [language, theme]);
+    current.current = { language, theme, mode };
+  }, [language, theme, mode]);
   // What the backend is known to hold (null until sign-in hydration finishes).
   const synced = useRef<{ language: string; theme: string } | null>(null);
   const userId = user?.id ?? null;
@@ -42,7 +42,8 @@ export function PreferencesSync() {
       const now = current.current;
       const next = {
         language: prefs?.language ?? now.language,
-        theme: prefs?.themeMode ?? now.theme,
+        // "Sistem" seçili cihazda hesaptaki açık/koyu değer onu ezmez (docs/history/528-*).
+        theme: now.mode === "system" ? now.theme : (prefs?.themeMode ?? now.theme),
       };
       // Mark as synced first so applying the saved values below is not echoed back.
       synced.current = next;

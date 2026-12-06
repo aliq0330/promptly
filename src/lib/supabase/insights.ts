@@ -159,3 +159,12 @@ export async function fetchSkillInsights(days: number): Promise<SkillInsightRow[
     prevSaves: Number(r.prev_saves ?? 0),
   }));
 }
+
+/** «Sen» menüsündeki Yaratıcı paneli kutusu (docs/history/528-*): yalnız toplam kopyalanma + günlük çizgi için iki RPC (tam panel altı RPC çağırır). Hata fırlatır. */
+export async function fetchInsightsGlance(days: number): Promise<{ copies: number; series: number[] }> {
+  const [summary, daily] = await Promise.all([supabase.rpc("creator_insights_summary", { p_days: days }), supabase.rpc("creator_insights_daily", { p_days: days })]);
+  const failed = summary.error ?? daily.error;
+  if (failed) throw new Error(failed.message);
+  const s = rows(summary.data)[0] ?? {};
+  return { copies: n(s.copies), series: rows(daily.data).map((row) => n(row.copies)) };
+}

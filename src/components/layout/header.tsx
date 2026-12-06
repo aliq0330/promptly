@@ -18,12 +18,12 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
 import { BrandMark, BrandWordmark } from "@/components/layout/brand-mark";
-import { GuestAuthMenu, PhoneAccountButton } from "@/components/layout/account-menu";
+import { AccountMenu, GuestAuthMenu } from "@/components/layout/account-menu";
 import { phoneTitleKey } from "@/lib/phone-chrome";
 
 /**
- * Üst çubuk. Tablet/masaüstü (md+) = DURUM, gezinme değil (docs/history/387-*): arama · Odak · bildirim · mesajlar; «Sen» rayda/kenar çubuğunda.
- * TELEFON (<md, docs/history/462-*): solda logo + sayfanın adı, sağda avatar («Sen» sayfasını açar). Odak, Mesajlar, Bildirimler ve arama (Keşfet)
+ * Üst çubuk. Tablet/masaüstü (md+) = DURUM, gezinme değil (docs/history/387-*): arama · Odak · bildirim · mesajlar · avatar («Sen» açılır paneli, docs/history/529-*).
+ * TELEFON (<md, docs/history/462-*): solda logo + sayfanın adı, sağda avatar («Sen» tam ekran sayfasını açar). Odak, Mesajlar, Bildirimler ve arama (Keşfet)
  * alt çubuğa taşındı; üst çubukta tekrarlanmaz. Misafir "Giriş Yap" / "Kayıt Ol" (`GuestAuthMenu`) görür.
  */
 export function Header() {
@@ -82,7 +82,6 @@ export function Header() {
           <Focus size={20} aria-hidden />
           <span className="max-lg:sr-only">{t("nav.focus")}</span>
         </FullLoadLink>
-        {status === "authenticated" && <PhoneAccountButton />}
         {status === "authenticated" && (
           <div className="flex items-center gap-0.5 max-md:hidden">
             <NotificationBell />
@@ -115,6 +114,8 @@ export function Header() {
             )}
           </div>
         )}
+        {/* «Sen» (docs/history/529-*): her boyutta üst çubuğun en sağında — telefonda tam ekran sayfa, tablet/masaüstünde açılır panel. */}
+        {status === "authenticated" && <AccountMenu />}
         {/* Members change the theme from the account menu; guests (no menu) keep the quick toggle here. */}
         {status === "unauthenticated" && <ThemeToggle />}
         {status === "unauthenticated" && (

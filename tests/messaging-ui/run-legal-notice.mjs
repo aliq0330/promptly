@@ -158,13 +158,13 @@ await scenario("9 hidden while the compose screen or the story viewer is open (s
   assert.equal(await notice(page).evaluate((el) => getComputedStyle(el).visibility), "visible", "and it comes back");
 });
 
-await scenario("10 desktop: terms and privacy links in the «Sen» menu of the wide sidebar (docs/history/387-*)", async ({ page }) => {
+await scenario("10 desktop: terms and privacy links in the «Sen» panel opened from the avatar in the header (docs/history/529-*)", async ({ page }) => {
   await page.goto(BASE + "/settings/");
-  await page.locator("aside[data-app-chrome]:visible [data-nav-you]").click();
-  const menu = page.getByRole("menu", { name: "Hesap menüsü" });
-  await menu.getByRole("menuitem", { name: "Kullanım Koşulları" }).waitFor();
-  assert.match(await menu.getByRole("menuitem", { name: "Kullanım Koşulları" }).getAttribute("href"), TERMS_HREF);
-  assert.match(await menu.getByRole("menuitem", { name: "Gizlilik Politikası" }).getAttribute("href"), PRIVACY_HREF);
+  await page.locator("header[data-app-header] [data-header-you]").click();
+  const panel = page.locator("[data-account-popover] [data-menu-footer]");
+  await panel.getByRole("link", { name: "Kullanım Koşulları" }).waitFor();
+  assert.match(await panel.getByRole("link", { name: "Kullanım Koşulları" }).getAttribute("href"), TERMS_HREF);
+  assert.match(await panel.getByRole("link", { name: "Gizlilik Politikası" }).getAttribute("href"), PRIVACY_HREF);
   await shot(page, "legal-sidebar");
 });
 
@@ -186,26 +186,26 @@ await scenario("11 settings: the 'Yasal' sub-page has both rows", async ({ page 
   await page.waitForURL(/\/terms\/?$/);
 });
 
-await scenario("12 phone: the account menu has a 'Yasal' group with both links", async ({ page }) => {
+await scenario("12 phone: the full-screen «Sen» page has both legal links in its footer", async ({ page }) => {
   await page.goto(BASE + "/settings/");
   await page.getByRole("button", { name: "Hesap menüsü" }).click();
-  const menu = page.getByRole("menu", { name: "Hesap menüsü" });
-  await menu.getByRole("group", { name: "Yasal" }).waitFor();
-  assert.match(await menu.getByRole("menuitem", { name: "Kullanım Koşulları" }).getAttribute("href"), TERMS_HREF);
-  assert.match(await menu.getByRole("menuitem", { name: "Gizlilik Politikası" }).getAttribute("href"), PRIVACY_HREF);
+  const footer = page.locator("[data-account-page] [data-menu-footer]");
+  await footer.waitFor();
+  assert.match(await footer.getByRole("link", { name: "Kullanım Koşulları" }).getAttribute("href"), TERMS_HREF);
+  assert.match(await footer.getByRole("link", { name: "Gizlilik Politikası" }).getAttribute("href"), PRIVACY_HREF);
   assert.ok(await overflowFree(page));
   await shot(page, "legal-account-menu");
-  await menu.getByRole("menuitem", { name: "Gizlilik Politikası" }).click();
+  await footer.getByRole("link", { name: "Gizlilik Politikası" }).click();
   await page.waitForURL(/\/privacy\/?$/);
-  assert.equal(await page.getByRole("menu").count(), 0, "menu closes on navigation");
+  assert.equal(await page.locator("[data-account-page]").count(), 0, "page closes on navigation");
 }, { viewport: { width: 390, height: 844 } });
 
 await scenario("13 the English menus and settings use English labels", async ({ page }) => {
   await page.goto(BASE + "/settings/legal/");
   await page.getByRole("heading", { name: "Legal", level: 1 }).waitFor();
   await page.locator("section[aria-labelledby=settings-legal]").getByRole("link", { name: /Terms of Use/ }).waitFor();
-  await page.locator("aside[data-app-chrome]:visible [data-nav-you]").click();
-  await page.getByRole("menu", { name: "Account menu" }).getByRole("menuitem", { name: "Privacy Policy" }).waitFor();
+  await page.locator("header[data-app-header] [data-header-you]").click();
+  await page.locator("[data-account-popover] [data-menu-footer]").getByRole("link", { name: "Privacy Policy" }).waitFor();
 }, { lang: "en" });
 
 await server.close();

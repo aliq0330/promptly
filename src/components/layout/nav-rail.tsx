@@ -8,7 +8,6 @@ import { Plus } from "@/components/icons/plus";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { filterNavItems, guestLoginNavItem, isNavItemActive, navGroups, type NavItem } from "@/components/layout/nav-items";
-import { RailAccount } from "@/components/layout/account-menu";
 import { useAuthStatus } from "@/features/auth/use-auth-status";
 import { useAuthPrompt } from "@/features/auth/auth-prompt-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -79,7 +78,7 @@ export function NavRail({ desktop = false }: { desktop?: boolean }) {
         ))}
       </nav>
 
-      {isAuthenticated ? <RailAccount /> : status === "unauthenticated" ? <ul className="mt-auto w-full">{renderItem(guestLoginNavItem)}</ul> : null}
+      {status === "unauthenticated" ? <ul className="mt-auto w-full">{renderItem(guestLoginNavItem)}</ul> : null}
     </aside>
   );
 }

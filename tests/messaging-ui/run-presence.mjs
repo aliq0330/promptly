@@ -114,21 +114,19 @@ await scenario("1. Ayarlar → Gizlilik: Otomatik + Herkes varsayılan; kitle ve
   assert.equal(presenceCalls(db, "set_my_presence").at(-1).body.p_mode, "invisible");
 });
 
-await scenario("2. Hesap menüsünden hızlı durum: Görünmez ol ↔ Çevrimiçi görün; tetikleyici avatarın noktası durumu izler", async ({ page, db }) => {
+await scenario("2. «Sen» menüsünden hızlı durum: çip Çevrimiçi ↔ Görünmez (sunucuya yazılır); menüyü kapatıp açınca durum korunur", async ({ page, db }) => {
   await page.goto(`${BASE}/`);
   const trigger = page.getByRole("button", { name: "Hesap menüsü" });
   await trigger.waitFor();
-  await trigger.locator("[data-presence-dot]").waitFor();
   await trigger.click();
-  const toggle = page.locator("[data-presence-toggle]");
-  await toggle.getByText("Çevrimiçi görünüyorsun").waitFor();
-  assert.equal(await toggle.getAttribute("aria-checked"), "false");
-  await toggle.click();
-  await toggle.getByText("Görünmezsin").waitFor();
+  const chip = page.locator("[data-account-popover] [data-menu-presence]");
+  await chip.getByText("Çevrimiçi").waitFor();
+  await chip.click();
+  await chip.getByText("Görünmez").waitFor();
   assert.equal(db.presenceOf(ME).mode, "invisible");
-  assert.equal(await trigger.locator("[data-presence-dot]").count(), 0, "no dot while invisible");
-  await toggle.click();
-  await toggle.getByText("Çevrimiçi görünüyorsun").waitFor();
+  assert.equal(presenceCalls(db, "set_my_presence").at(-1).body.p_mode, "invisible");
+  await chip.click();
+  await chip.getByText("Çevrimiçi").waitFor();
   assert.equal(db.presenceOf(ME).mode, "auto");
 });
 
@@ -166,8 +164,8 @@ await scenario("5. Görünmez (Bob, hesap menüsünden): Alice'teki nokta ve 'Ç
   await page.goto(`${BASE}/messages/local?id=${CONV}`);
   await page.locator("[data-contact-open] [data-presence-status=online]").waitFor();
   await bob.getByRole("button", { name: "Hesap menüsü" }).click();
-  await bob.locator("[data-presence-toggle]").click();
-  await bob.locator("[data-presence-toggle]").getByText("Görünmezsin").waitFor();
+  await bob.locator("[data-account-popover] [data-menu-presence]").click();
+  await bob.locator("[data-account-popover] [data-menu-presence]").getByText("Görünmez").waitFor();
   // Gizlenme anında: eski kanaldan çıkılır, sunucu yeni anahtarı yalnız yetkiliye verir — Bob görünmez olduğu için kimseye.
   await page.locator("[data-contact-open] [data-presence-status=online]").waitFor({ state: "detached" });
   await page.waitForTimeout(2000); // yeniden sorgu (çıkıştan 1,2 sn sonra) tamamlansın

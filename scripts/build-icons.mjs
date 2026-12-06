@@ -184,6 +184,7 @@ export const ICON_MAP = {
   Microscope: "microscope",
   Minimize2: "arrows-in",
   Minus: "minus",
+  Monitor: "monitor",
   MonitorPlay: "monitor-play",
   Moon: "moon",
   MoreVertical: "dots-three-vertical",
