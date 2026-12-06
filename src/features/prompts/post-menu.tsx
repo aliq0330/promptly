@@ -50,6 +50,7 @@ import { POST_MENU_GROUPS, POST_MENU_LAYOUT, postMenuItems, type PostMenuFlags, 
 import { friendlyServerMessage } from "@/lib/supabase/server-errors";
 import { fetchPromptForExport } from "@/lib/supabase/prompt-exchange";
 import { deleteRealPrompt } from "@/lib/supabase/prompts";
+import { markContentDeleted } from "@/lib/deleted-content";
 import { deleteWorkflow } from "@/lib/supabase/workflows";
 import { deletePreset } from "@/lib/supabase/presets";
 import { deleteRealRequest } from "@/lib/supabase/requests";
@@ -225,6 +226,8 @@ export function PostMenu({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Silme başarılı oldu: sayfa/kart henüz kalkmamış olsa bile menü bir daha açılmaz (silinmiş içeriğe "Düzenle" vb. sunulmaz).
+  const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isOwn = user?.id === info.author.id;
@@ -242,7 +245,7 @@ export function PostMenu({
     interestFromParent: !options.interest || extras.some((extra) => extra.key.startsWith("interest-")),
   };
   const ids = postMenuItems(flags).filter((id) => id !== "delete" || info.kind !== "skill" || Boolean(onDelete));
-  if (ids.length === 0 && extras.length === 0) return null;
+  if ((ids.length === 0 && extras.length === 0) || deleted) return null;
 
   const asksInDialog = info.kind === "prompt";
 
@@ -255,6 +258,8 @@ export function PostMenu({
       else if (info.kind === "request") await deleteRealRequest(info.id);
       else if (info.kind === "result") await deletePromptResult(info.id);
       else await deleteRealPrompt(info.id);
+      markContentDeleted(info.id);
+      setDeleted(true);
       setModal(null);
       close?.();
       // Kart önce küçülüp solar, sonra listeden çıkar (docs/history/335-*).
