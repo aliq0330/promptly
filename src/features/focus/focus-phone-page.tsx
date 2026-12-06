@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import Link from "next/link";
 import { ChevronDown } from "@/components/icons/chevron-down";
-import { ChevronUp } from "@/components/icons/chevron-up";
 import { Reply } from "@/components/icons/reply";
 import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
 import { Sparkles } from "@/components/icons/sparkles";
@@ -19,18 +18,16 @@ import { FOCUS_PAGE_MS, FOCUS_SHEET_DRAG_SLOP, focusPageDrag, focusPageEase, foc
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { presetParameterEntries } from "@/lib/preset-utils";
-import { SKILL_COMPAT_LABEL, skillLabelText } from "@/lib/skills/categories";
 import { cn, profileHref, workflowHref } from "@/lib/utils";
 import { FocusSheetContext, HIDE_WHILE_FILL } from "./focus-context";
 import type { PromptFill } from "./focus-fill";
 import { FocusPageContent, FocusPageTabs } from "./focus-post-card";
 import { itemHref, type SlideModel } from "./focus-structures";
-import { FocusPromptLine } from "./focus-words";
 
 /**
  * Odak's phone page (docs/history/527-*, the "tam sayfa" mockup in `docs/mockups/odak-tam-sayfa`): the prompt strip at the screen's foot IS the
- * page's header. Closed it shows the post's author, title, a one-line prompt and the kind's big action; the picture above it is never covered
- * by text. Opening (a tap, a drag up, the rail's comment button) carries the whole slide up as if the column scrolled: the strip lands at the top
+ * page's header. Closed it is ONE compact floating row (docs/history/528-*: avatar · title over "@kullanıcı · zaman · N değişken" · the kind's big
+ * action, ~70 px) over the full-bleed picture; the picture's own words are never covered (the scene keeps clear of the strip). Opening (a tap, a drag up, the rail's comment button) carries the whole slide up as if the column scrolled: the strip lands at the top
  * of the screen as the header, the tabs take the prompt line's place, the post's own body and action bar are the page. Closing goes back the same
  * way (✕ ⌄, the header or the body's top pulled down, Esc).
  *
@@ -319,13 +316,13 @@ function PeekAction({ item, fill }: { item: PostFeedItem; fill: PromptFill | nul
   const { t } = useTranslation();
   const { user } = useAuth();
   const action = focusFeedPrimaryAction(item, user?.id ?? null);
-  const pill = "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  const pill = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-4 text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
   const attr = { "data-focus-peek-action": action };
   switch (action) {
     case "copy":
       return item.kind === "prompt" ? (
         <span {...attr}>
-          <CopyPromptButton text={fill?.text ?? item.data.promptText} promptId={item.data.id} variant="primary" size="md" className="h-12 gap-2 whitespace-nowrap rounded-sm px-5 text-body font-semibold" />
+          <CopyPromptButton text={fill?.text ?? item.data.promptText} promptId={item.data.id} variant="primary" size="md" className="h-11 gap-2 whitespace-nowrap rounded-sm px-4 text-body font-semibold" />
         </span>
       ) : null;
     case "reply":
@@ -364,74 +361,19 @@ function PeekAction({ item, fill }: { item: PostFeedItem; fill: PromptFill | nul
   }
 }
 
-/** A value chip of the strip: "ton: teknik" / "ton: boş" — the variable and what it is set to right now. */
-function ValueChip({ name, value, empty }: { name: string; value: string; empty: string }) {
-  return (
-    <span className="inline-flex h-7 max-w-full min-w-0 shrink-0 items-center rounded-sm bg-secondary-soft px-3 text-caption font-semibold text-secondary">
-      <span className="truncate">
-        {name}: {value || empty}
-      </span>
-    </span>
-  );
-}
-
-/** The strip's left side: what the page holds ("Prompt · 3 değişken ⌃") over a one-line summary — a tap on it opens the page. */
-function PeekSummary({ item, model, fill, textScene }: { item: PostFeedItem; model: SlideModel; fill: PromptFill | null; textScene: boolean }) {
-  const { t, language } = useTranslation();
-  const prompt = item.kind === "prompt" ? item.data : null;
-  const variableCount = fill?.variables.length ?? 0;
-  const empty = t("focusFeed.varEmpty");
-  const chips = fill?.variables.filter((variable) => fill.visible[variable.name] !== false) ?? [];
-
-  const label = prompt ? (
-    <span className="flex items-center gap-1.5 text-caption font-semibold text-on-art-muted">
-      {textScene && variableCount > 0 ? t("focusFeed.variables") : t("focusFeed.promptLabel")}
-      {!textScene && variableCount > 0 && <span className="text-secondary">· {t("focusFeed.variableCount", { count: String(variableCount) })}</span>}
-      <ChevronUp size={16} aria-hidden />
-    </span>
-  ) : (
-    <span className="flex items-center gap-1.5 text-caption font-semibold text-on-art-muted">
-      {model.typeLabel}
-      <ChevronUp size={16} aria-hidden />
-    </span>
-  );
-
-  let line: ReactNode = null;
-  if (prompt) {
-    line =
-      textScene && variableCount > 0 ? (
-        <span className="flex min-w-0 gap-2 overflow-hidden">
-          {chips.slice(0, 2).map((variable) => (
-            <ValueChip key={variable.id} name={variable.name} value={fill?.values[variable.name] ?? ""} empty={empty} />
-          ))}
-          {chips.length > 2 && <ValueChip name="+" value={String(chips.length - 2)} empty={empty} />}
-        </span>
-      ) : textScene ? (
-        <span className="text-caption text-on-art-muted">{t("focusFeed.readyToCopy", { count: prompt.promptText.length.toLocaleString() })}</span>
-      ) : (
-        <FocusPromptLine prompt={prompt} fill={fill} />
-      );
-  } else if (item.kind === "request") {
-    line = <span className="text-caption text-on-art-muted">{t("focusFeed.repliesCount", { count: String(item.data.responseCount) })}</span>;
-  } else if (item.kind === "preset") {
-    const count = presetParameterEntries(item.data, language).length;
-    line = count > 0 ? <span className="text-caption text-on-art-muted">{t("preset.paramCount", { count })}</span> : null;
-  } else if (item.kind === "workflow") {
-    line = <span className="text-caption text-on-art-muted">{t("focusFeed.workflowStrip", { count: String(item.data.stepCount) })}</span>;
-  } else if (item.kind === "skill") {
-    line = (
-      <span className="truncate text-caption text-on-art-muted">
-        {item.data.compat.map((tool) => skillLabelText(SKILL_COMPAT_LABEL[tool], t)).join(", ")}
-        {` · v${item.data.version}`}
-      </span>
-    );
+/** What the strip adds to "@kullanıcı · 2 sa" for each kind: how many variables / replies / parameters / steps the post holds (null = nothing to add). */
+function peekExtra(item: PostFeedItem, fill: PromptFill | null, t: ReturnType<typeof useTranslation>["t"], language: ReturnType<typeof useTranslation>["language"]): string | null {
+  if (item.kind === "prompt") {
+    const count = fill?.variables.length ?? 0;
+    return count > 0 ? t("focusFeed.variableCount", { count: String(count) }) : null;
   }
-  return (
-    <>
-      {label}
-      {line}
-    </>
-  );
+  if (item.kind === "request") return t("focusFeed.repliesCount", { count: String(item.data.responseCount) });
+  if (item.kind === "preset") {
+    const count = presetParameterEntries(item.data, language).length;
+    return count > 0 ? t("preset.paramCount", { count }) : null;
+  }
+  if (item.kind === "workflow") return t("workflow.stepCount", { count: String(item.data.stepCount) });
+  return `v${item.data.version}`;
 }
 
 /* ---------------------------------------------------------------------- page */
@@ -444,14 +386,12 @@ export function FocusPhonePage({
   item,
   model,
   fill,
-  textScene,
   active,
   near,
 }: {
   item: PostFeedItem;
   model: SlideModel;
   fill: PromptFill | null;
-  textScene: boolean;
   active: boolean;
   near: boolean;
 }) {
@@ -491,6 +431,7 @@ export function FocusPhonePage({
   }, [open]);
 
   const href = profileHref(model.author);
+  const extra = peekExtra(item, fill, t, language);
   return (
     <div
       ref={pageRef}
@@ -510,54 +451,61 @@ export function FocusPhonePage({
     >
       <div ref={headRef} data-focus-peek="" data-focus-sheet-head="" data-focus-card-header="" className="focus-head cursor-grab active:cursor-grabbing">
         <span aria-hidden className="focus-grab" />
-        <div className="flex h-10 items-center gap-3">
-          <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
-            <Avatar src={model.author.avatarUrl} alt={model.author.displayName} size={40} />
-          </Link>
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="flex min-w-0 items-center gap-2">
-              <Link href={href} className="min-w-0 truncate text-label font-semibold text-text hover:underline">
-                {model.author.displayName}
-              </Link>
-              {near && user?.id !== model.author.id && <FollowButton user={model.author} tone="art" className="shrink-0" />}
-            </div>
-            <p className="mt-0.5 truncate text-caption text-text-muted">{postMeta(model.author.username, model.createdAt, language)}</p>
-          </div>
+        {/* Closed: ONE compact row — avatar · title over "@kullanıcı · zaman · N değişken" · the kind's big action (docs/history/528-*). */}
+        <div className="focus-compact focus-fade-out flex items-center gap-3" inert={open}>
           <button
+            ref={peekRef}
             type="button"
-            data-no-sheet-drag=""
-            data-focus-page-close=""
-            onClick={() => request(item, false)}
-            inert={!open}
-            aria-label={t("common.close")}
-            title={t("common.close")}
-            className="focus-fade-in inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-surface-soft text-text transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            onClick={() => request(item, true)}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={t("focusFeed.openCard")}
+            data-focus-peek-open=""
+            className="flex h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
-            <ChevronDown size={20} aria-hidden />
+            <Avatar src={model.author.avatarUrl} alt="" size={40} className="shrink-0" />
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="truncate text-body font-semibold text-text">{model.title}</span>
+              <span className="mt-0.5 truncate text-caption text-text-muted">
+                {postMeta(model.author.username, model.createdAt, language)}
+                {extra && <span className="text-secondary"> · {extra}</span>}
+              </span>
+            </span>
           </button>
+          <PeekAction item={item} fill={fill} />
         </div>
-        <h2 id={titleId} className="focus-title truncate font-display text-h2 font-bold text-text">
-          {model.title}
-        </h2>
-        <div className="relative mt-3 h-14">
-          <div className="focus-fade-out absolute inset-0 flex items-center gap-3" inert={open}>
+        {/* Open: the page's header — author + follow + ⌄, the title, the tabs. */}
+        <div className="focus-open focus-fade-in" inert={!open}>
+          <div className="flex h-10 items-center gap-3">
+            <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
+              <Avatar src={model.author.avatarUrl} alt={model.author.displayName} size={40} />
+            </Link>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="flex min-w-0 items-center gap-2">
+                <Link href={href} className="min-w-0 truncate text-label font-semibold text-text hover:underline">
+                  {model.author.displayName}
+                </Link>
+                {near && user?.id !== model.author.id && <FollowButton user={model.author} tone="art" className="shrink-0" />}
+              </div>
+              <p className="mt-0.5 truncate text-caption text-text-muted">{postMeta(model.author.username, model.createdAt, language)}</p>
+            </div>
             <button
-              ref={peekRef}
               type="button"
-              onClick={() => request(item, true)}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              aria-label={t("focusFeed.openCard")}
-              data-focus-peek-open=""
-              className="flex h-14 min-w-0 flex-1 flex-col items-stretch justify-center gap-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              data-no-sheet-drag=""
+              data-focus-page-close=""
+              onClick={() => request(item, false)}
+              inert={!open}
+              aria-label={t("common.close")}
+              title={t("common.close")}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-surface-soft text-text transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              <PeekSummary item={item} model={model} fill={fill} textScene={textScene} />
+              <ChevronDown size={20} aria-hidden />
             </button>
-            <PeekAction item={item} fill={fill} />
           </div>
-          <div className="focus-fade-in absolute inset-0 flex items-end" inert={!open}>
-            {mounted && <FocusPageTabs item={item} tab={shownTab} onTab={setTab} />}
-          </div>
+          <h2 id={titleId} className="focus-title truncate font-display text-h2 font-bold text-text">
+            {model.title}
+          </h2>
+          <div className="mt-3 flex h-14 items-end">{mounted && <FocusPageTabs item={item} tab={shownTab} onTab={setTab} />}</div>
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col bg-surface" inert={!open} data-focus-page-body="">

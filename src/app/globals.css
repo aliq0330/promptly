@@ -1456,10 +1456,13 @@
  * ilk boyama doğru. Masaüstünde (md+) iz ve sahne kutusu `display: contents`'tir — o düzen değişmez.
  * --------------------------------------------------------------------------------------------------------------------------------- */
 [data-focus-feed] {
-  /* Kapalı şeridin alt payı: ev çubuğu için en az 26 px. Şerit yüksekliği = 8 + 4 + 10 + 40 + 10 + 28 + 12 + 56 = 168 px + bu pay. */
+  /* Kapalı şerit (docs/history/528-*) sahnenin ÜSTÜNDE yüzen tek satırlık kart: 70 px (14 üst + 44 satır + 12 alt) + ev çubuğu payı (en az 26 px). */
   --focus-strip-pad: max(1.625rem, env(safe-area-inset-bottom));
-  --focus-strip-h: calc(168px + var(--focus-strip-pad));
-  /* İzin açılışta kat ettiği yol = sahnenin (şerit hariç) yüksekliği. */
+  --focus-card-h: 70px;
+  --focus-strip-h: calc(var(--focus-card-h) + var(--focus-strip-pad));
+  /* Açık sayfa başlığının yüksekliği: güvenli alan + 16 + avatar satırı 40 + başlık 10 + 28 + sekmeler 12 + 56. */
+  --focus-open-h: calc(162px + env(safe-area-inset-top));
+  /* İzin açılışta kat ettiği yol = sahnenin görünen yüksekliği (şerit hariç); sahnenin kendisi tam ekrandır, şerit onun alt kısmını örter. */
   --focus-scroll: calc(100cqh - var(--focus-strip-h));
 }
 .focus-track,
@@ -1483,7 +1486,7 @@
   .focus-scene-box {
     display: block;
     position: relative;
-    height: var(--focus-scroll);
+    height: 100cqh;
   }
   .focus-dim {
     position: absolute;
@@ -1507,32 +1510,65 @@
     height: calc(100cqh - var(--focus-kb, 0px));
     display: flex;
     flex-direction: column;
-    background: var(--color-surface);
+    /* Kart "yerine oturma" ilerlemesi: açılışın ilk üçte birinde kenar boşlukları, köşe ve cam katı yüzeye döner (0 = yüzen kart, 1 = tam sayfa başlığı). */
+    --focus-dock: min(1, calc(var(--focus-p, 0) * 3));
   }
   .focus-head {
     position: relative;
     flex: none;
-    background: var(--color-surface);
+    box-sizing: border-box;
+    display: grid;
+    align-content: start;
+    overflow: hidden;
+    height: calc(var(--focus-card-h) + (var(--focus-open-h) - var(--focus-card-h)) * var(--focus-p, 0));
+    margin: 0 calc(12px * (1 - var(--focus-dock))) calc(var(--focus-strip-pad) * (1 - var(--focus-dock)));
+    border-radius: calc(var(--radius-xl) * (1 - var(--focus-dock)));
+    background: color-mix(in srgb, var(--color-surface) calc(78% + 22% * var(--focus-dock)), transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-strong) calc(100% * (1 - var(--focus-dock))), transparent), inset 0 1px 0 var(--color-border-strong);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    box-shadow: inset 0 1px 0 var(--color-border-strong);
-    border-radius: calc(var(--radius-xl) * (1 - var(--focus-p, 0))) calc(var(--radius-xl) * (1 - var(--focus-p, 0))) 0 0;
-    padding: calc(8px + (env(safe-area-inset-top) + 8px) * var(--focus-p, 0)) 1rem calc(var(--focus-strip-pad) * (1 - var(--focus-p, 0)));
+  }
+  /* İki katman aynı hücrede üst üste durur: kapalıyken tek satır, açıkken sayfa başlığı. */
+  .focus-compact,
+  .focus-open {
+    grid-area: 1 / 1;
+    align-self: start;
+    min-width: 0;
+  }
+  .focus-compact {
+    padding: 14px 12px 12px;
+  }
+  .focus-open {
+    padding: calc(env(safe-area-inset-top) + 16px) 1rem 0;
   }
   .focus-grab {
-    display: block;
-    width: 40px;
-    height: 4px;
-    margin: 0 auto 10px;
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 32px;
+    height: 3px;
+    margin-left: -16px;
     border-radius: 2px;
     background: var(--color-border-strong);
     opacity: calc(1 - var(--focus-p, 0) * 2);
+    pointer-events: none;
   }
   .focus-title {
     margin-top: 10px;
     height: 28px;
     line-height: 28px;
+  }
+  /* "Sonraki · başlık" ipucu: kapalı şeridin hemen üstünde; sayfa açılınca ya da kart kayıp giderken söner. */
+  .focus-next-hint {
+    opacity: calc(1 - var(--focus-p, 0) * 4 - var(--focus-depth, 0) * 4);
+  }
+  /* Kartlı geçiş (docs/history/528-*): kaydırırken gönderi, ekrandan uzaklaştıkça hafifçe küçülür ve köşeleri yuvarlanır (`--focus-depth` 0..1, JS yazar). */
+  .focus-slide {
+    transform: scale(calc(1 - var(--focus-depth, 0) * 0.08));
+    border-radius: calc(var(--focus-depth, 0) * 36px);
   }
   /* Şeridin ikinci satırı: kapalıyken prompt özeti + Kopyala, açılırken sönüp yerini sekmelere bırakır. */
   .focus-fade-out {
