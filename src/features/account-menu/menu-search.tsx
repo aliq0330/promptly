@@ -148,9 +148,9 @@ export function EntryRow({ entry, query, controls, compact, onNavigate }: { entr
   if (control.t === "switch") {
     const state =
       control.key === "presence"
-        ? { on: controls.presence.online, disabled: !controls.presence.available || controls.presence.busy, onChange: controls.presence.toggle, failed: controls.presence.failed, sub: undefined as string | undefined }
+        ? { on: controls.presence.online, disabled: !controls.presence.available, onChange: controls.presence.toggle, failed: controls.presence.failed, sub: undefined as string | undefined }
         : control.key === "dnd"
-          ? { on: controls.dnd.enabled, disabled: !controls.dnd.loaded || controls.dnd.busy, onChange: controls.dnd.toggle, failed: controls.dnd.failed, sub: controls.dnd.range }
+          ? { on: controls.dnd.enabled, disabled: !controls.dnd.loaded, onChange: controls.dnd.toggle, failed: controls.dnd.failed, sub: controls.dnd.range }
           : { on: controls.liveToast.on, disabled: false, onChange: controls.liveToast.toggle, failed: false, sub: undefined };
     return (
       <SwitchRow checked={state.on} onChange={() => state.onChange()} disabled={state.disabled} label={entry.label} data-menu-entry={entry.id} className={cn(ROW_BASE, pad)}>

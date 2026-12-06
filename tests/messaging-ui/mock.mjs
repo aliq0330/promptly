@@ -162,7 +162,7 @@ export async function installMock(context, db, opts = {}) {
     const groupOf = (gid) => db.groups.find((g) => g.id === gid);
     const roleOf = (gid, uid = signedIn) => db.member(gid, uid)?.role ?? null;
     const err = (code) => json(400, { code: "P0001", message: code, details: "", hint: "" });
-    if (table.startsWith("rpc/") && db.rpc[table.slice(4)]) { const r = db.rpc[table.slice(4)](body, db, signedIn); return json(r.status ?? 200, r.body ?? null); }
+    if (table.startsWith("rpc/") && db.rpc[table.slice(4)]) { const r = await db.rpc[table.slice(4)](body, db, signedIn); return json(r.status ?? 200, r.body ?? null); }
     // Takip Ettiklerin (docs/history/451-*): `following_activity_page` kişilerin paylaşımlarını sunucuda `feed_page('following', 'newest')`
     // ile toplar; paketin kendi `feed_page` taklidi varsa ona aynı biçimde (süzgeç anahtarları yalnız doluyken) köprülenir, satırlar
     // "post" etkinliğine çevrilir. Gruplama / sürüm / Space etkinliği bu kaba taklitte yoktur (SQL testi: supabase/tests/following-activity.sql).
