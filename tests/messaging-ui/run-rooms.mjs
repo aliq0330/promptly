@@ -443,6 +443,7 @@ await scenario("12f. Dock (docs/history/382-*): topluluk satırı panelde SADE o
   await panel.locator("[data-dock-hub]").waitFor();
   assert.match(await panel.locator("[data-dock-hub-title]").innerText(), /Tasarım Atölyesi/);
   for (const sel of ["[data-conversations-more]", "[data-kind-chip]", "[data-selection-bar]"]) assert.equal(await panel.locator(sel).count(), 0, `sade liste: ${sel} yok`);
+  await panel.locator('[data-hub-row="Duyurular"]').waitFor();
   assert.ok((await panel.locator("[data-hub-row]").count()) >= 5, "odalar listelenir");
   await panel.locator('[data-hub-row="Duyurular"]').click();
   await panel.locator("[data-chat-scroll]").getByText("resmî duyuru").waitFor();
