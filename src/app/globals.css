@@ -1447,3 +1447,98 @@
 .art-scrim-top {
   background-image: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent);
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------------------
+ * Odak telefon sayfası (docs/history/527-*): her gönderi bir "iz"dir — sahne (medya) + onun hemen altında sayfa. Sayfanın başlığı kapalıyken
+ * ekranın dibindeki şerittir (avatar · isim · başlık · prompt özeti · Kopyala); açılınca iz `--focus-p` (0..1) kadar yukarı kayar, şerit en üste
+ * oturur ve sayfa tam ekran olur. `--focus-p` yalnız etkin gönderinin `<section>`'ında yazılır (öbürleri 0'da kalır); üst çubuk aynı yolu
+ * `--focus-bar-p` ile (sahnede) alır. Ölçüler kapsayıcı birimleriyle (`cqh` = Odak sahnesinin yüksekliği) hesaplanır: JS ölçümü yok,
+ * ilk boyama doğru. Masaüstünde (md+) iz ve sahne kutusu `display: contents`'tir — o düzen değişmez.
+ * --------------------------------------------------------------------------------------------------------------------------------- */
+[data-focus-feed] {
+  /* Kapalı şeridin alt payı: ev çubuğu için en az 26 px. Şerit yüksekliği = 8 + 4 + 10 + 40 + 10 + 28 + 12 + 56 = 168 px + bu pay. */
+  --focus-strip-pad: max(1.625rem, env(safe-area-inset-bottom));
+  --focus-strip-h: calc(168px + var(--focus-strip-pad));
+  /* İzin açılışta kat ettiği yol = sahnenin (şerit hariç) yüksekliği. */
+  --focus-scroll: calc(100cqh - var(--focus-strip-h));
+}
+.focus-track,
+.focus-scene-box {
+  display: contents;
+}
+@media (max-width: 767.98px) {
+  [data-focus-feed] {
+    container-type: size;
+  }
+  .focus-track {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(200cqh - var(--focus-strip-h));
+    transform: translateY(calc(var(--focus-p, 0) * var(--focus-scroll) * -1));
+    will-change: transform;
+  }
+  .focus-scene-box {
+    display: block;
+    position: relative;
+    height: var(--focus-scroll);
+  }
+  .focus-dim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--color-story-stage);
+    opacity: calc(var(--focus-p, 0) * 0.55);
+  }
+  .focus-rail-fade {
+    opacity: calc(1 - var(--focus-p, 0) * 1.6);
+  }
+  /* Üst çubuk sahneyle birlikte yukarı gider; dönüşüm yalnız hareket sürerken yazılır (içindeki `fixed` kaplamalar bozulmasın). */
+  [data-focus-feed][data-page-moving] .focus-bar-travel {
+    transform: translateY(calc(var(--focus-bar-p, 0) * var(--focus-scroll) * -1));
+  }
+  .focus-page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--focus-scroll);
+    height: calc(100cqh - var(--focus-kb, 0px));
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface);
+  }
+  .focus-head {
+    position: relative;
+    flex: none;
+    background: var(--color-surface);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: inset 0 1px 0 var(--color-border-strong);
+    border-radius: calc(var(--radius-xl) * (1 - var(--focus-p, 0))) calc(var(--radius-xl) * (1 - var(--focus-p, 0))) 0 0;
+    padding: calc(8px + (env(safe-area-inset-top) + 8px) * var(--focus-p, 0)) 1rem calc(var(--focus-strip-pad) * (1 - var(--focus-p, 0)));
+  }
+  .focus-grab {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 2px;
+    background: var(--color-border-strong);
+    opacity: calc(1 - var(--focus-p, 0) * 2);
+  }
+  .focus-title {
+    margin-top: 10px;
+    height: 28px;
+    line-height: 28px;
+  }
+  /* Şeridin ikinci satırı: kapalıyken prompt özeti + Kopyala, açılırken sönüp yerini sekmelere bırakır. */
+  .focus-fade-out {
+    opacity: calc(1 - var(--focus-p, 0) * 2);
+  }
+  .focus-fade-in {
+    opacity: calc(var(--focus-p, 0) * 2 - 1);
+  }
+}

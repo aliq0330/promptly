@@ -1,4 +1,4 @@
-// Odak (`/focus`, docs/history/199-*, 436-*): tam ekran, DİKEY kaydırmalı (A "Sahne": her gönderi bir ekran) + prompt kartı (C: şerit → yarım → tam,
+// Odak (`/focus`, docs/history/199-*, 436-*): tam ekran, DİKEY kaydırmalı (A "Sahne": her gönderi bir ekran) + prompt sayfası (C: şeride dokununca telefonda TAM SAYFA aşağıdan kayarak açılır [docs/history/527-*],
 // masaüstünde yan panel), değişken doldurma (şeritte değer çipleri, sahnede seçici, kartta alanlar), görselsiz sahneler (metin / istek / ayar paketi /
 // workflow), sonuç görselleri (yatay), video/ses oynatma (yazarın yüklediği çıktı), "Yalnız görselliler" süzgeci (varsayılan KAPALI), gerçek
 // beğeni/kaydet/yorum/paylaş/kopyala, sayfalama, klavye, kapatma, misafir, mobil/İngilizce/açık tema.
@@ -205,7 +205,7 @@ async function scenario(name, fn, { viewport = { width: 390, height: 844 }, lang
     assert.deepEqual(errors, [], "no uncaught page errors");
     results.push(["PASS", name]);
   } catch (e) {
-    results.push(["FAIL", name + "\n      " + String(e.message).split("\n").slice(0, 8).join("\n      ")]);
+    results.push(["FAIL", name + "\n      " + String(e.message).split("\n").slice(0, 8).join("\n      ") + (process.env.STACK ? "\n" + String(e.stack).split("\n").filter((l) => l.includes("run-focus-feed")).join("\n") : "")]);
     try { await page.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/ffail-${results.length}.png` }); } catch {}
   } finally {
     await context.close();
@@ -233,21 +233,21 @@ const activeIndex = (page) => page.evaluate((sel) => { const el = document.query
 const jump = async (page, n) => { await page.evaluate(([sel, i]) => { const el = document.querySelector(sel); el.scrollTo({ top: i * el.clientHeight, behavior: "instant" }); }, [SCROLLER, n]); await page.waitForTimeout(500); };
 const slide = (page, n) => page.locator(`[data-focus-feed] [data-slide-index='${n}']`);
 const sheetEl = (page) => page.locator("[data-focus-sheet]");
-const openCard = async (page, n = 0) => { await slide(page, n).locator("[data-focus-peek-open]").click(); await page.locator("[data-focus-sheet]").waitFor(); await page.waitForTimeout(450); };
-// Sürükleme (docs/history/437-*): başlık tutamağından; `slow` = parmak gibi yavaş (hız kararı etkilemez), `flick` = hızlı fırlatma.
-const dragGrabber = async (page, dy, { flick = false } = {}) => {
-  const g = await page.locator("[data-focus-sheet-grabber]").boundingBox();
-  const x = g.x + 100;
-  const y = g.y + 8;
+const openCard = async (page, n = 0) => { await slide(page, n).locator("[data-focus-peek-open]").click(); await page.locator("[data-focus-sheet]").waitFor(); await page.waitForTimeout(650); };
+// Sürükleme (docs/history/527-*): sayfa başlığından (tutamak üstü); `flick` = hızlı fırlatma, yoksa parmak gibi yavaş (hız kararı etkilemez).
+const dragGrabber = async (page, dy, { flick = false, n = 0 } = {}) => {
+  const g = await slide(page, n).locator("[data-focus-peek]").boundingBox();
+  const x = g.x + 195;
+  const y = g.y + 10;
   await page.mouse.move(x, y);
   await page.mouse.down();
   const steps = 8;
   for (let i = 1; i <= steps; i += 1) {
     await page.mouse.move(x, y + (dy * i) / steps);
-    if (!flick) await page.waitForTimeout(35);
+    await page.waitForTimeout(flick ? 6 : 35);
   }
   await page.mouse.up();
-  await page.waitForTimeout(550);
+  await page.waitForTimeout(650);
 };
 const sheetState = (page) => sheetEl(page).getAttribute("data-focus-sheet-state");
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
@@ -575,7 +575,7 @@ await scenario("14. Telefon: ekranı kaplar, alt/üst menü DOM'da yok; ray + ya
   const rail = await likeBtn(slide(page, 0)).boundingBox();
   assert.ok(rail.x + rail.width <= 390 && rail.y + rail.height <= 844 && rail.x > 300, `the rail sits on the right edge (${rail.x})`);
   const peek = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
-  assert.ok(Math.abs(peek.y + peek.height - 844) < 1 && peek.height > 70 && peek.height < 130, `the strip sits at the screen's foot (${JSON.stringify(peek)})`);
+  assert.ok(Math.abs(peek.y + peek.height - 844) < 1 && peek.height > 150 && peek.height < 200, `the strip sits at the screen's foot (${JSON.stringify(peek)})`);
   // The rail: the four icons share ONE vertical axis (the bookmark used to sit ~6px left of the others) and Paylaş carries no text.
   const railButtons = likeBtn(slide(page, 0)).locator("xpath=..").locator("button");
   assert.equal(await railButtons.count(), 4, "Beğeni · Yorum · Kaydet · Paylaş");
@@ -587,10 +587,10 @@ await scenario("14. Telefon: ekranı kaplar, alt/üst menü DOM'da yok; ray + ya
   );
   assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, `rail icons share one axis (${centers.join(", ")})`);
   assert.equal((await railButtons.last().innerText()).trim(), "", "Paylaş has no visible text");
-  // The author/title block ends just above the prompt strip (no 50px hole) and clears it.
-  const textBlock = await slide(page, 0).locator("h2").locator("xpath=..").boundingBox();
-  const gap = peek.y - (textBlock.y + textBlock.height);
-  assert.ok(gap >= 4 && gap <= 32, `title block sits close above the strip (gap ${gap})`);
+  // The author and the title live INSIDE the strip (docs/history/527-*), nothing of them is drawn over the picture.
+  const nameBox = await slide(page, 0).locator("[data-focus-peek] a", { hasText: "Carol" }).first().boundingBox();
+  const titleBox = await slide(page, 0).locator("[data-focus-peek] h2").boundingBox();
+  assert.ok(nameBox.y >= peek.y && titleBox.y >= nameBox.y + nameBox.height - 1 && titleBox.y + titleBox.height <= peek.y + peek.height, "avatar/name above the title, both inside the strip");
   // "Takip Et": a small see-through outline pill (not a filled primary button).
   const follow = slide(page, 0).getByRole("button", { name: /^(Takip Et|Takip Ediliyor)$/ }).first();
   if (await follow.count()) {
@@ -662,25 +662,28 @@ await scenario("17. Prompt şeridi: tek satır prompt + değişken sayısı + Ko
   assert.match(await slide(page, 4).locator("[data-focus-peek]").textContent(), /2 yanıt/);
 });
 
-await scenario("18. Yarım kart (docs/history/437-*): şeride dokununca YERDEN KOPUK %75'lik yüzen kart (altta %3 boşluk, yanlardan 10px, dört köşe yuvarlak), arkada karartı, sahne küçülmez; sekmeler hep görünür; başlık, prompt, değişken alanı, büyük eylem", async ({ page }) => {
+await scenario("18. Tam sayfa (docs/history/527-*): şeride dokununca prompt sayfası aşağıdan kayarak TAM açılır (ekranı kaplar, köşe düz, karartı/yüzen kart YOK); başlık/avatar/ad şeritte; üst çubuk yukarı kayar; sekmeler, prompt, değişken alanı, büyük eylem; Esc / ⌄ / aşağı sürükleme kapatır", async ({ page }) => {
   await openFocus(page);
   await page.waitForTimeout(500);
-  await openCard(page, 0);
-  assert.equal(await sheetState(page), "half");
-  const box = await sheetEl(page).boundingBox();
-  assert.ok(Math.abs(box.height - 844 * 0.75) < 2, `a 75% card (${JSON.stringify(box)})`);
-  assert.ok(Math.abs(box.y + box.height - 844 * 0.97) < 2, `floating: 3% above the bottom edge (${JSON.stringify(box)})`);
-  assert.ok(Math.abs(box.x - 10) < 1 && Math.abs(box.width - 370) < 1, `10px in from each side (${JSON.stringify(box)})`);
-  assert.notEqual(await sheetEl(page).evaluate((el) => getComputedStyle(el).borderBottomLeftRadius), "0px", "all four corners are round");
+  const strip = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
+  assert.ok(strip.height > 150 && strip.height < 200, `the closed strip is one block at the foot (${JSON.stringify(strip)})`);
+  assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /Görsel prompt 1/, "the title lives in the strip");
+  assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /carol|Carol/, "…and so do the avatar's name and handle");
   const art = await slide(page, 0).locator("[data-album-art]").boundingBox();
-  assert.ok(art.height > 840 && art.y === 0, `the scene stays full behind the card (${art.height})`);
-  const scrim = page.locator("[data-focus-scrim]");
-  assert.equal(await scrim.evaluate((el) => el.style.opacity), "1", "dimmed scrim behind the card");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-slide-index='0'] [data-focus-peek]")).opacity), "0", "the strip steps aside");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-focus-feed] button[aria-label=\"Odak'ı kapat\"]").parentElement).opacity), "1", "the top bar stays on the half card");
-  assert.deepEqual(await sheetEl(page).getByRole("tab").allInnerTexts().then((all) => all.map((x) => x.replace(/\s+/g, " ").trim())), ["Prompt", "Yorumlar 1", "Sonuçlar"], "tabs are on the half card too");
+  assert.ok(art.y === 0 && art.y + art.height <= strip.y + 1, `the media ends where the strip begins: nothing covers it (${art.y + art.height} vs ${strip.y})`);
+  await shot(page, "18-closed");
+  await openCard(page, 0);
+  assert.equal(await sheetState(page), "full");
+  const box = await sheetEl(page).boundingBox();
+  assert.ok(Math.abs(box.y) < 1 && Math.abs(box.height - 844) < 2 && Math.abs(box.x) < 1 && Math.abs(box.width - 390) < 1, `a full page (${JSON.stringify(box)})`);
+  assert.equal(await sheetEl(page).evaluate((el) => getComputedStyle(el.querySelector("[data-focus-peek]")).borderTopLeftRadius), "0px", "the page's top corners are square when open");
+  assert.equal(await page.locator("[data-focus-scrim]").count(), 0, "no scrim: it is a page, not a floating card");
+  const bar = await page.locator("[data-focus-feed] button[aria-label=\"Odak'ı kapat\"]").boundingBox();
+  assert.ok(bar.y + bar.height <= 0.5, `the top bar went up with the scene (${JSON.stringify(bar)})`);
+  assert.equal(await page.locator("[data-focus-feed] button[aria-label=\"Odak'ı kapat\"]").evaluate((el) => !!el.closest("[inert]")), true, "…and is inert");
+  assert.deepEqual(await sheetEl(page).getByRole("tab").allInnerTexts().then((all) => all.map((x) => x.replace(/\s+/g, " ").trim())), ["Prompt", "Yorumlar 1", "Sonuçlar"], "no Sürümler tab: the prompt has no versions");
   assert.match(await sheetEl(page).locator("[data-focus-card-header]").textContent(), /Görsel prompt 1/);
-  assert.ok(await sheetEl(page).getByRole("button", { name: "Kapat" }).isVisible(), "the ✕");
+  assert.ok(await sheetEl(page).getByRole("button", { name: "Kapat" }).isVisible(), "the ⌄");
   assert.match(await sheetEl(page).locator("[data-focus-works]").textContent(), /Kanıtlanmış · %93/, "the works tally from the real RPC: 128 of 137");
   assert.match(await sheetEl(page).locator("[data-focus-prompt-block]").textContent(), /cinematic misty landscape number 1/);
   assert.equal(await sheetEl(page).locator("#pv-va1").inputValue(), "cinematic");
@@ -688,49 +691,65 @@ await scenario("18. Yarım kart (docs/history/437-*): şeride dokununca YERDEN K
   assert.ok(await sheetEl(page).getByRole("link", { name: "Studio'da dene" }).isVisible());
   assert.match(await sheetEl(page).getByRole("link", { name: "Studio'da dene" }).getAttribute("href"), new RegExp(`/studio/?\\?prompt=${pid(1)}`));
   assert.equal(await sheetEl(page).locator("[data-focus-action-bar]").getByRole("button", { name: /Beğen|Tepki/ }).count(), 1, "Beğeni + Kaydet beside the big action");
-  await shot(page, "18-half");
+  assert.equal(await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).overflowY, SCROLLER), "hidden", "the column does not scroll behind the page");
+  await shot(page, "18-open");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(500);
-  assert.equal(await sheetEl(page).count(), 0, "Esc closes the card, Odak stays");
+  await page.waitForTimeout(650);
+  assert.equal(await sheetEl(page).count(), 0, "Esc closes the page, Odak stays");
   assert.equal(await stage(page).count(), 1);
   assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-focus-peek-open")), true, "focus returns to the strip button");
-  // The scrim and the ✕ close it too.
-  await openCard(page, 0);
-  await page.mouse.click(195, 60);
-  await page.waitForTimeout(500);
-  assert.equal(await sheetEl(page).count(), 0, "a tap on the dimmed scrim closes");
+  const back = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
+  assert.ok(Math.abs(back.y - strip.y) < 1, `the strip is back at the foot (${back.y} vs ${strip.y})`);
+  // The ⌄ closes it too.
   await openCard(page, 0);
   await sheetEl(page).getByRole("button", { name: "Kapat" }).click();
-  await page.waitForTimeout(500);
-  assert.equal(await sheetEl(page).count(), 0, "✕ closes");
+  await page.waitForTimeout(650);
+  assert.equal(await sheetEl(page).count(), 0, "⌄ closes");
 });
 
-await scenario("19. Kart durumları: başlıktan yukarı sürükle → %90 (üstte %7, ayrıntılar açılır); yavaş aşağı → yarım; hızlı aşağı/yarımdan aşağı → kapalı; küçük sürükleme karar vermez; sekmeye dokunmak sekmeyi seçer", async ({ page }) => {
+
+await scenario("19. Sayfa hareketi: başlıktan yukarı sürükle → açılır (parmağı izler); yavaş aşağı → kapanır; hızlı fırlatma karar verir; küçük sürükleme karar vermez; şeritte boş yere dokunmak açar; sekmeye dokunmak sekmeyi seçer", async ({ page }) => {
   await openFocus(page);
   await page.waitForTimeout(500);
-  await openCard(page, 0);
-  await dragGrabber(page, -120);
-  assert.equal(await sheetState(page), "full");
-  const box = await sheetEl(page).boundingBox();
-  assert.ok(Math.abs(box.height - 844 * 0.9) < 2 && Math.abs(box.y + box.height - 844 * 0.97) < 2, `a 90% card, still 3% off the edge (${JSON.stringify(box)})`);
-  assert.deepEqual(await sheetEl(page).getByRole("tab").allInnerTexts().then((all) => all.map((x) => x.replace(/\s+/g, " ").trim())), ["Prompt", "Yorumlar 1", "Sonuçlar"], "no Sürümler tab: the prompt has no versions");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-focus-feed] button[aria-label=\"Odak'ı kapat\"]").parentElement).opacity), "0", "top bar steps aside on the large card");
-  const text = await sheetEl(page).textContent();
-  assert.match(text, /Çalıştı mı\?/, "the works vote is in the card");
-  assert.match(text, /Midjourney/, "tool row");
-  assert.ok(await sheetEl(page).getByRole("link", { name: /Ayrıntıları aç/ }).isVisible());
-  await shot(page, "19-full");
+  // A small slow drag decides nothing (the page settles back shut).
+  await dragGrabber(page, -30);
+  assert.equal(await sheetEl(page).count(), 0, "a small drag up does not open");
+  // Follows the finger: halfway through a drag the page is part-way up.
+  const g = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
+  await page.mouse.move(g.x + 195, g.y + 10);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i += 1) {
+    await page.mouse.move(g.x + 195, g.y + 10 - (130 * i) / 10);
+    await page.waitForTimeout(80); // a slow finger: ~0.16 px/ms, well under the flick speed
+  }
+  await page.waitForTimeout(100);
+  const mid = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
+  assert.ok(Math.abs(mid.y - (g.y - 130)) < 6, `the strip follows the finger (${mid.y} vs ${g.y - 130})`);
+  await shot(page, "19-mid");
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  await page.waitForTimeout(600);
+  assert.equal(await sheetEl(page).count(), 0, "120 px of 500+ and no flick: it settles shut");
+  // A long drag up opens; a flick opens too.
+  await dragGrabber(page, -360);
+  assert.equal(await sheetState(page), "full", "dragged up past the middle = open");
+  assert.equal(Math.round((await sheetEl(page).boundingBox()).y), 0);
   await dragGrabber(page, 100);
-  assert.equal(await sheetState(page), "half", "a slow pull down from large settles on half");
-  assert.ok(Math.abs((await sheetEl(page).boundingBox()).height - 844 * 0.75) < 2);
+  assert.equal(await sheetState(page), "full", "pulled down only a little it springs back open");
+  await dragGrabber(page, 400);
+  assert.equal(await sheetEl(page).count(), 0, "…the header pulled down past the middle closes it");
+  await dragGrabber(page, -240, { flick: true }); // 37% of the way, but fast: the speed decides
+  assert.equal(await sheetState(page), "full", "a quick flick up opens");
   await dragGrabber(page, 300, { flick: true });
-  assert.equal(await sheetEl(page).count(), 0, "dragged down from half = closed");
-  await openCard(page, 0);
-  await dragGrabber(page, 20);
-  assert.equal(await sheetState(page), "half", "a small slow drag decides nothing");
+  assert.equal(await sheetEl(page).count(), 0, "a quick flick down closes");
+  // A tap on a quiet spot of the strip (not its buttons) opens as well.
+  const quiet = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
+  await page.mouse.click(quiet.x + 195, quiet.y + 10);
+  await page.waitForTimeout(650);
+  assert.equal(await sheetState(page), "full", "a tap on the strip's quiet spot opens");
   await sheetEl(page).getByRole("tab", { name: /Sonuçlar/ }).click();
   assert.equal(await sheetEl(page).getByRole("tab", { name: /Sonuçlar/ }).getAttribute("aria-selected"), "true", "a tap on a tab selects it (no drag)");
-  assert.equal(await sheetState(page), "half");
+  assert.equal(await sheetState(page), "full");
 });
 
 await scenario("20. Kartta değişken alanı: yazdıkça prompt canlı güncellenir; şerit satırı, Kopyala ve 'Varsayılanlara dön' aynı değeri kullanır", async ({ page }) => {
@@ -763,7 +782,7 @@ await scenario("21. Sahnede doldurma: değişken çipine dokun → seçici; seç
   await page.waitForTimeout(350);
   assert.equal(await page.locator("[data-focus-feed]").getAttribute("data-sheet"), "fill");
   assert.match(await s1.textContent(), /1 \/ 2 alan/, "progress in the scene's label");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-slide-index='1'] [data-focus-peek]")).opacity), "0", "strip / rail step aside while picking");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("[data-slide-index='1'] [data-focus-page]")).opacity), "0", "strip / rail step aside while picking");
   await picker.getByText("Yaz", { exact: true }).click();
   await page.waitForTimeout(300);
   assert.equal(await s1.locator("[data-focus-token='mevsim']").textContent(), "yaz", "the words update live");
@@ -850,7 +869,7 @@ await scenario("23. Misafir: yorumları okur; yazma/emoji giriş penceresini aç
   await page.waitForTimeout(500);
   assert.match(await page.locator("[data-focus-comments]").textContent(), /Yapay zeka ile yapılmış kesin/);
   await page.locator("[data-focus-comments]").getByRole("button", { name: "Yorum yapmak için giriş yap" }).click();
-  await page.locator("[aria-modal='true']").nth(1).waitFor();
+  await page.locator("[aria-modal='true']").first().waitFor();
   assert.equal(db.calls.filter((c) => c.table === "prompt_comments" && c.method === "POST").length, 0);
 }, { guest: true });
 
@@ -875,13 +894,12 @@ await scenario("25. İstek kartı: İstek + Yorumlar sekmeleri; Yanıtla büyük
   await openFocus(page);
   await jump(page, 4);
   await openCard(page, 4);
-  assert.equal(await sheetState(page), "half");
+  assert.equal(await sheetState(page), "full");
   assert.match(await sheetEl(page).textContent(), /Neon harfli bir şehir posteri/);
   assert.match(await sheetEl(page).textContent(), /Blade Runner/);
   const reply = sheetEl(page).locator("[data-focus-action-bar]").getByRole("link", { name: "Yanıtla" });
   assert.match(await reply.getAttribute("href"), new RegExp(`/create/?\\?answerRequest=${feed.request.id}`));
-  assert.ok(await sheetEl(page).getByRole("link", { name: /Ayrıntıları aç/ }).isVisible(), "the ways on are there even on the half card");
-  await dragGrabber(page, -120);
+  assert.ok(await sheetEl(page).getByRole("link", { name: /Ayrıntıları aç/ }).isVisible(), "the ways on are there on the page");
   assert.deepEqual(await page.getByRole("tab").allInnerTexts().then((all) => all.map((s) => s.replace(/\s+/g, " ").trim())), ["Prompt İsteği", "Yorumlar 4"]);
   await shot(page, "25-request-card");
 });
@@ -926,7 +944,7 @@ await scenario("27. Paylaş / Space'e ekle: Odak'taki gönderi 'Space'e ekle' il
   assert.equal(added[0].prompt_id, feed.prompts[0].id);
 });
 
-await scenario("28. Süzgeç menüsü (docs/history/245-*): üstte tek 'Tümü · En yeni' çipi; her tür kendi sunucu sorgusu; kart açıkken süzgeç çipi karartının altındadır", async ({ page, db }) => {
+await scenario("28. Süzgeç menüsü (docs/history/245-*): üstte tek 'Tümü · En yeni' çipi; her tür kendi sunucu sorgusu; sayfa açıkken süzgeç çipi sahneyle yukarı gider (etkisiz)", async ({ page, db }) => {
   await openFocus(page);
   assert.equal(await stage(page).locator("[role='tablist']").count(), 0, "no capsule while no card is open");
   assert.equal((await filterChip(page).innerText()).replace(/\s+/g, " ").trim(), "Tümü · En yeni");
@@ -938,9 +956,14 @@ await scenario("28. Süzgeç menüsü (docs/history/245-*): üstte tek 'Tümü �
   assert.equal(await stage(page).getByRole("menu").count(), 0, "Esc closes the menu first");
   assert.equal(await stage(page).count(), 1, "…not Odak");
   await openCard(page, 0);
+  assert.equal(await filterChip(page).evaluate((el) => !!el.closest("[inert]")), true, "the page covers the screen: the filter chip went up with the scene and is inert");
   await page.mouse.click(195, 60);
-  await page.waitForTimeout(500);
-  assert.equal(await sheetEl(page).count(), 0, "the scrim covers the filter chip: a tap there closes the card instead of opening the menu");
+  await page.waitForTimeout(400);
+  assert.equal(await stage(page).getByRole("menu").count(), 0, "a tap where the chip was opens no menu");
+  assert.equal(await sheetEl(page).count(), 1, "…and the page stays");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(650);
+  assert.equal(await sheetEl(page).count(), 0);
   await pickFilter(page, "Promptlar");
   assert.deepEqual(db.feedCalls.at(-1).p_kinds, ["prompt"]);
   await pickFilter(page, "Workflow'lar");
@@ -1011,7 +1034,7 @@ await scenario("33. Masaüstü: sahne ortada 4:5 kart + sağda 440px kalıcı pa
   const pb = await panel.boundingBox();
   assert.ok(Math.abs(pb.width - 440) < 1 && Math.abs(pb.x + pb.width - 1440) < 1, `a 440px side panel (${JSON.stringify(pb)})`);
   assert.ok(Math.abs(art.x + art.width / 2 - (1440 - 440) / 2) < 3, "the card is centred in the room beside the panel");
-  assert.equal(await page.locator("[data-focus-feed] [data-slide-index='0'] [data-focus-peek]").evaluate((el) => getComputedStyle(el).display), "none", "no strip on desktop");
+  assert.equal(await page.locator("[data-focus-feed] [data-slide-index='0'] [data-focus-peek]").count(), 0, "no strip on desktop");
   assert.equal(await sheetEl(page).count(), 0, "no sheet on desktop");
   assert.match(await panel.textContent(), /Görsel prompt 1/);
   assert.match(await panel.textContent(), /Kanıtlanmış · %93/);

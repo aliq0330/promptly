@@ -27,7 +27,7 @@ import { feedItemKey } from "@/features/feed/types";
 import { useFeedPages } from "@/features/feed/use-feed-pages";
 import { type ContentTypeId } from "@/lib/content-taxonomy";
 import { FOCUS_CHANNELS, focusFeedCover, focusFeedImages, focusFeedIsNear, focusFeedLayout, focusFeedShouldLoadMore, focusFeedShown, focusFeedStartIndex, type FocusChannel } from "@/lib/focus-feed";
-import { focusActiveIndex, focusKeyAction, focusResultStep, type FocusSheetState, type FocusTabId } from "@/lib/focus-sheet";
+import { focusActiveIndex, focusKeyAction, focusResultStep, type FocusTabId } from "@/lib/focus-sheet";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -35,11 +35,11 @@ import { setMediaSound } from "@/lib/media-sound";
 import { useMediaSound } from "@/lib/use-media-sound";
 import { cn } from "@/lib/utils";
 import { isPostItem, type PostFeedItem } from "@/features/feed/types";
-import { FocusPanelContext, FocusPlaybackContext, HIDE_WHILE_FULL, type FocusPanelApi } from "./focus-context";
+import { FocusPanelContext, FocusPlaybackContext, FocusSheetContext, type FocusPanelApi, type FocusSheetApi } from "./focus-context";
 import { FocusFillProvider, usePromptFill } from "./focus-fill";
 import { FocusFillPicker } from "./focus-fill-picker";
 import { FocusFilterMenu, type FocusTab } from "./focus-filter-menu";
-import { FocusPostSheet, FocusSidePanel } from "./focus-post-card";
+import { FocusSidePanel } from "./focus-post-card";
 import { FocusFeedSlide } from "./focus-scene";
 
 /**
@@ -128,7 +128,7 @@ function useFullScreenChrome() {
   }, []);
 }
 
-/** The dark stage (`.dark` re-scopes every token for this subtree, globals.css). `data-sheet` = the card state over a post (phone): half · full · fill. */
+/** The dark stage (`.dark` re-scopes every token for this subtree, globals.css). `data-sheet` = "fill" while the phone's variable picker is up. */
 function Stage({ children, className, sheet }: { children: ReactNode; className?: string; sheet?: string }) {
   return (
     <div
@@ -301,8 +301,8 @@ function FocusScreen() {
   const { audible } = useMediaSound();
   const muted = !audible;
   const setMuted = useCallback((next: boolean) => setMediaSound(!next), []);
-  // The card over a post (phone): half / full + its tab; `null` = closed (the prompt strip). From `md` the card is the side panel: `panelOpen` + its tab.
-  const [sheet, setSheet] = useState<{ state: FocusSheetState; tab: FocusTabId } | null>(null);
+  // The prompt page of a post (phone, docs/history/527-*): which post + its tab; `null` = closed (the prompt strip). From `md` it is the side panel: `panelOpen` + its tab.
+  const [sheet, setSheet] = useState<{ key: string; tab: FocusTabId } | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelTab, setPanelTab] = useState<FocusTabId>("main");
   // The `{variable}` of a text prompt the picker is open on (phone), keyed by post.
@@ -388,6 +388,7 @@ function FocusScreen() {
   if (tabFor !== activeKey) {
     setTabFor(activeKey);
     setPanelTab("main");
+    setSheet(null); // the prompt page belongs to one post
   }
 
   // Next page a few posts before the end (Ana Sayfa's own paging). The raw count is a dependency too: with "Yalnız görselliler" a page
@@ -428,6 +429,8 @@ function FocusScreen() {
     setFillEdit(null);
   }, []);
 
+  const sheetOpen = sheet !== null;
+
   // The post type is picked in the bar's filter menu (docs/history/245-*); each type is its own server query, so it opens at its
   // own start. Same type picked again = nothing happens.
   const pickChannel = useCallback(
@@ -444,14 +447,13 @@ function FocusScreen() {
   const panelApi = useMemo<FocusPanelApi>(
     () => ({
       openSheet: (_item, next = "main") => {
-        void _item;
         if (isDesktop) {
           setPanelOpen(true);
           setPanelTab(next);
           return;
         }
         setFillEdit(null);
-        setSheet({ state: next === "main" ? "half" : "full", tab: next });
+        setSheet({ key: feedItemKey(_item), tab: next });
       },
       editVariable: (item, name) => {
         if (isDesktop) {
@@ -464,14 +466,21 @@ function FocusScreen() {
         setSheet(null);
         setFillEdit({ key: feedItemKey(item), name });
       },
+      desktop: isDesktop,
     }),
     [isDesktop, activeFill],
   );
-
-  // The card settled on a new size (a drag release): half or large. Closing goes through `onClose`.
-  const snapSheet = useCallback((state: FocusSheetState) => {
-    setSheet((current) => (current ? { ...current, state } : current));
-  }, []);
+  const sheetApi = useMemo<FocusSheetApi>(
+    () => ({
+      open: sheet,
+      setTab: (next) => setSheet((current) => (current ? { ...current, tab: next } : current)),
+      request: (item, open) => {
+        if (open) setFillEdit(null);
+        setSheet(open ? { key: feedItemKey(item), tab: "main" } : null);
+      },
+    }),
+    [sheet],
+  );
 
   // ↑ ↓ / PageUp PageDown / j k step through the posts, ← → / h l through the active post's results, P the card, C copies, Esc closes Odak.
   // Ignored while a dialog (save / share / the card itself / login) is open or a field has focus.
@@ -491,34 +500,44 @@ function FocusScreen() {
         last: () => go(Number.MAX_SAFE_INTEGER),
         resultNext: () => stepResult(1),
         resultPrev: () => stepResult(-1),
-        close,
+        // Esc closes the prompt page first (phone), then Odak.
+        close: () => {
+          if (!isDesktop && sheetOpen) setSheet(null);
+          else close();
+        },
         panel: () => {
           if (!activeItem) return;
           if (isDesktop) setPanelOpen((open) => !open);
-          else setSheet((current) => (current ? null : { state: "half", tab: "main" }));
+          else setSheet((current) => (current ? null : { key: feedItemKey(activeItem), tab: "main" }));
         },
         copy: () => {
           if (activeItem?.kind !== "prompt") return;
           const button = document.querySelector<HTMLElement>(
-            isDesktop ? "[data-focus-panel] [data-focus-action-bar] button" : `[data-slide-index="${activeIndex}"] [data-focus-peek-action="copy"] button`,
+            isDesktop
+              ? "[data-focus-panel] [data-focus-action-bar] button"
+              : sheetOpen
+                ? `[data-slide-index="${activeIndex}"] [data-focus-action-bar] button`
+                : `[data-slide-index="${activeIndex}"] [data-focus-peek-action="copy"] button`,
           );
           button?.click();
         },
       };
+      // While the page covers the post, the keys that would leave it are ignored; only close · page · copy work.
+      if (!isDesktop && sheetOpen && action !== "close" && action !== "panel" && action !== "copy") return;
       event.preventDefault();
       run[action]();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [activeIndex, activeItem, isDesktop, go, stepResult, close]);
+  }, [activeIndex, activeItem, isDesktop, sheetOpen, go, stepResult, close]);
 
   const backdropUrl = activeItem && !loading ? (focusFeedCover(activeItem)?.url ?? null) : null;
   // Albüm (docs/history/203-*): one roomy row — round 44px buttons on the ends, the feed filter between.
   const barButton =
     "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 text-on-art backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
-  const phoneSheetOpen = !isDesktop && sheet !== null;
+  const phoneSheetOpen = !isDesktop && sheetOpen;
   const locked = phoneSheetOpen || (!isDesktop && fillEdit !== null);
-  const stageSheet = !isDesktop ? (sheet ? sheet.state : fillEdit ? "fill" : undefined) : undefined;
+  const stageSheet = !isDesktop && !sheetOpen && fillEdit ? "fill" : undefined;
   const editingFor = (item: PostFeedItem) => (fillEdit && fillEdit.key === feedItemKey(item) ? fillEdit.name : null);
 
   // Rendered into <body>, over the whole app (client only — see `FocusPage`).
@@ -526,11 +545,12 @@ function FocusScreen() {
     <Stage sheet={stageSheet}>
       <FocusPlaybackContext.Provider value={playback}>
         <FocusPanelContext.Provider value={panelApi}>
+         <FocusSheetContext.Provider value={sheetApi}>
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <FocusFeedBackdrop url={backdropUrl} />
 
             {/* Floating bar: over the posts on a phone (a soft scrim keeps it legible), the same from `md`. */}
-            <div className={cn(HIDE_WHILE_FULL, "absolute inset-x-0 top-0 z-30 flex min-w-0 items-center gap-2 art-scrim-top px-3 pb-7 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:gap-3 sm:px-5")}>
+            <div inert={phoneSheetOpen} className={cn("focus-bar-travel absolute inset-x-0 top-0 z-30 flex min-w-0 items-center gap-2 art-scrim-top px-3 pb-7 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:gap-3 sm:px-5")}>
               <button type="button" onClick={close} aria-label={t("focusFeed.close")} title={t("focusFeed.close")} className={cn(barButton, "w-11")}>
                 <X size={20} aria-hidden />
               </button>
@@ -662,19 +682,7 @@ function FocusScreen() {
               )}
             </div>
 
-            {/* Phone: the card over the post (half / full) or the variable picker in the strip's place. */}
-            {!isDesktop && activeItem && sheet && (
-              <FocusPostSheet
-                key={feedItemKey(activeItem)}
-                item={activeItem}
-                fill={activeFill}
-                state={sheet.state}
-                tab={sheet.tab}
-                onTab={(next) => setSheet((current) => (current ? { ...current, tab: next } : current))}
-                onSnap={snapSheet}
-                onClose={() => setSheet(null)}
-              />
-            )}
+            {/* Phone: the variable picker in the strip's place (the prompt page itself is part of each slide). */}
             {!isDesktop && activeFill && fillEdit && fillEdit.key === activeKey && (
               <FocusFillPicker fill={activeFill} name={fillEdit.name} onClose={() => setFillEdit(null)} onPick={(name) => setFillEdit({ key: fillEdit.key, name })} />
             )}
@@ -695,6 +703,7 @@ function FocusScreen() {
           {isDesktop && panelOpen && activeItem && (
             <FocusSidePanel key={feedItemKey(activeItem)} item={activeItem} fill={activeFill} tab={panelTab} onTab={setPanelTab} onHide={() => setPanelOpen(false)} />
           )}
+         </FocusSheetContext.Provider>
         </FocusPanelContext.Provider>
       </FocusPlaybackContext.Provider>
     </Stage>,
