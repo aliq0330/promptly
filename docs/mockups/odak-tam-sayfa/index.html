@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odak — prompt sayfası (tam sayfa) mockup</title>
+<style>
+  /* Sayfa kabuğu: sitenin AÇIK tokenları (src/app/globals.css :root). Telefonun içi: Odak her zaman koyu sahnedir (.dark tokenları). */
+  :root {
+    --bg: #ffffff; --surface: #f5f5f5; --text: #363737; --text-2: #5c5d5d; --muted: #7b7c7c;
+    --border: #e6e6e6; --primary: #ff6719; --primary-text: #b23b00; --primary-soft: #fff0e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: 32px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left));
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+  h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; font-weight: 700; }
+  h2 { font-size: 20px; margin: 0 0 6px; font-weight: 700; }
+  p { margin: 0; }
+  .lead { color: var(--text-2); max-width: 64ch; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--primary-text); background: var(--primary-soft); border-radius: 4px; padding: 2px 8px; margin-bottom: 10px; }
+  code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+
+  .stage { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .side { flex: 1 1 320px; min-width: 280px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+  .card ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-2); }
+  .card li { margin: 4px 0; }
+  .controls { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn { font: inherit; font-weight: 600; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(59 130 246 / .5); }
+  input[type=range] { flex: 1; min-width: 160px; accent-color: var(--primary); }
+  label.chk { display: flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
+
+  .snaps { display: flex; gap: 22px; flex-wrap: wrap; }
+  .snap { width: calc(390px * .6); }
+  .snap .box { width: calc(390px * .6); height: calc(844px * .6); }
+  .snap .box .phone { transform: scale(.6); transform-origin: 0 0; pointer-events: none; }
+  .snap figcaption { margin-top: 10px; font-size: 13.5px; color: var(--text-2); }
+  .snap figcaption b { display: block; color: var(--text); font-size: 14px; }
+  figure { margin: 0; }
+
+  /* ───────────── Telefon ───────────── */
+  .phone {
+    --H: 844px; --S: 650px; --p: 0;
+    /* Odak sahnesi her zaman koyu: .dark tokenları */
+    --surface: #1a1a1a; --surface-soft: #242424; --surface-elevated: #262626;
+    --text: #ececec; --text-2: #c4c4c4; --muted: #9b9b9b;
+    --border: #2f2f2f; --border-soft: #262626; --border-strong: #404040; --control-border: #7a7a7a;
+    --primary: #ff7a38; --primary-fg: #121212; --primary-text: #ff8a50; --secondary: #ff8a50; --focus: #5aa2ff;
+    --on-art: #fff; --on-art-muted: rgb(255 255 255 / .85); --on-art-faint: rgb(255 255 255 / .6); --art-chip: rgb(0 0 0 / .55);
+    --stage: #0a0a0d; --ease: cubic-bezier(.2, .7, .2, 1);
+    position: relative; width: 390px; height: var(--H); flex: none; border-radius: 48px; background: #000;
+    border: 8px solid #151515; box-shadow: 0 0 0 1px #3a3a3a, 0 24px 60px -20px rgb(0 0 0 / .45);
+    color: var(--text); font: 15px/1.4 system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    box-sizing: content-box; overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  .phone * { box-sizing: border-box; }
+  .phone button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  .phone button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+  .vp { position: absolute; inset: 0; overflow: hidden; background: var(--stage); border-radius: 40px; }
+  .track { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--S) + var(--H)); will-change: transform; transform: translateY(calc(var(--p) * var(--S) * -1)); }
+
+  /* Sahne: yalnız medya + onun denetimleri; üstünde YAZI yok */
+  .scene { position: relative; height: var(--S); overflow: hidden; background: var(--stage); }
+  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55) saturate(.85); }
+  .vignette { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / .55), transparent 22%, transparent 72%, rgb(0 0 0 / .4)); pointer-events: none; }
+  .dim { position: absolute; inset: 0; background: #000; opacity: calc(var(--p) * .55); pointer-events: none; }
+  .top { position: absolute; left: 12px; right: 12px; top: 58px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .art-btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; min-width: 48px; border-radius: 24px; background: var(--art-chip); color: var(--on-art); border: 1px solid rgb(255 255 255 / .12) !important; }
+  .art-btn.sq { border-radius: 10px; }
+  .art-chip { border-radius: 10px; padding: 0 16px; gap: 6px; font-weight: 600; font-size: 15px; }
+  .art-chip span { color: var(--on-art-faint); font-weight: 500; }
+  .rail { position: absolute; right: 8px; bottom: 18px; opacity: calc(1 - var(--p) * 1.6); display: flex; flex-direction: column; gap: 14px; align-items: center; color: var(--on-art); }
+  .rail div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+  .rail svg { filter: drop-shadow(0 1px 3px rgb(0 0 0 / .6)); }
+
+  /* Sayfa: şerit = sayfanın başlığı. Kapalıyken sahnenin altında şerit olarak görünür, açılınca en üste oturur. */
+  .page { position: relative; height: var(--H); display: flex; flex-direction: column; background: var(--surface); }
+  .head {
+    position: relative; flex: none; background: var(--surface); touch-action: none; cursor: grab;
+    border-top: 1px solid var(--border-strong);
+    border-radius: calc(20px * (1 - var(--p))) calc(20px * (1 - var(--p))) 0 0;
+    padding: calc(8px + 40px * var(--p)) 16px calc(26px * (1 - var(--p)));
+  }
+  .grab { display: block; width: 40px; height: 4px; border-radius: 2px; margin: 0 auto 10px; background: var(--border-strong); opacity: calc(1 - var(--p) * 2); }
+  .by { display: flex; align-items: center; gap: 12px; height: 40px; }
+  .by img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+  .who { min-width: 0; flex: 1; line-height: 1.25; }
+  .who b { display: block; font-size: 15px; font-weight: 600; color: var(--on-art); }
+  .who span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .close { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-soft) !important; display: inline-flex; align-items: center; justify-content: center; opacity: calc(var(--p) * 2 - 1); pointer-events: none; }
+  .phone.open .close { pointer-events: auto; }
+  .title { margin: 10px 0 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--on-art); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r2 { position: relative; height: 56px; margin-top: 12px; }
+  .peek, .tabs { position: absolute; inset: 0; display: flex; align-items: center; }
+  .peek { gap: 12px; opacity: calc(1 - var(--p) * 2); }
+  .phone.open .peek { pointer-events: none; }
+  .peek-open { flex: 1; min-width: 0; height: 56px; display: flex !important; flex-direction: column; justify-content: center; gap: 2px; text-align: left; }
+  .peek-open .lab { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--on-art-muted); }
+  .peek-open .lab em { font-style: normal; color: var(--secondary); }
+  .peek-open .lab svg { transform: rotate(180deg); }
+  .peek-open .line { font: 13px/1.3 "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; color: var(--on-art-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 10px; background: var(--primary) !important; color: var(--primary-fg) !important; font-weight: 600; font-size: 16px; flex: none; }
+  .tabs { opacity: calc(var(--p) * 2 - 1); pointer-events: none; border-bottom: 1px solid var(--border); gap: 4px; align-items: stretch; }
+  .phone.open .tabs { pointer-events: auto; }
+  .phone .tab { position: relative; padding: 0 14px; font-size: 16px; font-weight: 600; color: var(--muted); display: inline-flex !important; align-items: center; gap: 8px; }
+  .tab[aria-selected=true] { color: var(--on-art); }
+  .tab[aria-selected=true]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primary); }
+  .tab small { font-size: 12px; font-weight: 600; background: var(--surface-soft); border-radius: 4px; padding: 1px 7px; color: var(--muted); }
+
+  .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; background: var(--surface); }
+  .body::-webkit-scrollbar { display: none; }
+  .panel { display: none; }
+  .panel.on { display: block; }
+  .soft { background: var(--surface-soft); border-radius: 12px; padding: 14px 16px; }
+  .soft .hd { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+  .soft .hd em { font-style: normal; color: var(--secondary); }
+  .ptext { margin: 0; font: 13.5px/1.7 "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+  .ptext i { font-style: normal; color: var(--primary-text); background: rgb(255 255 255 / .06); border-radius: 4px; padding: 1px 4px; }
+  .count { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .vars { margin-top: 18px; }
+  .vars h4 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  .field div { height: 40px; border-radius: 10px; border: 1px solid var(--control-border); display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: var(--text); background: var(--surface); }
+  .works { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-2); }
+  .works .pill { display: flex; gap: 8px; }
+  .works .pill span { border: 1px solid var(--border-strong); border-radius: 10px; height: 36px; padding: 0 14px; display: inline-flex; align-items: center; font-weight: 600; }
+  .empty { text-align: center; padding: 36px 12px; color: var(--muted); font-size: 14px; }
+  .empty b { display: block; color: var(--text-2); font-size: 15px; margin-bottom: 4px; }
+  .results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .results img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; filter: brightness(.8); }
+
+  .bar { flex: none; display: flex; gap: 10px; padding: 12px 16px 26px; border-top: 1px solid var(--border); background: var(--surface); }
+  .phone .bar .cta { flex: 1; height: 52px; font-size: 16px; padding: 0 12px; white-space: nowrap; }
+  .phone .ib { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--border-strong) !important; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--text); }
+
+  /* Durum çubuğu (yalnız mockup çerçevesi) */
+  .status { position: absolute; left: 0; right: 0; top: 0; height: 48px; padding: 14px 30px 0; display: flex; justify-content: space-between; font-weight: 600; font-size: 15px; color: #fff; pointer-events: none; z-index: 3; }
+  .island { position: absolute; top: 11px; left: 50%; width: 110px; height: 30px; margin-left: -55px; border-radius: 15px; background: #000; z-index: 4; }
+  .bat { font-size: 11px; background: #fff; color: #000; border-radius: 6px; padding: 1px 6px; height: 18px; margin-top: 1px; }
+  .home { position: absolute; bottom: 8px; left: 50%; width: 130px; height: 5px; margin-left: -65px; border-radius: 3px; background: rgb(255 255 255 / .75); z-index: 3; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">Mockup · yalnız telefon</span>
+    <h1>Odak: prompt kartı tam sayfa olarak açılır</h1>
+    <p class="lead">Alt şeride dokunmak (ya da yukarı çekmek) sayfayı, akışı kaydırıyormuş gibi aşağıdan yukarı getirir. Şerit sayfanın başlığı olur ve avatar, isim ve başlık artık medyanın üstünde değil bu şeridin içinde durur. Kapatırken sayfa aynı yoldan aşağı iner. Telefon canlıdır; dokunun, sürükleyin ya da kaydırıcıyı oynatın.</p>
+  </header>
+
+  <section class="stage">
+    <div id="live"></div>
+    <div class="side">
+      <div class="card controls">
+        <h2>Dene</h2>
+        <div class="row">
+          <button class="btn primary" id="btnOpen">Sayfayı aç</button>
+          <button class="btn" id="btnClose">Kapat</button>
+        </div>
+        <div class="row"><span style="min-width:96px;color:var(--text-2)">Geçişi sür</span><input type="range" id="scrub" min="0" max="100" value="0" aria-label="Geçiş ilerlemesi"></div>
+        <label class="chk"><input type="checkbox" id="slow"> Yavaş çekim (geçişi 4 kat yavaşlat)</label>
+        <p style="font-size:13px;color:var(--muted)">Telefonda: şeridi yukarı çek / dokun = aç · başlığı aşağı çek, ⌄ düğmesi ya da gövde en üstteyken aşağı çek = kapat · <code>Esc</code> da kapatır.</p>
+      </div>
+      <div class="card">
+        <h2>Ne değişiyor</h2>
+        <ul>
+          <li><b>Yarım / büyük durak yok.</b> Tek açık durum var: tam sayfa. Ortada yüzen kart ve karartı kalkar.</li>
+          <li><b>Medyanın üstünde yazı kalmaz.</b> Avatar, isim, zaman ve başlık şeride taşınır; görsel kapanmaz, tam görünür.</li>
+          <li><b>Şerit = sayfa başlığı.</b> Açılınca aynı şerit en üste oturur; ✕ yerine ⌄, altında Prompt · Yorumlar · Sonuçlar sekmeleri çıkar.</li>
+          <li><b>Kopyala yer değiştirir.</b> Şeritteki hızlı <i>Kopyala</i>, sayfada alttaki <i>Doldurup kopyala</i> çubuğuna döner (beğen/kaydet de orada).</li>
+          <li><b>Sahne yukarı kayar, kararır.</b> Üst denetimler (✕, süzgeç, ⋮) ve yan ray sahneyle birlikte gider.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Geçişin adımları</h2>
+    <p class="lead" style="margin-bottom:18px">Aynı telefon, geçişin farklı anlarında. Hepsi tek hareketin parçasıdır: aralarında kesme yok.</p>
+    <div class="snaps" id="snaps"></div>
+  </section>
+
+  <section class="card">
+    <h2>Karar bekleyen noktalar</h2>
+    <ul>
+      <li>Açıkken sahnedeki medya tamamen kayıp gider (isteğe göre). İsterseniz üstte küçük, sabit bir medya şeridi kalabilir; bunu ayrıca çizebilirim.</li>
+      <li>Sayfanın üst bölümü iPhone'da çentik/durum çubuğu payı (güvenli alan) bırakır; mockup'ta 40 px gösterilmiştir.</li>
+      <li>Masaüstü (yan panel) bu değişiklikten etkilenmez. Hayata geçerse <code>FocusPostSheet</code> bu akışa göre yeniden yazılır, <code>docs/history/437-*</code>'nin yarım/büyük durak kuralı kalkar.</li>
+    </ul>
+  </section>
+</div>
+
+<script src="icons.js"></script>
+<script>
+(function () {
+  var ICONS = window.ICONS;
+  function ic(name, size, extra) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"' + (extra || '') + '>' + ICONS[name] + '</svg>';
+  }
+  var PROMPT = 'A long-exposure photograph capturing the interior of a <i>{timber-framed cottage}</i> in a remote Baltic fishing village. The scene is dominated by <i>{swirling lantern light}</i> moving through the space, creating streaks of light that weave around weathered <i>{driftwood}</i> furniture. The atmosphere is eerie and desolate, with shadows pooling in the corners and a pale window revealing a distant lighthouse on a rocky shore.';
+  var TEMPLATE =
+    '<div class="vp"><div class="track">' +
+      '<section class="scene">' +
+        '<img class="photo" src="img/lantern.jpg" alt="Gönderinin görseli: fenerli bir iç mekân">' +
+        '<div class="vignette"></div><div class="dim"></div>' +
+        '<div class="top">' +
+          '<span class="art-btn" aria-hidden="true">' + ic('x', 24) + '</span>' +
+          '<span class="art-btn art-chip">Tümü <span>· En yeni</span> ' + ic('chevron-down', 20) + '</span>' +
+          '<span class="art-btn sq" aria-hidden="true">' + ic('more-vertical', 24) + '</span>' +
+        '</div>' +
+        '<div class="rail">' +
+          '<div>' + ic('heart', 32) + '0</div><div>' + ic('message-circle', 32) + '0</div><div>' + ic('bookmark', 32) + '0</div><div>' + ic('share-2', 32) + '</div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="page" role="dialog" aria-label="Prompt sayfası">' +
+        '<header class="head">' +
+          '<span class="grab"></span>' +
+          '<div class="by"><img src="img/avatar.jpg" alt=""><div class="who"><b>Ali</b><span>@aliq · 2 dakika önce</span></div>' +
+            '<button class="close" aria-label="Kapat">' + ic('chevron-down', 24) + '</button></div>' +
+          '<h2 class="title">Coastal Ghost-Lantern Interior</h2>' +
+          '<div class="r2">' +
+            '<div class="peek"><button class="peek-open" aria-expanded="false" aria-label="Prompt sayfasını aç"><span class="lab">Prompt <em>· 3 değişken</em> ' + ic('chevron-down', 16) + '</span>' +
+              '<span class="line">A long-exposure photograph capt…</span></button>' +
+              '<button class="cta" tabindex="-1">' + ic('copy', 20) + 'Kopyala</button></div>' +
+            '<div class="tabs" role="tablist">' +
+              '<button class="tab" role="tab" aria-selected="true" data-tab="prompt">Prompt</button>' +
+              '<button class="tab" role="tab" aria-selected="false" data-tab="comments">Yorumlar <small>0</small></button>' +
+              '<button class="tab" role="tab" aria-selected="false" data-tab="results">Sonuçlar</button>' +
+            '</div>' +
+          '</div>' +
+        '</header>' +
+        '<div class="body">' +
+          '<div class="panel on" data-panel="prompt">' +
+            '<div class="soft"><div class="hd"><span>Prompt Metni</span><em>3 değişken</em></div><p class="ptext">' + PROMPT + '</p><p class="count">412 karakter</p></div>' +
+            '<div class="vars"><h4>Değişkenler (3)</h4>' +
+              '<div class="field"><label>timber-framed cottage</label><div>timber-framed cottage</div></div>' +
+              '<div class="field"><label>swirling lantern light</label><div>swirling lantern light</div></div>' +
+              '<div class="field"><label>driftwood</label><div>driftwood</div></div></div>' +
+            '<div class="works"><span>Çalıştı mı?</span><span class="pill"><span>Çalıştı</span><span>Çalışmadı</span></span></div>' +
+          '</div>' +
+          '<div class="panel" data-panel="comments"><div class="empty"><b>Henüz yorum yok</b>İlk yorumu sen yaz.</div></div>' +
+          '<div class="panel" data-panel="results"><div class="results"><img src="img/lantern.jpg" alt=""><img src="img/lantern.jpg" alt="" style="object-position:20% 60%"></div></div>' +
+        '</div>' +
+        '<footer class="bar"><button class="cta">' + ic('copy', 20) + 'Doldurup kopyala</button>' +
+          '<button class="ib" aria-label="Studio\'da dene">' + ic('wand-sparkles', 24) + '</button>' +
+          '<button class="ib" aria-label="Beğen">' + ic('heart', 24) + '</button>' +
+          '<button class="ib" aria-label="Kaydet">' + ic('bookmark', 24) + '</button></footer>' +
+      '</section>' +
+    '</div>' +
+    '<div class="status"><span>02:55</span><span class="bat">73</span></div><div class="island"></div><div class="home"></div></div>';
+
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var slowEl = document.getElementById('slow');
+  var scrub = document.getElementById('scrub');
+
+  function Phone(host, startP, interactive) {
+    var root = document.createElement('div');
+    root.className = 'phone';
+    root.innerHTML = TEMPLATE;
+    host.appendChild(root);
+    var self = this, p = 0, raf = 0, S = 650;
+    var head = root.querySelector('.head'), body = root.querySelector('.body');
+    var peek = root.querySelector('.peek-open');
+
+    // Şeridin kapalı yüksekliği (H − S): sahnenin kalan yüksekliği buradan ölçülür.
+    function measure() {
+      var H = root.querySelector('.vp').clientHeight;
+      root.style.setProperty('--p', '0');
+      S = H - head.offsetHeight;
+      root.style.setProperty('--S', S + 'px');
+      root.style.setProperty('--H', H + 'px');
+    }
+    function setP(v) {
+      p = clamp(v);
+      root.style.setProperty('--p', p.toFixed(4));
+      var open = p > 0.5;
+      root.classList.toggle('open', open);
+      peek.setAttribute('aria-expanded', String(p > 0.99));
+      root.querySelector('.tabs').setAttribute('aria-hidden', String(!open));
+      if (self.onP) self.onP(p);
+    }
+    function animateTo(target, dur) {
+      cancelAnimationFrame(raf);
+      var from = p, t0 = performance.now();
+      dur = (reduce ? 0 : dur || 420) * (slowEl.checked ? 4 : 1);
+      if (!dur || from === target) { setP(target); return; }
+      (function step(now) {
+        var t = clamp((now - t0) / dur);
+        var e = 1 - Math.pow(1 - t, 3); // ease-out
+        setP(from + (target - from) * e);
+        if (t < 1) raf = requestAnimationFrame(step);
+      })(t0);
+    }
+    this.open = function () { animateTo(1); };
+    this.close = function () { animateTo(0); };
+    this.set = function (v) { cancelAnimationFrame(raf); setP(v); };
+    measure();
+    setP(startP);
+    if (!interactive) return;
+
+    function release(velocity) { // px/ms, + = yukarı
+      var target = velocity > 0.45 ? 1 : velocity < -0.45 ? 0 : p > 0.5 ? 1 : 0;
+      animateTo(target, 360);
+    }
+    // Şerit / başlık sürükleme (+ dokunma = aç)
+    var d = null;
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.close, .tab')) return;
+      cancelAnimationFrame(raf);
+      d = { y0: e.clientY, p0: p, moved: false, s: [[e.clientY, performance.now()]] };
+      head.setPointerCapture(e.pointerId);
+    });
+    head.addEventListener('pointermove', function (e) {
+      if (!d) return;
+      var dy = d.y0 - e.clientY;
+      if (!d.moved && Math.abs(dy) < 6) return;
+      d.moved = true;
+      d.s.push([e.clientY, performance.now()]); if (d.s.length > 6) d.s.shift();
+      setP(d.p0 + dy / S);
+    });
+    function end() {
+      if (!d) return;
+      var g = d; d = null;
+      if (!g.moved) { if (p < 0.5) self.open(); return; }
+      var a = g.s[0], b = g.s[g.s.length - 1];
+      release(b[1] > a[1] ? (a[0] - b[0]) / (b[1] - a[1]) : 0);
+    }
+    head.addEventListener('pointerup', end);
+    head.addEventListener('pointercancel', end);
+    root.querySelector('.close').addEventListener('click', function () { self.close(); });
+    // Gövde en üstteyken aşağı çekmek sayfayı kapatır (dokunmatik)
+    var b = null;
+    body.addEventListener('touchstart', function (e) { b = { y: e.touches[0].clientY, on: false, s: [] }; }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+      if (!b) return;
+      var y = e.touches[0].clientY;
+      if (!b.on) {
+        if (body.scrollTop <= 0 && y - b.y > 6) { b.on = true; b.y = y; cancelAnimationFrame(raf); } else return;
+      }
+      e.preventDefault();
+      b.s.push([y, performance.now()]); if (b.s.length > 6) b.s.shift();
+      setP(1 - (y - b.y) / S);
+    }, { passive: false });
+    body.addEventListener('touchend', function () {
+      if (b && b.on) { var a = b.s[0], z = b.s[b.s.length - 1]; release(a && z && z[1] > a[1] ? (a[0] - z[0]) / (z[1] - a[1]) : 0); }
+      b = null;
+    });
+    // Sekmeler
+    root.querySelectorAll('.tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        root.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); });
+        root.querySelectorAll('.panel').forEach(function (x) { x.classList.toggle('on', x.dataset.panel === t.dataset.tab); });
+        body.scrollTop = 0;
+      });
+    });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape') self.close(); });
+  }
+
+  var live = new Phone(document.getElementById('live'), 0, true);
+  live.onP = function (p) { scrub.value = Math.round(p * 100); };
+  document.getElementById('btnOpen').onclick = function () { live.open(); };
+  document.getElementById('btnClose').onclick = function () { live.close(); };
+  scrub.addEventListener('input', function () { live.set(scrub.value / 100); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') live.close(); });
+
+  var steps = [
+    [0, '1 · Kapalı', 'Medya tam görünür, üstünde yazı yok. Şerit sayfanın başlığını taşır: avatar, isim, başlık, Prompt özeti ve Kopyala.'],
+    [0.35, '2 · Şerit yükselir', 'Sahne aşağıdan gelen sayfayla birlikte yukarı kayar ve kararır. Kopyala satırı sönmeye başlar.'],
+    [0.72, '3 · Sayfa oturuyor', 'Şerit en üste yaklaşır, köşeler düzleşir, sekmeler belirir. ⌄ düğmesi görünür.'],
+    [1, '4 · Açık', 'Tam sayfa. Başlık sabit kalır, altındaki gövde kayar; Doldurup kopyala çubuğu altta.']
+  ];
+  var snaps = document.getElementById('snaps');
+  steps.forEach(function (s) {
+    var fig = document.createElement('figure');
+    fig.className = 'snap';
+    var box = document.createElement('div'); box.className = 'box'; fig.appendChild(box);
+    var cap = document.createElement('figcaption'); cap.innerHTML = '<b>' + s[1] + '</b>' + s[2]; fig.appendChild(cap);
+    snaps.appendChild(fig);
+    new Phone(box, s[0], false);
+  });
+})();
+</script>
+</body>
+</html>
