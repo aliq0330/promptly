@@ -62,6 +62,7 @@ import { messageDockTranslations } from "./translations-message-dock";
 import { callsTranslations } from "./translations-calls";
 import { feedV2Translations } from "./translations-feed-v2";
 import { presenceTranslations } from "./translations-presence";
+import { accountMenuTranslations } from "./translations-account-menu";
 import { collabTranslations } from "./translations-collab";
 
 export const translations = {
@@ -3393,6 +3394,7 @@ export const translations = {
   ...callsTranslations,
   ...feedV2Translations,
   ...presenceTranslations,
+  ...accountMenuTranslations,
   ...collabTranslations,
   "report.modal.title": { tr: "İçeriği şikâyet et", en: "Report content" },
   "report.modal.subtitle": { tr: "Bu içeriği neden şikâyet ettiğini seç.", en: "Choose why you're reporting this." },

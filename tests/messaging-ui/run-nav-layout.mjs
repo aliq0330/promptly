@@ -1,5 +1,6 @@
 // Gezinme yerleşimi (docs/history/387-*): bir hedef, bir yer. Masaüstü kenar çubuğu · tablet etiketli ray · telefon alt çubuk + «Sen» sayfası;
-// üst çubuk yalnız durum (arama · Odak · bildirim · mesaj), avatar yok. Mesajlar hapı masaüstünde KALIR (kullanıcı kararı).
+// üst çubuk durum (arama · Odak · bildirim · mesaj) + en sağda «Sen» avatarı (docs/history/528-*: telefonda tam ekran sayfa, tablet/masaüstünde açılır panel;
+// ray/kenar çubuğunda «Sen» kartı yok). Mesajlar hapı masaüstünde KALIR (kullanıcı kararı).
 // Ağ taklitli; gerçek Supabase'e/cihaza KARŞI DENENMEDİ.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ const BASE = "http://localhost:4196/promptly";
 const server = await serve(4196);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined, args: ["--no-sandbox"] });
 const results = [];
+let currentGuest = false;
 const ONLY = process.env.ONLY ?? "";
 const SHOTS = process.env.SHOTS ?? "";
 
@@ -19,6 +21,7 @@ const PHONE = { width: 390, height: 844 };
 
 async function scenario(name, fn, { viewport = DESKTOP, lang = "tr", guest = false } = {}) {
   if (ONLY && !name.startsWith(ONLY)) return;
+  currentGuest = guest;
   const db = createDb();
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 768, isMobile: viewport.width < 768 });
   await installMock(context, db, { guest });
@@ -37,7 +40,7 @@ async function scenario(name, fn, { viewport = DESKTOP, lang = "tr", guest = fal
     assert.deepEqual(errors, [], "no uncaught page errors");
     results.push(["PASS", name]);
   } catch (e) {
-    results.push(["FAIL", name + "\n      " + String(e.message).split("\n").slice(0, 8).join("\n      ")]);
+    results.push(["FAIL", name + "\n      " + String(e.message).split("\n").slice(0, 40).join("\n      ")]);
     try { await page.screenshot({ path: `${process.env.TMPDIR ?? "/tmp"}/nav-fail-${results.length}.png` }); } catch {}
   } finally {
     await context.close();
@@ -47,9 +50,11 @@ async function scenario(name, fn, { viewport = DESKTOP, lang = "tr", guest = fal
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 const overflowFree = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 const texts = async (loc) => (await loc.allTextContents()).map((x) => x.trim());
-const open = async (page, path = "/discover") => {
+const open = async (page, path = "/discover", { guest = currentGuest } = {}) => {
   await page.goto(`${BASE}${path}`);
   await page.locator("header[data-app-header]").waitFor();
+  // Avatar oturum çözülünce çizilir: ziyaretçi dışında onu bekle (aksi hâlde ilk okuma erken kalıyordu).
+  if (!guest) await page.locator("header[data-app-header] [data-header-you]").waitFor({ state: "attached" });
   // Gezinme yüzeyleri (ray · kenar çubuğu · alt çubuk) hidrasyondan sonra çizilir: hepsi DOM'a girene kadar bekle (soğuk açılışta sayım erken okunuyordu).
   await page.locator("aside[data-app-chrome]").first().waitFor({ state: "attached" });
   await page.locator("nav[data-app-nav]").waitFor({ state: "attached" });
@@ -69,30 +74,38 @@ await scenario("1. masaüstü: kenar çubuğu = Oluştur + üç grup (başlıks�
   await shot(page, "desktop");
 });
 
-await scenario("2. masaüstü: kenar çubuğunun altında «Sen» kartı → menü yukarı açılır (İçeriklerim · Ayarlar · Görünüm · Dil · Çıkış · alt bağlantılar); üst çubukta avatar yok", async ({ page }) => {
+await scenario("2. masaüstü: «Sen» = üst çubuğun en sağındaki avatar → kompakt açılır panel (profil · ayarlarda ara · İçeriklerim/Ayarlar · hızlı ayarlar · ayar sayfaları · çıkış); kenar çubuğunda kart yok, hedefler tekrarlanmaz", async ({ page }) => {
   await open(page);
+  const side = page.locator("aside[aria-label]:visible");
+  assert.equal(await side.locator("[data-nav-you]").count(), 0, "kenar çubuğunda «Sen» kartı yok");
   const header = page.locator("header[data-app-header]");
-  assert.equal(await header.getByRole("button", { name: /Hesap menüsü/ }).count(), 0, "üst çubukta hesap menüsü yok");
-  const card = page.locator("aside:visible [data-nav-you]");
-  assert.match(await card.innerText(), /Profil, ayarlar, hesap/);
-  await card.click();
-  const menu = page.getByRole("menu", { name: "Hesap menüsü" });
-  await menu.waitFor();
-  const names = (await texts(menu.getByRole("menuitem"))).map((x) => x.replace(/\s+/g, " "));
-  for (const expected of ["Alice", "İçeriklerim", "Ayarlar", "GörünümAçık", "DilTürkçe", "Çıkış yap", "Geliştiriciler", "Kullanım Koşulları", "Gizlilik Politikası"]) {
-    assert.ok(names.some((n) => n.startsWith(expected) || n.startsWith(`A${expected}`)), `menüde ${expected}: ${JSON.stringify(names)}`);
+  const you = header.locator("[data-header-you]");
+  assert.ok(await you.isVisible(), "avatar üst çubukta");
+  const messages = await header.locator("[data-header-messages]").boundingBox();
+  const y = await you.boundingBox();
+  assert.ok(y.x > messages.x, "avatar mesaj simgesinin sağında");
+  assert.ok(y.x + y.width > DESKTOP.width - 40, "avatar en sağda");
+  await you.click();
+  const panel = page.locator("[data-account-popover]");
+  await panel.waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(Math.round((await panel.boundingBox()).width), 360, "masaüstü paneli 360 px");
+  assert.match(await panel.locator("[data-menu-profile]").innerText(), /Alice[\s\S]*@alice · Profilini gör/);
+  for (const sel of ["[data-menu-chips]", "[data-menu-search]", "[data-menu-content]", "[data-menu-settings-link]", "[data-menu-quick]", "[data-menu-settings]", "[data-menu-signout]"]) {
+    assert.ok(await panel.locator(sel).first().isVisible(), `panelde ${sel}`);
   }
-  assert.equal(await menu.locator("a[href*='/saved'], a[href*='/teams'], a[href*='/spaces']").count(), 0, "kenar çubuğundaki hedefler menüde tekrarlanmaz");
-  // Görünüm = tema: koyuya geçer, değer «Koyu» olur.
-  await menu.locator("[data-account-appearance]").click();
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")));
-  assert.match(await menu.locator("[data-account-appearance]").innerText(), /Koyu/);
-  // Dil: İngilizceye geçer.
-  await menu.locator("[data-account-language]").click();
+  assert.equal(await panel.locator("[data-menu-attention], [data-menu-offrail]:visible").count(), 0, "masaüstünde dikkat şeridi ve rayda-olmayanlar yok");
+  assert.equal(await panel.locator("a[href*='/saved'], a[href*='/teams'], a[href*='/spaces'], a[href*='/communities'], a[href*='/studio'], a[href*='/following'], a[href*='/insights'], a[href*='/prompts/compare']").filter({ visible: true }).count(), 0, "kenar çubuğundaki hedefler panelde tekrarlanmaz (görünür)");
+  assert.equal(await panel.locator("[data-menu-settings] li").count(), 6, "altı ayar sayfası karosu");
+  // Hızlı ayarlar: Koyu → tema koyu; EN → dil.
+  await panel.locator("[data-menu-quick] [role=radio]", { hasText: "Koyu" }).click();
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")), "Görünüm koyuya geçer");
+  await panel.locator("[data-menu-quick] [role=radio]", { hasText: "EN" }).click();
   await page.waitForFunction(() => document.documentElement.lang === "en");
   await shot(page, "desktop-account-menu");
   await page.keyboard.press("Escape");
-  assert.equal(await page.getByRole("menu").count(), 0, "Escape menüyü kapatır");
+  await page.waitForFunction(() => !document.querySelector("[data-account-popover]"));
+  assert.ok(await overflowFree(page));
 });
 
 await scenario("3. masaüstü: üst çubuk = arama · Odak (ikon + yazı) · bildirim · mesaj; Mesajlar hapı sağ altta KALIR", async ({ page }) => {
@@ -109,7 +122,7 @@ await scenario("3. masaüstü: üst çubuk = arama · Odak (ikon + yazı) · bil
   assert.ok(box.x > DESKTOP.width / 2 && box.y > DESKTOP.height / 2, "hap sağ altta");
 });
 
-await scenario("4. tablet: etiketli ray (84 px) — Oluştur + Ana Sayfa · Keşfet · Topluluklar │ Spaces · Ekipler · Kaydedilen; kenar çubuğu ve alt çubuk yok", async ({ page }) => {
+await scenario("4. tablet: etiketli ray (84 px, «Sen» yok) — Oluştur + Ana Sayfa · Keşfet · Topluluklar │ Spaces · Ekipler · Kaydedilen; kenar çubuğu ve alt çubuk yok", async ({ page }) => {
   await open(page);
   const rail = page.locator("aside[aria-label]:visible");
   assert.equal(await rail.count(), 1);
@@ -117,27 +130,28 @@ await scenario("4. tablet: etiketli ray (84 px) — Oluştur + Ana Sayfa · Keş
   assert.deepEqual(await texts(rail.locator("nav").getByRole("link")), ["Ana Sayfa", "Keşfet", "Topluluklar", "Spaces", "Ekipler", "Kaydedilen"]);
   assert.equal(await rail.locator("[data-nav-create]").getAttribute("aria-label"), "Oluştur");
   assert.equal(await rail.locator("a[aria-current='page']").innerText(), "Keşfet");
-  assert.match(await rail.locator("[data-nav-you]").innerText(), /Sen$/);
+  assert.equal(await rail.locator("[data-nav-you]").count(), 0, "rayda «Sen» yok");
   assert.ok(await page.locator("nav[data-app-nav]").isHidden(), "alt çubuk yok");
   const header = page.locator("header[data-app-header]");
-  assert.equal(await header.getByRole("button", { name: /Hesap menüsü/ }).count(), 0, "üst çubukta avatar yok");
+  assert.ok(await header.locator("[data-header-you]").isVisible(), "üst çubukta avatar var");
   assert.equal(await header.locator("a[href*='/focus']").innerText(), "Odak", "Odak: ikon (yazı yalnız ekran okuyucuda)");
   assert.ok(await overflowFree(page));
   await shot(page, "tablet");
 }, { viewport: TABLET });
 
-await scenario("5. tablet: «Sen» menüsü rayın yanına açılır ve rayda olmayan Takip · Yaratıcı paneli · Studio kısayollarını listeler", async ({ page }) => {
+await scenario("5. tablet: avatar sağ üstte 400 px panel açar; rayda olmayan Takip · Panel · Studio · Karşılaştır dört karosu panelde, rayda olanlar tekrarlanmaz", async ({ page }) => {
   await open(page);
-  await page.locator("aside:visible [data-nav-you]").click();
-  const menu = page.getByRole("menu", { name: "Hesap menüsü" });
-  await menu.waitFor();
-  const links = await texts(menu.locator("a[href*='/following'], a[href*='/insights'], a[href*='/studio'], a[href*='/prompts/compare']"));
-  assert.deepEqual(links, ["Takip ettiğim kişiler", "Yaratıcı paneli", "Studio", "Prompt karşılaştırma"]);
-  assert.equal(await menu.locator("a[href*='/saved'], a[href*='/teams'], a[href*='/spaces']").count(), 0, "rayda olanlar tekrarlanmaz");
-  const rail = await page.locator("aside:visible").boundingBox();
-  const m = await menu.boundingBox();
-  assert.ok(m.x >= rail.x + rail.width, "menü rayın sağında");
-  assert.ok(m.y >= 0 && m.y + m.height <= TABLET.height, "menü ekrana sığar");
+  await page.locator("header[data-app-header] [data-header-you]").click();
+  const panel = page.locator("[data-account-popover]");
+  await panel.waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(Math.round((await panel.boundingBox()).width), 400, "tablet paneli 400 px");
+  const row = panel.locator("[data-menu-offrail]");
+  assert.ok(await row.isVisible(), "«Rayda olmayanlar» satırı görünür");
+  assert.deepEqual(await texts(row.locator("a")), ["Takip", "Panel", "Studio", "Karşılaştır"]);
+  assert.equal(await panel.locator("a[href*='/saved'], a[href*='/teams'], a[href*='/spaces'], a[href*='/communities']").count(), 0, "rayda olanlar tekrarlanmaz");
+  const m = await panel.boundingBox();
+  assert.ok(m.x + m.width <= TABLET.width && m.y >= 0 && m.y + m.height <= TABLET.height, "panel ekrana sığar");
   await page.waitForTimeout(400);
   await shot(page, "tablet-account-menu");
 }, { viewport: TABLET });
@@ -165,31 +179,37 @@ await scenario("6. telefon: alt çubuk = Ana Sayfa · Odak · Mesajlar · Bildir
   await shot(page, "phone");
 }, { viewport: PHONE });
 
-await scenario("7. telefon: avatar alttan «Sen» sayfası açar — profil, 8 kısayol (Topluluklar ve Prompt karşılaştırma dahil), İçeriklerim · Ayarlar · Görünüm · Dil · Çıkış; gezinince kapanır", async ({ page }) => {
+await scenario("7. telefon: avatar TAM EKRAN «Sen» sayfası açar — hero, Bento kısayollar (9 kutu), hızlı ayarlar, ayar dizini (6), çıkış; gezinince kapanır", async ({ page }) => {
   await open(page);
   await page.locator("header[data-app-header] [data-header-you]").click();
-  const sheet = page.locator("[data-account-sheet]");
+  const sheet = page.locator("[data-account-page]");
   await sheet.waitFor();
-  assert.deepEqual(await texts(sheet.locator("ul a")), ["Kaydedilenler", "Spaces", "Topluluklar", "Ekipler", "Takip", "Panel", "Studio", "Prompt karşılaştırma"]);
-  assert.match(await sheet.getByRole("menuitem", { name: "Profilim" }).innerText(), /Profilini gör/);
-  for (const row of ["İçeriklerim", "Ayarlar", "Görünüm", "Dil", "Çıkış Yap"]) {
-    assert.ok(await sheet.getByRole("menuitem", { name: new RegExp(row, "i") }).first().isVisible(), `satır: ${row}`);
-  }
-  await page.waitForTimeout(600);
+  const box = await sheet.boundingBox();
+  assert.ok(box.width >= PHONE.width - 1 && box.height >= PHONE.height - 1, "sayfa tüm ekranı kaplar");
+  assert.equal((await sheet.locator("h2").first().innerText()).trim(), "Sen");
+  assert.match(await sheet.locator("[data-menu-profile]").innerText(), /Alice[\s\S]*@alice · Profilini gör/);
+  assert.deepEqual(await texts(sheet.locator("[data-menu-bento] a")), ["Topluluklar", "Ekipler", "Kaydedilenler", "Spaces", "Yaratıcı paneliKopyalanma · son 7 gün0", "Takip", "Studio", "Karşılaştır", "İçeriklerim"]);
+  assert.equal(await sheet.locator("[data-menu-settings] li").count(), 6, "altı ayar satırı");
+  for (const sel of ["[data-menu-quick]", "[data-menu-signout]", "[data-menu-chips]", "[data-menu-edit-open]"]) assert.ok(await sheet.locator(sel).first().isVisible(), sel);
+  assert.ok(await overflowFree(page));
+  await page.waitForTimeout(400);
   await shot(page, "phone-sheet");
-  await sheet.locator("[data-account-appearance]").click();
+  await sheet.locator("[data-menu-quick] [role=radio]", { hasText: "Koyu" }).click();
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")), "Görünüm koyuya geçer");
-  await sheet.getByRole("menuitem", { name: "Spaces" }).click();
+  await sheet.locator("[data-menu-tile=spaces]").click();
   await page.waitForURL(/\/spaces/);
-  assert.equal(await page.locator("[data-account-sheet]").count(), 0, "gezinince sayfa kapanır");
+  assert.equal(await page.locator("[data-account-page]").count(), 0, "gezinince sayfa kapanır");
 }, { viewport: PHONE });
 
-await scenario("8. telefon: Escape «Sen» sayfasını kapatır", async ({ page }) => {
+await scenario("8. telefon: ✕ ve Escape «Sen» sayfasını kapatır", async ({ page }) => {
   await open(page);
   await page.locator("header[data-app-header] [data-header-you]").click();
-  await page.locator("[data-account-sheet]").waitFor();
+  await page.locator("[data-account-page]").waitFor();
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.querySelector("[data-account-sheet]"));
+  await page.waitForFunction(() => !document.querySelector("[data-account-page]"));
+  await page.locator("header[data-app-header] [data-header-you]").click();
+  await page.locator("[data-menu-close]").click();
+  await page.waitForFunction(() => !document.querySelector("[data-account-page]"));
 }, { viewport: PHONE });
 
 await scenario("9. telefon: alt çubuk çizgisi — Ana Sayfa 1., Mesajlar 3. (200%), Keşfet 5. yuvada; yuvası olmayan sayfada (Ayarlar) görünmez", async ({ page }) => {
@@ -293,7 +313,9 @@ await scenario("13. İngilizce tablet: ray etiketleri", async ({ page }) => {
   await open(page);
   const rail = page.locator("aside[aria-label]:visible");
   assert.deepEqual(await texts(rail.locator("nav").getByRole("link")), ["Home", "Discover", "Communities", "Spaces", "Teams", "Saved"]);
-  assert.match(await rail.locator("[data-nav-you]").innerText(), /You/);
+  assert.equal(await rail.locator("[data-nav-you]").count(), 0);
+  await page.locator("header[data-app-header] [data-header-you]").click();
+  assert.deepEqual(await texts(page.locator("[data-menu-offrail] a")), ["Following", "Insights", "Studio", "Compare"]);
 }, { lang: "en", viewport: TABLET });
 
 await browser.close();

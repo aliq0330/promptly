@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { BrandMark, BrandWordmark } from "@/components/layout/brand-mark";
 import { buttonClassName } from "@/components/ui/button";
 import { filterNavItems, guestLoginNavItem, isNavItemActive, navGroups, type NavItem } from "@/components/layout/nav-items";
-import { SidebarAccount } from "@/components/layout/account-menu";
 import { useAuthStatus } from "@/features/auth/use-auth-status";
 import { useAuthPrompt } from "@/features/auth/auth-prompt-provider";
 import { SidebarTeams } from "@/components/layout/sidebar-teams";
@@ -17,7 +16,7 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 
 /**
  * Masaüstü (lg+): 248 px kenar çubuğu (docs/history/387-*). Sıra: marka · Oluştur · gezinme grupları (başlıksız · Çalışma · Kütüphane)
- * · en altta «Sen» kartı (profil, Ayarlar, görünüm, dil, çıkış menüde). Tablet için ayrı ince ray (`NavRail`), telefon için alt çubuk (`MobileNav`).
+ * («Sen» avatarı üst çubuğun sağındadır, docs/history/528-*; altta hesap kartı yok). Tablet için ayrı ince ray (`NavRail`), telefon için alt çubuk (`MobileNav`).
  */
 export function Sidebar() {
   const pathname = usePathname();
@@ -85,13 +84,11 @@ export function Sidebar() {
         {isAuthenticated && <SidebarTeams />}
       </nav>
 
-      <div className="border-t border-border-soft py-3">
-        {isAuthenticated ? (
-          <SidebarAccount />
-        ) : status === "unauthenticated" ? (
+      {status === "unauthenticated" && (
+        <div className="border-t border-border-soft py-3">
           <ul>{renderItem(guestLoginNavItem)}</ul>
-        ) : null}
-      </div>
+        </div>
+      )}
 
       {/* Ziyaretçinin «Sen» menüsü yok: Geliştiriciler + Yasal bağlantıları (docs/history/300-*) kenar çubuğunda sessiz bir satırda kalır; üyede menüdedir. */}
       {status === "unauthenticated" && (

@@ -40,11 +40,6 @@ export const presenceTranslations = {
 
   "presence.menuLabel": { tr: "Durumun", en: "Your status" },
   "presence.menuAppearOnline": { tr: "Çevrimiçi görün", en: "Appear online" },
-  "presence.menuAppearOffline": { tr: "Görünmez ol", en: "Go invisible" },
-  "presence.menuStateOnline": { tr: "Çevrimiçi görünüyorsun", en: "You appear online" },
-  "presence.menuStateInvisible": { tr: "Görünmezsin", en: "You're invisible" },
-  "presence.menuStateHidden": { tr: "Durumun kimseye görünmüyor", en: "Your status is hidden from everyone" },
-  "presence.menuSettings": { tr: "Durum gizliliği", en: "Status privacy" },
 
   "presence.filterOnline": { tr: "Çevrimiçi", en: "Online" },
   "presence.onlineMembersTitle": { tr: "Şu an çevrimiçi", en: "Online now" },

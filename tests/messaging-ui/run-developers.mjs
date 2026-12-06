@@ -105,14 +105,14 @@ await scenario("8 Settings has a row for it", async ({ page }) => {
   await page.waitForURL(/\/developers\/?$/);
 });
 
-await scenario("9 phone: the account menu links to it", async ({ page }) => {
+await scenario("9 phone: the account page (full screen «Sen») links to it", async ({ page }) => {
   await page.goto(BASE + "/settings/");
   await page.getByRole("button", { name: "Hesap menüsü" }).click();
-  const item = page.getByRole("menu", { name: "Hesap menüsü" }).getByRole("menuitem", { name: "Geliştiriciler" });
+  const item = page.locator("[data-account-page] [data-menu-footer]").getByRole("link", { name: "Geliştiriciler" });
   assert.match(await item.getAttribute("href"), /\/developers\/?$/);
   await item.click();
   await page.waitForURL(/\/developers\/?$/);
-  assert.equal(await page.getByRole("menu").count(), 0, "menu closes on navigation");
+  assert.equal(await page.locator("[data-account-page]").count(), 0, "page closes on navigation");
 }, { viewport: { width: 390, height: 844 } });
 
 await scenario("10 other clients: ChatGPT steps and one block per client with ITS OWN address key", async ({ page }) => {

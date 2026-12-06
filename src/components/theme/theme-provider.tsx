@@ -14,10 +14,15 @@ import {
  * palettes were removed, so there is no palette state, attribute or storage key any more.
  */
 export type Theme = "light" | "dark";
+/** Kişinin seçimi: açık, koyu ya da cihazı izle (docs/history/528-*). `theme` her zaman çözülmüş açık/koyudur. */
+export type ThemeMode = Theme | "system";
 
 interface ThemeContextValue {
   theme: Theme;
+  /** Seçilen mod; "system" iken `theme` cihazın tercihini izler. */
+  mode: ThemeMode;
   setTheme: (theme: Theme) => void;
+  setMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 }
 
@@ -39,6 +44,7 @@ export const themeInitScript = `
     var theme = stored === "light" || stored === "dark"
       ? stored
       : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    // stored === "system" → cihazı izle (yukarıdaki matchMedia dalı).
     root.classList.toggle("dark", theme === "dark");
     localStorage.removeItem("${LEGACY_PALETTE_STORAGE_KEY}");
   } catch (e) {}
@@ -47,6 +53,7 @@ export const themeInitScript = `
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
+  const [mode, setModeState] = useState<ThemeMode>("light");
 
   // The real mode is applied to <html> synchronously by themeInitScript
   // before hydration (to avoid a flash); this effect only re-reads that DOM
@@ -55,17 +62,42 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setThemeState(document.documentElement.classList.contains("dark") ? "dark" : "light");
-  }, []);
-
-  const setTheme = useCallback((next: Theme) => {
-    setThemeState(next);
-    withInstantSwitch(() => document.documentElement.classList.toggle("dark", next === "dark"));
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      const stored = localStorage.getItem(STORAGE_KEY);
+      setModeState(stored === "system" ? "system" : document.documentElement.classList.contains("dark") ? "dark" : "light");
     } catch {
-      // localStorage may be unavailable (private mode); theme just won't persist.
+      // Depolama yok: açık/koyu olarak kalır.
     }
   }, []);
+
+  const applyResolved = useCallback((next: Theme) => {
+    setThemeState(next);
+    withInstantSwitch(() => document.documentElement.classList.toggle("dark", next === "dark"));
+  }, []);
+
+  const setMode = useCallback(
+    (next: ThemeMode) => {
+      setModeState(next);
+      applyResolved(next === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // localStorage may be unavailable (private mode); theme just won't persist.
+      }
+    },
+    [applyResolved],
+  );
+
+  const setTheme = useCallback((next: Theme) => setMode(next), [setMode]);
+
+  // "Sistem" seçiliyken cihazın açık/koyu değişimini izler.
+  useEffect(() => {
+    if (mode !== "system") return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyResolved(query.matches ? "dark" : "light");
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [mode, applyResolved]);
 
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
@@ -85,7 +117,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     meta.content = color;
   }, [theme]);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const value = useMemo(() => ({ theme, mode, setTheme, setMode, toggleTheme }), [theme, mode, setTheme, setMode, toggleTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

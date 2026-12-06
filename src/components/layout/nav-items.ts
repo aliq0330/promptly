@@ -102,7 +102,7 @@ export const NOTIFICATIONS_HREF = "/notifications";
 
 /**
  * Telefon alt çubuğu (docs/history/462-*): Ana Sayfa · Odak · Mesajlar · Bildirimler · Keşfet. Üstteki aktif çizgi 5 eşit yuvada kayar. «Sen» artık alt
- * çubukta değil, üst çubuğun sağındaki avatardır (`PhoneAccountButton`); Oluştur sağ alttaki mavi «+» hub'ıdır (`showsCreateHub`: yalnız Ana Sayfa,
+ * çubukta değil, üst çubuğun sağındaki avatardır (`AccountMenu`, `docs/history/528-*`); Oluştur sağ alttaki mavi «+» hub'ıdır (`showsCreateHub`: yalnız Ana Sayfa,
  * Keşfet ve kendi profilin). Odak kendi tam ekran sayfasıdır (çubuk çizilmez, docs/history/248-*), bu yüzden orada hiçbir yuva "aktif" olmaz.
  * Keşfet arama kutusunu taşır (arama kendi sekmesi değildir). İkon: Keşfet her yerde Pusula (anlam başına tek ikon, docs/history/344-*).
  */

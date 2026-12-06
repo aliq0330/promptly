@@ -442,11 +442,11 @@ node tests/messaging-ui/run-collab-collections.mjs   # 20/20 beklenir
 
 ## Gezinme yerleşimi (`docs/history/387-*`)
 
-`run-nav-layout.mjs` (13 senaryo): masaüstü kenar çubuğu (gruplar, «Sen» kartı + menü, Odak/mesaj üst çubukta, **Mesajlar hapı kalır**), tablet etiketli ray + yana açılan «Sen» menüsü, telefon alt çubuk (Odak yok, «Sen» sekmesi) + «Sen» sayfası (kısayol ızgarası, Görünüm/Dil/Çıkış), çubuk göstergesi, misafir (giriş yuvası, Yasal bağlantıları kenar çubuğunda), İngilizce. Kenar çubuğu, ray ve alt çubuk DOM'da birlikte durur: seçicilerde `:visible` kullan. Gerçek cihaza/iOS Safari'ye KARŞI DENENMEDİ.
+`run-nav-layout.mjs` (17 senaryo; «Sen» ayrıntısı `run-avatar-menu.mjs`, 21 senaryo, `docs/history/528-*`): masaüstü kenar çubuğu (gruplar, «Sen» kartı YOK, Odak/mesaj üst çubukta, **Mesajlar hapı kalır**), tablet etiketli ray, üst çubuğun sağındaki avatar (telefonda tam ekran sayfa, tablet/masaüstünde açılır panel), telefon alt çubuk (Odak yok), çubuk göstergesi, misafir (giriş yuvası, Yasal bağlantıları kenar çubuğunda), İngilizce. Kenar çubuğu, ray ve alt çubuk DOM'da birlikte durur: seçicilerde `:visible` kullan. Gerçek cihaza/iOS Safari'ye KARŞI DENENMEDİ.
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npx next build --webpack   # Turbopack bu sandbox'ta Google yazı tipinde takılabilir
-CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome node tests/messaging-ui/run-nav-layout.mjs   # 13/13 beklenir
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome node tests/messaging-ui/run-nav-layout.mjs   # 17/17 beklenir
 SHOTS=/tmp/nav-shots node tests/messaging-ui/run-nav-layout.mjs   # ekran görüntüleri
 ```
 
