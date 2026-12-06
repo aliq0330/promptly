@@ -53,7 +53,7 @@ export function MenuProfileRow({ onNavigate, large }: { onNavigate: () => void; 
   );
 }
 
-const CHIP = "inline-flex h-9 items-center gap-1.5 rounded-sm border px-3 text-small font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50";
+const CHIP = "inline-flex h-9 items-center gap-1.5 rounded-sm border px-3 text-small font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-busy:cursor-progress disabled:opacity-50 aria-busy:disabled:opacity-100";
 
 /** «● Çevrimiçi ▾» ve «☾ Rahatsız etme» hızlı anahtarları. */
 export function MenuChips({ controls }: { controls: MenuControls }) {
@@ -66,12 +66,12 @@ export function MenuChips({ controls }: { controls: MenuControls }) {
         <button
           type="button"
           onClick={presence.toggle}
-          disabled={presence.busy}
+          aria-busy={presence.busy}
           aria-label={t("am.chip.presenceAria", { state: stateLabel })}
           data-menu-presence=""
           className={cn(CHIP, "border-border-strong bg-surface text-text")}
         >
-          <span aria-hidden className={cn("size-2 rounded-full", presence.online ? "bg-success" : "bg-border-strong")} />
+          <span aria-hidden className={cn("size-2 rounded-full transition-colors duration-200", presence.online ? "bg-success" : "bg-border-strong")} />
           {presence.failed ? t("am.chip.failed") : stateLabel}
           <ChevronDown size={12} className="text-text-muted" aria-hidden />
         </button>
@@ -79,7 +79,8 @@ export function MenuChips({ controls }: { controls: MenuControls }) {
       <button
         type="button"
         onClick={dnd.toggle}
-        disabled={!dnd.loaded || dnd.busy}
+        disabled={!dnd.loaded}
+        aria-busy={dnd.busy}
         aria-pressed={dnd.enabled}
         aria-label={t("am.chip.dndAria", { state: dnd.enabled ? dnd.range : t("account.off") })}
         data-menu-dnd=""
@@ -159,7 +160,7 @@ export function QuickSettings({ controls, compact }: { controls: MenuControls; c
             ]}
           />
         </QuickRow>
-        <SwitchRow checked={controls.dnd.enabled} onChange={() => controls.dnd.toggle()} disabled={!controls.dnd.loaded || controls.dnd.busy} label={t("am.dnd.title")} data-menu-quick-dnd="" className={cn("hover:bg-surface-soft", compact ? "min-h-11 px-3" : "min-h-14 px-4")}>
+        <SwitchRow checked={controls.dnd.enabled} onChange={() => controls.dnd.toggle()} disabled={!controls.dnd.loaded} label={t("am.dnd.title")} data-menu-quick-dnd="" className={cn("hover:bg-surface-soft", compact ? "min-h-11 px-3" : "min-h-14 px-4")}>
           <span className={cn("grid shrink-0 place-items-center rounded-sm bg-surface-soft text-text-secondary", compact ? "size-7" : "size-9")}>
             <Moon size={compact ? 16 : 20} aria-hidden />
           </span>

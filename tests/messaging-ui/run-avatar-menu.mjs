@@ -414,6 +414,26 @@ await scenario("21. misafir: avatar yok, «Sen» menüsü açılmaz", async ({ p
   assert.equal(await page.locator("[data-header-you]").count(), 0);
 }, { guest: true });
 
+await scenario("22. çipler iyimser: sunucu yavaşken Rahatsız etme çipi ANINDA değişir, donuk görünmez (soluklaşmaz), yanıtla kalıcılaşır", async ({ page, db, state }) => {
+  const orig = db.rpc.set_my_quiet_hours;
+  db.rpc.set_my_quiet_hours = async (b) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    return orig(b);
+  };
+  await openMenu(page);
+  const dnd = phonePage(page).locator("[data-menu-dnd]");
+  await page.waitForFunction(() => document.querySelector("[data-menu-dnd]") && !document.querySelector("[data-menu-dnd]").disabled);
+  await dnd.click();
+  // sunucu cevabını beklemeden (1,5 sn) 400 ms içinde basılı görünür
+  await page.waitForFunction(() => document.querySelector("[data-menu-dnd]")?.getAttribute("aria-pressed") === "true", null, { timeout: 400 });
+  assert.equal(state.calls.length, 0, "sunucu henüz cevap vermedi");
+  assert.equal(await dnd.getAttribute("aria-busy"), "true");
+  assert.equal(await dnd.evaluate((el) => getComputedStyle(el).opacity), "1", "bekleme sırasında soluklaşmaz");
+  await page.waitForFunction(() => document.querySelector("[data-menu-dnd]")?.getAttribute("aria-busy") === "false");
+  assert.equal(state.quiet.enabled, true);
+  assert.equal(await dnd.getAttribute("aria-pressed"), "true");
+});
+
 await browser.close();
 server.close();
 for (const [status, name] of results) console.log(`${status}  ${name}`);

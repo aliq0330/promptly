@@ -36,6 +36,9 @@ export function useMenuControls(active: boolean): MenuControls {
   const [presenceFailed, setPresenceFailed] = useState(false);
   const [dndBusy, setDndBusy] = useState(false);
   const [dndFailed, setDndFailed] = useState(false);
+  // İyimser değerler: dokunuşta anında görünür, sunucu cevabı gelince (ya da hata olunca) bırakılır.
+  const [pendingInvisible, setPendingInvisible] = useState<boolean | null>(null);
+  const [pendingDnd, setPendingDnd] = useState<boolean | null>(null);
   const [call, setCall] = useState<MyCallSettings | null>(callSettingsCache);
 
   // «Kim arayabilir» değeri yalnız menü açıkken, bir kez okunur (hata sessizdir: değer satırı gösterilmez).
@@ -59,11 +62,13 @@ export function useMenuControls(active: boolean): MenuControls {
     if (presenceBusy || !me) return;
     setPresenceBusy(true);
     setPresenceFailed(false);
+    setPendingInvisible(!invisible);
     try {
       await update({ mode: invisible ? "auto" : "invisible" });
     } catch {
       setPresenceFailed(true);
     } finally {
+      setPendingInvisible(null);
       setPresenceBusy(false);
     }
   }, [presenceBusy, me, update, invisible]);
@@ -72,12 +77,14 @@ export function useMenuControls(active: boolean): MenuControls {
     if (dndBusy) return;
     setDndBusy(true);
     setDndFailed(false);
+    setPendingDnd(!quiet.enabled);
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
       await save({ ...quiet, enabled: !quiet.enabled, tz });
     } catch {
       setDndFailed(true);
     } finally {
+      setPendingDnd(null);
       setDndBusy(false);
     }
   }, [dndBusy, save, quiet]);
@@ -85,15 +92,15 @@ export function useMenuControls(active: boolean): MenuControls {
   return {
     presence: {
       available: available && Boolean(me),
-      online: Boolean(me) && !isSelfHidden(me!.mode, me!.audience),
-      hiddenByAudience: Boolean(me) && me!.mode !== "invisible" && me!.audience === "nobody",
+      online: Boolean(me) && (pendingInvisible !== null ? !pendingInvisible && me!.audience !== "nobody" : !isSelfHidden(me!.mode, me!.audience)),
+      hiddenByAudience: Boolean(me) && (pendingInvisible !== null ? !pendingInvisible : me!.mode !== "invisible") && me!.audience === "nobody",
       busy: presenceBusy,
       failed: presenceFailed,
       toggle: () => void togglePresence(),
     },
     dnd: {
       loaded,
-      enabled: quiet.enabled,
+      enabled: pendingDnd ?? quiet.enabled,
       range: `${minutesToTime(quiet.startMinute)} – ${minutesToTime(quiet.endMinute)}`,
       busy: dndBusy,
       failed: dndFailed,
