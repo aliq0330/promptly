@@ -177,12 +177,12 @@ const MEDIA_STUB = () => {
   };
 };
 
-async function scenario(name, fn, { viewport = { width: 390, height: 844 }, lang = "tr", guest = false, theme, reducedMotion, noMediaRpc = false, sound = null } = {}) {
+async function scenario(name, fn, { viewport = { width: 390, height: 844 }, lang = "tr", guest = false, theme, reducedMotion, noMediaRpc = false, sound = null, touch = false } = {}) {
   if (ONLY && !name.startsWith(ONLY)) return;
   const db = createDb();
   db.noMediaRpc = noMediaRpc;
   const feed = buildFeed();
-  const context = await browser.newContext({ viewport, reducedMotion: reducedMotion ? "reduce" : "no-preference", permissions: ["clipboard-read", "clipboard-write"] });
+  const context = await browser.newContext({ viewport, hasTouch: touch, reducedMotion: reducedMotion ? "reduce" : "no-preference", permissions: ["clipboard-read", "clipboard-write"] });
   await installMock(context, db, { guest });
   await installFeed(context, db, feed);
   await context.addInitScript(MEDIA_STUB);
@@ -575,7 +575,8 @@ await scenario("14. Telefon: ekranı kaplar, alt/üst menü DOM'da yok; ray + ya
   const rail = await likeBtn(slide(page, 0)).boundingBox();
   assert.ok(rail.x + rail.width <= 390 && rail.y + rail.height <= 844 && rail.x > 300, `the rail sits on the right edge (${rail.x})`);
   const peek = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
-  assert.ok(Math.abs(peek.y + peek.height - 844) < 1 && peek.height > 150 && peek.height < 200, `the strip sits at the screen's foot (${JSON.stringify(peek)})`);
+  // docs/history/528-*: the strip is ONE compact floating row (70 px) 26 px above the screen's foot, inset 12 px, over the full-bleed picture.
+  assert.ok(Math.abs(peek.y + peek.height - (844 - 26)) < 1 && Math.abs(peek.height - 70) < 1 && Math.abs(peek.x - 12) < 1 && Math.abs(peek.width - 366) < 1, `a compact floating strip near the screen's foot (${JSON.stringify(peek)})`);
   // The rail: the four icons share ONE vertical axis (the bookmark used to sit ~6px left of the others) and Paylaş carries no text.
   const railButtons = likeBtn(slide(page, 0)).locator("xpath=..").locator("button");
   assert.equal(await railButtons.count(), 4, "Beğeni · Yorum · Kaydet · Paylaş");
@@ -587,17 +588,18 @@ await scenario("14. Telefon: ekranı kaplar, alt/üst menü DOM'da yok; ray + ya
   );
   assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, `rail icons share one axis (${centers.join(", ")})`);
   assert.equal((await railButtons.last().innerText()).trim(), "", "Paylaş has no visible text");
-  // The author and the title live INSIDE the strip (docs/history/527-*), nothing of them is drawn over the picture.
-  const nameBox = await slide(page, 0).locator("[data-focus-peek] a", { hasText: "Carol" }).first().boundingBox();
-  const titleBox = await slide(page, 0).locator("[data-focus-peek] h2").boundingBox();
-  assert.ok(nameBox.y >= peek.y && titleBox.y >= nameBox.y + nameBox.height - 1 && titleBox.y + titleBox.height <= peek.y + peek.height, "avatar/name above the title, both inside the strip");
-  // "Takip Et": a small see-through outline pill (not a filled primary button).
-  const follow = slide(page, 0).getByRole("button", { name: /^(Takip Et|Takip Ediliyor)$/ }).first();
-  if (await follow.count()) {
-    const fb = await follow.boundingBox();
-    assert.ok(fb.height <= 30, `the byline follow button is small (${fb.height}px)`);
-    assert.equal(await follow.evaluate((el) => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)", "…and transparent");
-  }
+  // The avatar, the title and "@kullanıcı · zaman" live INSIDE the strip's one row (docs/history/528-*); the title sits above the byline.
+  const open = slide(page, 0).locator("[data-focus-peek-open]");
+  const rowBox = await open.boundingBox();
+  assert.ok(rowBox.y >= peek.y && rowBox.y + rowBox.height <= peek.y + peek.height + 1, "the row is inside the strip");
+  assert.match(await open.textContent(), /Görsel prompt 1/);
+  assert.match(await open.textContent(), /@carol/);
+  assert.equal(await open.locator("img, span").first().evaluate((el) => el.getBoundingClientRect().height), 40, "a 40 px avatar");
+  const copyBox = await slide(page, 0).locator("[data-focus-peek-action] button").boundingBox();
+  assert.ok(copyBox.height === 44 && copyBox.x + copyBox.width <= peek.x + peek.width, `Kopyala is a 44 px button on the strip's right (${JSON.stringify(copyBox)})`);
+  // A hint of what comes next sits above the strip; a thin rail on the left edge shows where we are.
+  assert.match(await slide(page, 0).locator("[data-focus-next-hint]").textContent(), /^Sonraki · /);
+  assert.equal(await page.locator("[data-focus-rail] span").count(), 5, "five posts around the active one");
   assert.equal(await stage(page).locator("[data-focus-strip]").count(), 0, "no thumbnail strip any more");
   assert.equal(await stage(page).locator("[data-focus-panel]").count(), 0, "no side panel on a phone");
   await shot(page, "14-focus-phone");
@@ -636,9 +638,8 @@ await scenario("17. Prompt şeridi: tek satır prompt + değişken sayısı + Ko
   await openFocus(page);
   const peek = slide(page, 0).locator("[data-focus-peek]");
   await page.waitForTimeout(500);
-  assert.match(await peek.textContent(), /Prompt/);
-  assert.match(await peek.textContent(), /1 değişken/);
-  assert.match(await peek.textContent(), /cinematic misty landscape number 1, volumetric light, cinematic/, "the filled prompt as one line");
+  assert.match(await peek.textContent(), /Görsel prompt 1/);
+  assert.match(await peek.textContent(), /1 değişken/, "the byline carries the variable count");
   await peek.locator("[data-focus-peek-action='copy'] button").click();
   await page.waitForTimeout(400);
   assert.equal(await clipboard(page), "cinematic misty landscape number 1, volumetric light, cinematic", "copies the FILLED prompt (default value substituted)");
@@ -646,9 +647,8 @@ await scenario("17. Prompt şeridi: tek satır prompt + değişken sayısı + Ko
   assert.equal(await sheetEl(page).count(), 0, "copying needs no card");
   await jump(page, 1);
   const textPeek = slide(page, 1).locator("[data-focus-peek]");
-  assert.match(await textPeek.textContent(), /Değişkenler/);
-  assert.match(await textPeek.textContent(), /mevsim: kış/);
-  assert.match(await textPeek.textContent(), /ton: boş/, "an empty variable says so");
+  assert.match(await textPeek.textContent(), /Kısa öykü açılışı/);
+  assert.match(await textPeek.textContent(), /2 değişken/);
   await textPeek.locator("[data-focus-peek-action='copy'] button").click();
   await page.waitForTimeout(300);
   assert.equal(await clipboard(page), FILLED_TEXT_2);
@@ -666,11 +666,11 @@ await scenario("18. Tam sayfa (docs/history/527-*): şeride dokununca prompt say
   await openFocus(page);
   await page.waitForTimeout(500);
   const strip = await slide(page, 0).locator("[data-focus-peek]").boundingBox();
-  assert.ok(strip.height > 150 && strip.height < 200, `the closed strip is one block at the foot (${JSON.stringify(strip)})`);
+  assert.ok(Math.abs(strip.height - 70) < 1, `the closed strip is one compact row (${JSON.stringify(strip)})`);
   assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /Görsel prompt 1/, "the title lives in the strip");
-  assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /carol|Carol/, "…and so do the avatar's name and handle");
+  assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /carol|Carol/, "…and so do the handle");
   const art = await slide(page, 0).locator("[data-album-art]").boundingBox();
-  assert.ok(art.y === 0 && art.y + art.height <= strip.y + 1, `the media ends where the strip begins: nothing covers it (${art.y + art.height} vs ${strip.y})`);
+  assert.ok(art.y === 0 && Math.abs(art.height - 844) < 1, `the picture fills the whole screen, the strip floats over it (${JSON.stringify(art)})`);
   await shot(page, "18-closed");
   await openCard(page, 0);
   assert.equal(await sheetState(page), "full");
@@ -764,7 +764,9 @@ await scenario("20. Kartta değişken alanı: yazdıkça prompt canlı güncelle
   assert.equal(await clipboard(page), "cinematic misty landscape number 1, volumetric light, noir");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
-  assert.match(await slide(page, 0).locator("[data-focus-peek]").textContent(), /volumetric light, noir/, "the strip shows the same value");
+  await slide(page, 0).locator("[data-focus-peek-action='copy'] button").click();
+  await page.waitForTimeout(300);
+  assert.equal(await clipboard(page), "cinematic misty landscape number 1, volumetric light, noir", "the strip's Kopyala copies the same value");
   await openCard(page, 0);
   await sheetEl(page).getByRole("button", { name: "Varsayılanlara dön" }).click();
   await page.waitForTimeout(300);
@@ -798,8 +800,6 @@ await scenario("21. Sahnede doldurma: değişken çipine dokun → seçici; seç
   await page.waitForTimeout(400);
   assert.equal(await page.locator("[data-focus-picker]").count(), 0);
   assert.equal(await page.locator("[data-focus-feed]").getAttribute("data-sheet"), null);
-  assert.match(await s1.locator("[data-focus-peek]").textContent(), /mevsim: yaz/);
-  assert.match(await s1.locator("[data-focus-peek]").textContent(), /ton: teknik/);
   await s1.locator("[data-focus-peek-action='copy'] button").click();
   await page.waitForTimeout(300);
   assert.equal(await clipboard(page), "Bir deniz fenerinde yalnız yaşayan bekçinin yaz gecesi gördüğü ışığı teknik bir dille anlatan, 200 kelimelik bir açılış paragrafı yaz.");
@@ -1126,6 +1126,54 @@ await scenario("36. Telefon: panel kısayolu P kartı açar/kapatır; açıkken 
   assert.equal(await sheetEl(page).count(), 0);
   assert.equal(await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).overflowY, SCROLLER), "auto", "the column scrolls again");
 });
+
+await scenario("37. Telefon (docs/history/528-*): görselin ÜSTÜNDEN parmakla yukarı/aşağı kaydırmak gönderi değiştirir (sonuç satırı dikey kaydırmayı engellemez); kaydırırken kart küçülür + köşe yuvarlanır, durunca düzelir; sol ray ve 'Sonraki' ipucu", async ({ page }) => {
+  await openFocus(page);
+  await page.waitForTimeout(500);
+  // The first post is a row of three results: the finger lands ON the picture. Vertical panning must stay allowed there (pan-y).
+  const action = await page.evaluate(() => getComputedStyle(document.querySelector("[data-slide-index='0'] [data-results-row]")).touchAction);
+  assert.match(action, /pan-x/);
+  assert.match(action, /pan-y/, `a finger on the picture can still scroll the column (${action})`);
+  // A real touch drag over the picture (CDP touch events: this is what a finger does, unlike a wheel).
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (from, to) => {
+    const at = (y) => [{ x: 195, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from) });
+    for (let i = 1; i <= 12; i += 1) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(from + ((to - from) * i) / 12) });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(1000);
+  };
+  // (`activeIndex` is 1-based.)
+  assert.equal(await activeIndex(page), 1);
+  await swipe(700, 150);
+  assert.equal(await activeIndex(page), 2, "a swipe up on the picture moves to the next post");
+  await swipe(150, 700);
+  assert.equal(await activeIndex(page), 1, "a swipe down moves back");
+  // The old `touch-action: pan-x` made exactly this impossible (the regression this scenario guards).
+  await page.evaluate(() => { document.querySelector("[data-slide-index='0'] [data-results-row]").style.touchAction = "pan-x"; });
+  await swipe(700, 150);
+  assert.equal(await activeIndex(page), 1, "with pan-x alone the finger on the picture can not scroll the column");
+  await page.evaluate(() => { document.querySelector("[data-slide-index='0'] [data-results-row]").style.touchAction = ""; });
+  // Card depth: part-way between two posts both shrink and round their corners; at rest neither does.
+  const depthOf = (n) => page.evaluate((i) => { const el = document.querySelector(`[data-focus-feed] [data-slide-index='${i}']`); const cs = getComputedStyle(el); return { depth: el.style.getPropertyValue("--focus-depth"), scale: new DOMMatrix(cs.transform).a, radius: parseFloat(cs.borderTopLeftRadius) }; }, n);
+  await page.evaluate((sel) => { const el = document.querySelector(sel); el.style.scrollSnapType = "none"; el.scrollTop = el.clientHeight * 0.4; }, SCROLLER);
+  await page.waitForTimeout(150);
+  const a = await depthOf(0);
+  const b = await depthOf(1);
+  assert.ok(a.scale < 0.99 && a.scale > 0.9 && a.radius > 5, `the post leaving shrinks and rounds (${JSON.stringify(a)})`);
+  assert.ok(b.scale < 0.99 && b.radius > 5, `the post arriving does too (${JSON.stringify(b)})`);
+  assert.ok(Number(b.depth) > Number(a.depth), "40% in, the post leaving is nearer to rest than the one arriving");
+  await shot(page, "37-mid-swipe");
+  await page.evaluate((sel) => { const el = document.querySelector(sel); el.scrollTop = el.clientHeight; el.style.scrollSnapType = ""; }, SCROLLER);
+  await page.waitForTimeout(150);
+  const rest = await depthOf(1);
+  assert.ok(Math.abs(rest.scale - 1) < 0.001 && rest.radius === 0, `at rest the card is full screen again (${JSON.stringify(rest)})`);
+  assert.equal(await activeIndex(page), 2);
+  assert.equal(await page.locator("[data-focus-rail] span").count(), 5);
+}, { touch: true });
 
 await browser.close();
 server.close();

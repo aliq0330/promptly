@@ -2,6 +2,7 @@
 
 import { memo, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronUp } from "@/components/icons/chevron-up";
 import { Avatar } from "@/components/ui/avatar";
 import type { PostFeedItem } from "@/features/feed/types";
 import { focusFeedCover, focusFeedImages, focusFeedLayout, focusFeedTone, type FocusTone } from "@/lib/focus-feed";
@@ -129,7 +130,7 @@ function SceneBody({
   const { t } = useTranslation();
   const hasVariables = (fill?.variables.length ?? 0) > 0;
   return (
-    <div className="absolute inset-0 px-6 pt-[calc(6rem+env(safe-area-inset-top))] max-md:pr-[5rem] max-md:pb-6 max-md:group-data-[sheet=fill]/stage:pb-[9rem] md:p-8">
+    <div className="absolute inset-0 px-6 pt-[calc(6rem+env(safe-area-inset-top))] max-md:pr-[5rem] max-md:pb-[calc(var(--focus-strip-h)+1rem)] max-md:group-data-[sheet=fill]/stage:pb-[9rem] md:p-8">
       <div className="relative h-full overflow-hidden">
         <div className="flex flex-col gap-4">
           <SceneLabel
@@ -191,17 +192,21 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
   active,
   near,
   editing,
+  next,
 }: {
   item: PostFeedItem;
   index: number;
   active: boolean;
   near: boolean;
+  /** The post that follows this one (its title is the "Sonraki" hint over the strip); none at the end of the list. */
+  next?: PostFeedItem;
   /** The variable of THIS post the picker is open on (text scene: its chip is ringed). */
   editing: string | null;
 }) {
   const { t } = useTranslation();
   const { editVariable, desktop } = useContext(FocusPanelContext);
   const model = modelOf(item, t);
+  const nextTitle = active && next ? modelOf(next, t).title : null;
   const cover = focusFeedCover(item);
   const layout = focusFeedLayout(item);
   const prompt = item.kind === "prompt" ? item.data : null;
@@ -219,7 +224,7 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
       data-slide-index={index}
       data-focus-tone={tone ?? undefined}
       aria-label={model.title}
-      className="relative h-full shrink-0 snap-start snap-always max-md:overflow-hidden md:flex md:items-center md:justify-center"
+      className="focus-slide relative h-full shrink-0 snap-start snap-always max-md:overflow-hidden md:flex md:items-center md:justify-center"
     >
       {/* Phone: the slide is a TRACK (docs/history/527-*) — the scene on top, the prompt page right under it; opening the page carries the track up. */}
       <div className="focus-track">
@@ -251,7 +256,7 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
         {picture && (
           <>
             <div aria-hidden className="art-scrim-top pointer-events-none absolute inset-x-0 top-0 h-36" />
-            <div aria-hidden className="art-scrim pointer-events-none absolute inset-x-0 bottom-0 h-44 md:h-40" />
+            <div aria-hidden className="art-scrim pointer-events-none absolute inset-x-0 bottom-0 h-72 md:h-40" />
           </>
         )}
 
@@ -283,14 +288,23 @@ export const FocusFeedSlide = memo(function FocusFeedSlide({
 
       <div aria-hidden className="focus-dim md:hidden" />
       {/* Phone: the action rail rides the scene's foot (it travels and fades with it). */}
-      <div className={cn(HIDE_WHILE_FILL, "absolute right-2 bottom-4 z-20 md:hidden")}>
+      <div className={cn(HIDE_WHILE_FILL, "absolute right-2 bottom-[calc(var(--focus-strip-h)+0.75rem)] z-20 md:hidden")}>
         <div className="focus-rail-fade">
           <FocusFeedRail item={item} layout="reel" playable={layout === "playable" && !playableWithoutMedia} />
         </div>
       </div>
+      {/* Phone: a quiet "Sonraki · title" over the strip tells the feed goes on (it steps aside while the card is dragged or the page opens). */}
+      {nextTitle && (
+        <div aria-hidden className={cn(HIDE_WHILE_FILL, "pointer-events-none absolute inset-x-0 bottom-[calc(var(--focus-strip-h)+0.75rem)] z-10 flex justify-center md:hidden")}>
+          <span data-focus-next-hint="" className="focus-next-hint inline-flex h-7 max-w-[15rem] items-center gap-1.5 rounded-full border border-white/10 bg-art-chip px-3 text-caption font-medium text-on-art backdrop-blur-md">
+            <ChevronUp size={12} aria-hidden className="shrink-0" />
+            <span className="truncate">{t("focusFeed.nextUp", { title: nextTitle })}</span>
+          </span>
+        </div>
+      )}
       </div>
       {/* The prompt page: its header is the strip at the screen's foot. */}
-      {!desktop && <FocusPhonePage item={item} model={model} fill={fill} textScene={tone === "text"} active={active} near={near} />}
+      {!desktop && <FocusPhonePage item={item} model={model} fill={fill} active={active} near={near} />}
       </div>
     </section>
   );
