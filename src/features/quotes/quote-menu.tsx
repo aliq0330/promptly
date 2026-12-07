@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ChartNoAxesColumn } from "@/components/icons/chart-no-axes-column";
 import { Flag } from "@/components/icons/flag";
 import { Pencil } from "@/components/icons/pencil";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { ActionMenu, ActionMenuRows, type ActionMenuRow } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog-shell";
@@ -148,7 +148,7 @@ function QuoteMenuRows({
   const rows: (ActionMenuRow & { order: number })[] = [];
   const add = (id: string, group: PostMenuGroup, order: number, row: Omit<ActionMenuRow, "group" | "key">) => rows.push({ key: id, group, order, ...row });
 
-  if (surface === "card") add("share", "send", 10, { label: t("common.share"), icon: <Share2 size={16} />, onSelect: () => open("share"), attrs: { "data-post-menu-item": "share" } });
+  if (surface === "card") add("share", "send", 10, { label: t("common.share"), icon: <ShareGlyph size={16} />, onSelect: () => open("share"), attrs: { "data-post-menu-item": "share" } });
   add("stats", "content", 10, { label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, onSelect: () => open("stats"), attrs: { "data-post-menu-item": "stats" } });
   if (user && mine) {
     add("edit-note", "content", 20, { label: t("quotes.menu.editNote"), icon: <Pencil size={16} />, onSelect: () => open("edit"), attrs: { "data-post-menu-item": "edit" } });

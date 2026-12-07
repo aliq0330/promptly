@@ -6,7 +6,7 @@ import { LoadMoreButton } from "@/features/feed/load-more";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "@/components/icons/arrow-left";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
 import { ChevronsDown } from "@/components/icons/chevrons-down";
 import { Hash } from "@/components/icons/hash";
@@ -1545,7 +1545,7 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
                     }}
                     className={item}
                   >
-                    <Bell size={16} /> {t("notify.heading")}
+                    <BellGlyph size={16} /> {t("notify.heading")}
                   </button>
                   <button type="button" role="menuitem" data-menu-search onClick={() => { close(); setSearchOpen(true); }} className={item}>
                     <Search size={16} /> {t("chat.search.open")}

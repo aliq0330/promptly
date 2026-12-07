@@ -2,7 +2,7 @@
 
 import { usePinnedHere } from "@/features/profile/profile-pins";
 import Link from "next/link";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Reply } from "@/components/icons/reply";
 import { RequestGlyph } from "@/components/icons/request-glyph";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +77,7 @@ export function RequestCard({ request, onDeleted }: { request: PromptRequest; on
           <RowMetrics
             items={[
               { icon: Reply, label: t("card.row.replies"), value: request.responseCount },
-              { icon: MessageCircle, label: t("card.row.comments"), value: request.commentCount },
+              { icon: CommentGlyph, label: t("card.row.comments"), value: request.commentCount },
             ]}
           />
         }

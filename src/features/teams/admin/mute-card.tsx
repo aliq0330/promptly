@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export function MuteCard({
       <div data-mute-card={scope} data-muted={muted ? "true" : "false"} data-mute-compact="" className={cn("rounded-sm border px-4 py-1.5", effective ? "border-warning/40 bg-warning/5" : "border-border-soft bg-surface")}>
         <div className="flex items-center gap-3">
           <span aria-hidden className={cn("shrink-0", effective ? "text-warning" : "text-text-secondary")}>
-            {effective ? <BellOff size={16} /> : <Bell size={16} />}
+            {effective ? <BellOff size={16} /> : <BellGlyph size={16} />}
           </span>
           <p className="min-w-0 flex-1 truncate text-small font-semibold text-text">{t(`${prefix}.title` as "th.mute.team.title")}</p>
           {/* min-w-max + nowrap: "Sessiz" satıra kırılmasın (docs/history/490-*). */}
@@ -73,7 +73,7 @@ export function MuteCard({
     <div data-mute-card={scope} data-muted={muted ? "true" : "false"} className={cn("rounded-lg border px-4 py-3", effective ? "border-warning/40 bg-warning/5" : "border-border-soft bg-surface")}>
       <div className="flex items-center gap-3">
         <span aria-hidden className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", effective ? "bg-warning-soft text-warning" : "bg-surface-soft text-text-secondary")}>
-          {effective ? <BellOff size={20} /> : <Bell size={20} />}
+          {effective ? <BellOff size={20} /> : <BellGlyph size={20} />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-body font-semibold text-text">{t(`${prefix}.title` as "th.mute.team.title")}</p>

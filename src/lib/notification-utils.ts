@@ -1,12 +1,12 @@
 import type { IconComponent } from "@/components/icons/icon";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { ChartColumn } from "@/components/icons/chart-column";
 import { Code2 } from "@/components/icons/code-2";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { ImagePlus } from "@/components/icons/image-plus";
 import { Lock } from "@/components/icons/lock";
-import { MessagesSquare } from "@/components/icons/messages-square";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { MessageCircleHeart } from "@/components/icons/message-circle-heart";
 import { MessageCircleQuestion } from "@/components/icons/message-circle-question";
 import { MessageCircleReply } from "@/components/icons/message-circle-reply";
@@ -135,18 +135,18 @@ export function parseHighlightFromHref(targetHref: string): ParsedHighlight | nu
  * freshly-constructed one per render).
  */
 export const NOTIFICATION_ICONS = {
-  like_post: Heart,
+  like_post: HeartGlyph,
   like_comment: MessageCircleHeart,
-  comment: MessageCircle,
+  comment: CommentGlyph,
   comment_reply: MessageCircleReply,
   follow: UserPlus,
   request_response_new: Code2,
   request_response_selected: CircleCheck,
   request_response_unselected: RotateCcw,
   request_response_closed: Lock,
-  message: MessagesSquare,
-  message_request: MessagesSquare,
-  system: Bell,
+  message: MessagesGlyph,
+  message_request: MessagesGlyph,
+  system: BellGlyph,
   prompt_edited: Pencil,
   request_edited: Pencil,
   edit_suggestion_received: PenLine,

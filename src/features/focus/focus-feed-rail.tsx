@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import Link from "next/link";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Reply } from "@/components/icons/reply";
 import { Volume2 } from "@/components/icons/volume-2";
 import { VolumeX } from "@/components/icons/volume-x";
@@ -54,7 +54,7 @@ export function FocusCommentButton({ item, size, className }: { item: PostFeedIt
       title={t("comments.title")}
       className={contentActionClassName(false, className)}
     >
-      <MessageCircle size={size} />
+      <CommentGlyph size={size} />
       <span aria-hidden>{formatCount(count)}</span>
     </button>
   );

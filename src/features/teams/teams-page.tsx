@@ -7,7 +7,7 @@ import { TeamGlyph } from "@/components/icons/team-glyph";
 import { Check } from "@/components/icons/check";
 import { Eye } from "@/components/icons/eye";
 import { Mail } from "@/components/icons/mail";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Plus } from "@/components/icons/plus";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -263,7 +263,7 @@ function TodoList({ todos }: { todos: TeamTodo[] }) {
     <section aria-label={t("tm.todos.title")} data-testid="team-todos">
       <HubGrid>
         {todos.map((todo, index) => {
-          const Icon = todo.kind === "unread" ? MessagesSquare : todo.kind === "project_review" ? Eye : Check;
+          const Icon = todo.kind === "unread" ? MessagesGlyph : todo.kind === "project_review" ? Eye : Check;
           const tone = todo.kind === "unread" ? "bg-success-soft text-success" : todo.kind === "project_review" ? "bg-primary-soft text-primary-text" : "bg-warning-soft text-warning";
           const action = t(todo.kind === "unread" ? "tm.todos.openChat" : "tm.todos.review.action");
           return (
@@ -398,7 +398,7 @@ function TeamCard({ team, approvals }: { team: TeamSummary; approvals: number })
             aria-label={t("tm.card.openChat")}
             className="inline-flex size-9 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-soft"
           >
-            <MessagesSquare size={16} aria-hidden />
+            <MessagesGlyph size={16} aria-hidden />
           </Link>
           <Link href={teamLink(team.id)} className={buttonClassName({ size: "sm", className: HUB_CARD_ACTION_CLASS })} data-team-open="">
             {t("hub.open")}

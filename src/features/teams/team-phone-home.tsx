@@ -6,7 +6,7 @@ import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { BookOpen } from "@/components/icons/book-open";
 import { FolderOpen } from "@/components/icons/folder-open";
 import { Check } from "@/components/icons/check";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Settings } from "@/components/icons/settings";
 import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { UserPlus } from "@/components/icons/user-plus";
@@ -24,7 +24,7 @@ import { teamHubHref } from "@/lib/team-chat";
 import { cn, formatUnread } from "@/lib/utils";
 import { TeamMark } from "./team-ui";
 
-const TAB_ICON: Record<TeamTab, PhoneSectionItem["icon"]> = { projects: FolderOpen, approvals: ListChecks, spaces: SpaceGlyph, library: BookOpen, chat: MessagesSquare, members: Users, panel: BarChart3, admin: Settings };
+const TAB_ICON: Record<TeamTab, PhoneSectionItem["icon"]> = { projects: FolderOpen, approvals: ListChecks, spaces: SpaceGlyph, library: BookOpen, chat: MessagesGlyph, members: Users, panel: BarChart3, admin: Settings };
 
 /** Bir "senden bekleyen" satırının başlığı ve alt satırı (`my_team_todos` türleri). */
 export function todoLine(t: ReturnType<typeof useTranslation>["t"], todo: TeamTodo): { title: string; sub: string; action: "review" | "chat" } {
@@ -128,7 +128,7 @@ export function TeamPhoneHome({ team, tabs, canInvite, onInvite }: { team: TeamS
         }
         primary={
           <Link href={teamHubHref(team.id)} className={buttonClassName({ variant: "primary", className: "h-11 min-w-0 flex-1 gap-2" })} data-team-open-chat>
-            <MessagesSquare size={20} aria-hidden />
+            <MessagesGlyph size={20} aria-hidden />
             <span className="truncate">{t("tm.header.openChat")}</span>
             {team.unreadCount > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-caption font-semibold text-primary-text">{formatUnread(team.unreadCount)}</span>}
           </Link>
@@ -150,7 +150,7 @@ export function TeamPhoneHome({ team, tabs, canInvite, onInvite }: { team: TeamS
             {waiting.map((row) => (
               <PhoneHomeRow
                 key={row.key}
-                thumb={row.action === "chat" ? <MessagesSquare size={20} aria-hidden /> : <Check size={20} aria-hidden />}
+                thumb={row.action === "chat" ? <MessagesGlyph size={20} aria-hidden /> : <Check size={20} aria-hidden />}
                 title={row.title}
                 sub={row.sub}
                 href={row.href}

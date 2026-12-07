@@ -9,7 +9,7 @@ import { Eye } from "@/components/icons/eye";
 import { CircleCheck } from "@/components/icons/circle-check";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { MapPin } from "@/components/icons/map-pin";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { AtSign } from "@/components/icons/at-sign";
 import { Send } from "@/components/icons/send";
 import { PromptGlyph } from "@/components/icons/prompt-glyph";
@@ -146,7 +146,7 @@ export function PinMarker({ comment, x, y, active, draft, replies, onSelect }: {
       )}
       style={{ left: x, top: y - size, width: size, height: size, zIndex: active ? 40 : 30 }}
     >
-      {resolved ? <Check size={16} aria-hidden /> : draft ? <MessageCircle size={16} aria-hidden /> : initialsOf(name)}
+      {resolved ? <Check size={16} aria-hidden /> : draft ? <CommentGlyph size={16} aria-hidden /> : initialsOf(name)}
       {!resolved && !draft && replies ? <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-text px-1 text-caption text-background">{replies}</span> : null}
     </button>
   );
@@ -410,7 +410,7 @@ export function CommentsPanel({
         <span className="rounded-xs bg-surface-soft px-2 py-0.5 text-caption font-semibold text-text-secondary">{threads.length}</span>
         <span className="flex-1" />
         <button type="button" onClick={onNew} data-comment-new="" className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-primary-soft px-4 text-small font-semibold text-primary-text">
-          <MessageCircle size={16} aria-hidden />
+          <CommentGlyph size={16} aria-hidden />
           {t("tb.comments.new")}
         </button>
         <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-10 w-10 place-items-center rounded-sm text-text-secondary hover:bg-surface-soft">
@@ -460,7 +460,7 @@ export function CommentsPanel({
         {!scopeLoading && shown.length === 0 && (
           <li className="flex flex-col items-center gap-2 px-4 py-10 text-center" data-testid="board-comments-empty">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-surface-soft text-text-muted">
-              <MessageCircle size={24} aria-hidden />
+              <CommentGlyph size={24} aria-hidden />
             </span>
             <p className="text-body font-semibold text-text-secondary">{t(filter === "open" ? "tb.comments.emptyOpen" : "tb.comments.emptyResolved")}</p>
           </li>

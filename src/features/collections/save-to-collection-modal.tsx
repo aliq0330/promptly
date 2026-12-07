@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Check } from "@/components/icons/check";
 import { FolderPlus } from "@/components/icons/folder-plus";
 import { Loader2 } from "@/components/icons/loader-2";
@@ -347,7 +347,7 @@ export function SaveToCollectionModal({
                   confirmingUnsave ? "bg-danger text-danger-foreground" : "text-danger hover:bg-surface-soft",
                 )}
               >
-                <Bookmark size={16} />
+                <BookmarkGlyph size={16} />
                 {confirmingUnsave ? t("collection.removeFromSavedConfirm") : t("collection.removeFromSaved")}
               </button>
             )}

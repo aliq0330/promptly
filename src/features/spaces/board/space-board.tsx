@@ -113,7 +113,7 @@ import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { fetchPinComments } from "@/lib/supabase/team-board";
 import { canAddToArea, canReview, type ProjectRole } from "@/lib/team-projects";
 import type { ProjectPerson } from "@/lib/supabase/team-projects";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Send } from "@/components/icons/send";
 import { CopyItemsDialog } from "../copy-items-dialog";
 import { CountBadge } from "@/components/ui/badge";
@@ -1757,7 +1757,7 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
                 items={[
                   { key: "groups", label: t("spaces.groups.manage"), icon: Layers, onSelect: () => setDialog({ kind: "groups" }), hidden: !editable },
                   ...drawMenuItems.map((item) => ({ ...item, label: `${t("spaces.board.draw")} · ${item.label}`, hidden: !canDraw })),
-                  { key: "comments", label: t("tb.comments.title"), icon: MessageCircle, onSelect: () => setPanelOpen((open) => !open) },
+                  { key: "comments", label: t("tb.comments.title"), icon: CommentGlyph, onSelect: () => setPanelOpen((open) => !open) },
                   ...exportMenuItems.map((item) => ({ ...item, label: `${t("spaces.board.export")} · ${item.label}`, hidden: !editable })),
                   { key: "zoomIn", label: t("spaces.board.zoomIn"), icon: Plus, onSelect: () => zoomBy(1.2) },
                   { key: "zoomOut", label: t("spaces.board.zoomOut"), icon: Minus, onSelect: () => zoomBy(1 / 1.2) },
@@ -1775,7 +1775,7 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
               <ToolButton icon={SquareDashedMousePointer} label={t("spaces.board.multiSelect")} active={multiSelect} onClick={() => setMultiSelect((value) => !value)} />
               {editable && <ToolButton icon={Spline} label={t("spaces.connect.tool")} active={tool === "connect"} onClick={() => setToolMode(tool === "connect" ? "select" : "connect")} />}
               {canDraw && <PopoverMenu label={t("spaces.board.draw")} trigger={<Pencil size={20} aria-hidden />} items={drawMenuItems} />}
-              <ToolButton icon={MessageCircle} label={t("tb.comments.title")} active={panelOpen || commentMode} onClick={() => setPanelOpen((open) => !open)} count={openCommentCount} />
+              <ToolButton icon={CommentGlyph} label={t("tb.comments.title")} active={panelOpen || commentMode} onClick={() => setPanelOpen((open) => !open)} count={openCommentCount} />
               {editable && (
                 <>
                   <Divider />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { cn, formatCount } from "@/lib/utils";
 import { RollingCount } from "@/components/ui/like-toggle";
 import { contentActionClassName, overlayActionClassName } from "@/features/content/action-styles";
@@ -123,7 +123,7 @@ export function ReactionButton({
         aria-label={t("prompt.loginToLikeAria", { count })}
         className={classes}
       >
-        <Heart size={size} />
+        <HeartGlyph size={size} />
         {actionLabel}
         {showCount && <span aria-hidden>{formatCount(count)}</span>}
       </button>
@@ -152,7 +152,7 @@ export function ReactionButton({
         {reaction ? (
           <ReactionIcon ref={iconRef} reaction={reaction} size={size + 4} className="-my-1" />
         ) : (
-          <Heart size={size} />
+          <HeartGlyph size={size} />
         )}
         {actionLabel}
         {showCount && <RollingCount value={count} />}

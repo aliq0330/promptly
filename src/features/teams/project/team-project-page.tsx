@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FolderOpen } from "@/components/icons/folder-open";
 import { Info } from "@/components/icons/info";
 import { List } from "@/components/icons/list";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Pencil } from "@/components/icons/pencil";
 import { Plus } from "@/components/icons/plus";
 import { Presentation } from "@/components/icons/presentation";
@@ -222,7 +222,7 @@ function ProjectInfoSheet({
         <div className="flex flex-wrap gap-2">
           {detail.channelId && (
             <Link href={teamHubHref(team.id, project.id, detail.channelId)} className={buttonClassName({ variant: "outline", size: "sm", className: "gap-1.5" })} data-project-open-chat>
-              <MessagesSquare size={16} aria-hidden />
+              <MessagesGlyph size={16} aria-hidden />
               {t("tp.page.openChat")}
             </Link>
           )}
@@ -390,7 +390,7 @@ function ProjectHome({ ctx, detail, onChanged }: { ctx: TeamCtx; detail: Project
           </div>
           {chatHref && (
             <Link href={chatHref} className={buttonClassName({ variant: "outline", className: "gap-2 bg-surface" })} data-project-open-chat>
-              <MessagesSquare size={16} aria-hidden />
+              <MessagesGlyph size={16} aria-hidden />
               {t("tp.page.openChat")}
             </Link>
           )}

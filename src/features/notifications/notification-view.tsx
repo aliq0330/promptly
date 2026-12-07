@@ -7,7 +7,7 @@ import { Clock } from "@/components/icons/clock";
 import { Info } from "@/components/icons/info";
 import { LayoutGrid } from "@/components/icons/layout-grid";
 import { MailOpen } from "@/components/icons/mail-open";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { RequestGlyph } from "@/components/icons/request-glyph";
 import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { UserPlus } from "@/components/icons/user-plus";
@@ -39,7 +39,7 @@ const CATEGORY_ICONS: Record<NotificationCategoryName, IconComponent> = {
   posts: PromptGlyph,
   requests: RequestGlyph,
   follow: UserPlus,
-  messages: MessagesSquare,
+  messages: MessagesGlyph,
   community: CommunityGlyph,
   teams: TeamGlyph,
   system: Info,

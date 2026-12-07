@@ -2,7 +2,7 @@
 
 import { DISCOVER_SECTION_HREF } from "@/lib/list-routes";
 import { useState } from "react";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -57,7 +57,7 @@ export function ProfilePresetsPanel({ ownerId, isOwn }: { ownerId: string; isOwn
             <Tabs
               items={[
                 { key: "created" as const, label: t("preset.scopeCreated"), count: createdPages.total ?? created.length },
-                { key: "saved" as const, label: t("preset.scopeSaved"), icon: Bookmark },
+                { key: "saved" as const, label: t("preset.scopeSaved"), icon: BookmarkGlyph },
               ]}
               active={scope}
               onChange={setScope}
@@ -85,7 +85,7 @@ export function ProfilePresetsPanel({ ownerId, isOwn }: { ownerId: string; isOwn
         <PagedListState list={savedPages} skeleton={<p className="py-10 text-center text-small text-text-muted">{t("common.loading")}</p>}>
           {saved.length === 0 ? (
             <EmptyState scene="preset"
-              icon={Bookmark}
+              icon={BookmarkGlyph}
               title={t("preset.noSavedTitle")}
               description={t("preset.noSavedBody")}
               action={{ label: t("preset.discover"), href: DISCOVER_SECTION_HREF.presets }}

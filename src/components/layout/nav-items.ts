@@ -2,13 +2,13 @@ import type { IconComponent } from "@/components/icons/icon";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { TeamGlyph } from "@/components/icons/team-glyph";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
-import { Bell } from "@/components/icons/bell";
-import { Bookmark } from "@/components/icons/bookmark";
-import { Compass } from "@/components/icons/compass";
+import { BellGlyph } from "@/components/icons/bell-glyph";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
+import { CompassGlyph } from "@/components/icons/compass-glyph";
 import { FocusGlyph } from "@/components/icons/focus-glyph";
-import { Home } from "@/components/icons/home";
+import { HomeGlyph } from "@/components/icons/home-glyph";
 import { LogIn } from "@/components/icons/log-in";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { UsersRound } from "@/components/icons/users-round";
@@ -55,8 +55,8 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
   {
     items: [
-      { href: "/", labelKey: "nav.home", icon: Home, rail: true },
-      { href: "/discover", labelKey: "nav.discover", icon: Compass, rail: true, alsoMatch: ["/prompts", "/requests", "/workflows", "/presets", "/skills", "/tags", "/categories", "/tools", "/results", "/quotes"], notMatch: ["/prompts/compare"] },
+      { href: "/", labelKey: "nav.home", icon: HomeGlyph, rail: true },
+      { href: "/discover", labelKey: "nav.discover", icon: CompassGlyph, rail: true, alsoMatch: ["/prompts", "/requests", "/workflows", "/presets", "/skills", "/tags", "/categories", "/tools", "/results", "/quotes"], notMatch: ["/prompts/compare"] },
       { href: "/communities", labelKey: "nav.communities", icon: CommunityGlyph, rail: true },
     ],
   },
@@ -75,7 +75,7 @@ export const navGroups: NavGroup[] = [
   {
     labelKey: "nav.groupLibrary",
     items: [
-      { href: "/saved", labelKey: "nav.saved", icon: Bookmark, match: "/saved", visibility: "authenticated", rail: true, railLabelKey: "nav.savedRail" },
+      { href: "/saved", labelKey: "nav.saved", icon: BookmarkGlyph, match: "/saved", visibility: "authenticated", rail: true, railLabelKey: "nav.savedRail" },
       { href: "/following", labelKey: "nav.followingPeople", icon: UsersRound, visibility: "authenticated", tileLabelKey: "nav.followingTile" },
       // Yaratıcı paneli (docs/history/294-*): kişinin kendi promptlarının performansı.
       { href: "/insights", labelKey: "nav.insights", icon: BarChart3, visibility: "authenticated", tileLabelKey: "nav.insightsTile" },
@@ -107,11 +107,11 @@ export const NOTIFICATIONS_HREF = "/notifications";
  * Keşfet arama kutusunu taşır (arama kendi sekmesi değildir). İkon: Keşfet her yerde Pusula (anlam başına tek ikon, docs/history/344-*).
  */
 export const mobileNavItems: NavItem[] = [
-  { href: "/", labelKey: "nav.home", icon: Home },
+  { href: "/", labelKey: "nav.home", icon: HomeGlyph },
   { href: FOCUS_HREF, labelKey: "nav.focus", icon: FocusGlyph },
-  { href: MESSAGES_HREF, labelKey: "header.messagesAriaLabel", icon: MessagesSquare, visibility: "authenticated" },
-  { href: NOTIFICATIONS_HREF, labelKey: "header.notificationsAriaLabel", icon: Bell, visibility: "authenticated" },
-  { href: "/discover", labelKey: "nav.discover", icon: Compass },
+  { href: MESSAGES_HREF, labelKey: "header.messagesAriaLabel", icon: MessagesGlyph, visibility: "authenticated" },
+  { href: NOTIFICATIONS_HREF, labelKey: "header.notificationsAriaLabel", icon: BellGlyph, visibility: "authenticated" },
+  { href: "/discover", labelKey: "nav.discover", icon: CompassGlyph },
 ];
 
 export function isNavItemActive(pathname: string, item: NavItem) {
