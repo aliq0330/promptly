@@ -18,7 +18,7 @@ import { PenLine } from "@/components/icons/pen-line";
 import { Pin } from "@/components/icons/pin";
 import { PinOff } from "@/components/icons/pin-off";
 import { Share2 } from "@/components/icons/share-2";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { Bookmark } from "@/components/icons/bookmark";
 import { UserMinus } from "@/components/icons/user-minus";
 import { UserPlus } from "@/components/icons/user-plus";
@@ -416,7 +416,7 @@ function PostMenuRows({
   };
 
   if (has("share")) add("share", { label: t("common.share"), icon: <Share2 size={16} />, onSelect: () => openModal("share"), attrs: { "data-post-menu-item": "share" } });
-  if (has("space")) add("space", { label: t("spaces.add.menu"), icon: <Shapes size={16} />, onSelect: () => openModal("space"), attrs: { "data-add-to-space": "", "data-post-menu-item": "space" } });
+  if (has("space")) add("space", { label: t("spaces.add.menu"), icon: <SpaceGlyph size={16} />, onSelect: () => openModal("space"), attrs: { "data-add-to-space": "", "data-post-menu-item": "space" } });
   if (has("collection")) add("collection", { label: t("postMenu.addToCollection"), icon: <Bookmark size={16} />, onSelect: () => openModal("collection"), attrs: { "data-post-menu-item": "collection" } });
   if (has("export")) add("export", { label: t("exchange.export.menu"), icon: <Download size={16} />, onSelect: () => openModal("export"), attrs: { "data-export-prompt": "", "data-post-menu-item": "export" } });
   if (has("stats") && info.stats) add("stats", { label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, onSelect: () => openModal("stats"), attrs: { "data-post-menu-item": "stats" } });

@@ -7,7 +7,7 @@ import { MessageCircle } from "@/components/icons/message-circle";
 import { Palette } from "@/components/icons/palette";
 import { ShieldCheck } from "@/components/icons/shield-check";
 import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { cn } from "@/lib/utils";
 import type { CommunityRoomIcon } from "@/types";
@@ -15,7 +15,7 @@ import type { CommunityRoomIcon } from "@/types";
 /** Oda simgesi anahtarı (DB'de saklanan değer) → simge bileşeni. Anlam başına tek ikon kuralı: yeni simge = DB CHECK + `ROOM_ICONS` + burası + çeviri. */
 export const ROOM_ICON_COMPONENTS: Record<CommunityRoomIcon, IconComponent> = {
   message: MessageCircle,
-  prompt: SquareTerminal,
+  prompt: PromptGlyph,
   image: ImageIcon,
   megaphone: Megaphone,
   sparkles: Sparkles,

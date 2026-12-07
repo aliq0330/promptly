@@ -8,7 +8,7 @@ import { LayoutGrid } from "@/components/icons/layout-grid";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Search } from "@/components/icons/search";
 import { ShieldCheck } from "@/components/icons/shield-check";
-import { Users } from "@/components/icons/users";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
@@ -480,7 +480,7 @@ function MyCommunitiesView({
       <>
         {head}
         <EmptyState
-          icon={scope === "managed" ? ShieldCheck : Users}
+          icon={scope === "managed" ? ShieldCheck : CommunityGlyph}
           scene="community"
           title={t(`communities.empty.${emptyKey}` as "communities.empty.mine")}
           description={t(`communities.empty.${emptyKey}Help` as "communities.empty.mineHelp")}

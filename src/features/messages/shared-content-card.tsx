@@ -5,12 +5,12 @@ import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Lock } from "@/components/icons/lock";
-import { Shapes } from "@/components/icons/shapes";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { Users } from "@/components/icons/users";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { CARD_SAVE_CLASS } from "@/features/content/action-styles";
@@ -20,8 +20,8 @@ import { fetchSpace, type Space } from "@/lib/supabase/spaces";
 import { fetchSkillById } from "@/lib/supabase/skills";
 import { fetchQuoteById, type Quote } from "@/lib/supabase/quotes";
 import { quoteHref } from "@/lib/quotes";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { cn } from "@/lib/utils";
 import { spaceHref } from "@/lib/spaces";
 import { useRealPrompts } from "@/features/prompts/real-prompts-provider";
@@ -177,7 +177,7 @@ export function SharedPromptCard({ promptId }: { promptId: string }) {
     <SharedCard
       state={settled && !prompt ? "hidden" : prompt ? "ready" : "loading"}
       href={promptHref({ id: promptId })}
-      icon={SquareTerminal}
+      icon={PromptGlyph}
       typeLabel={t("communities.feed.type.prompt")}
       ownerName={prompt?.author?.displayName}
       thumbnail={prompt?.media[0]}
@@ -223,7 +223,7 @@ export function SharedPresetCard({ presetId }: { presetId: string }) {
     <SharedCard
       state={settled && !value ? "hidden" : value ? "ready" : "loading"}
       href={presetHref({ id: presetId })}
-      icon={SlidersHorizontal}
+      icon={PresetGlyph}
       typeLabel={t("communities.feed.type.preset")}
       ownerName={value?.creator?.displayName}
       thumbnail={value?.coverUrl ? { id: presetId, url: value.coverUrl, width: 320, height: 320, alt: "" } : null}
@@ -243,7 +243,7 @@ export function SharedSpaceCard({ spaceId }: { spaceId: string }) {
     <SharedCard
       state={settled && !value ? "hidden" : value ? "ready" : "loading"}
       href={spaceHref(spaceId)}
-      icon={Shapes}
+      icon={SpaceGlyph}
       typeLabel={t("communities.feed.type.space")}
       title={value?.title}
       cover={value ? <SpaceCoverArt urls={value.coverUrl ? [value.coverUrl] : []} className="h-full w-full" iconSize={36} /> : undefined}
@@ -261,7 +261,7 @@ export function SharedSkillCard({ skillId }: { skillId: string }) {
     <SharedCard
       state={settled && !value ? "hidden" : value ? "ready" : "loading"}
       href={skillHref({ id: skillId })}
-      icon={GraduationCap}
+      icon={SkillGlyph}
       typeLabel={t("skill.singular")}
       title={value?.title}
       ownerName={value?.creator.displayName}
@@ -303,7 +303,7 @@ export function SharedRequestCard({ requestId }: { requestId: string }) {
     <SharedCard
       state={settled && !value ? "hidden" : value ? "ready" : "loading"}
       href={requestHref({ id: requestId })}
-      icon={Sparkles}
+      icon={RequestGlyph}
       typeLabel={t("communities.feed.type.request")}
       ownerName={value?.author?.displayName}
       badge={value && <Badge variant={STATUS_VARIANTS[value.status]}>{t(STATUS_LABELS[value.status])}</Badge>}

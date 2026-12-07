@@ -5,13 +5,13 @@ import type { IconComponent } from "@/components/icons/icon";
 import { Check } from "@/components/icons/check";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { Clock } from "@/components/icons/clock";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { UserCheck } from "@/components/icons/user-check";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import type { ContentTypeId } from "@/lib/content-taxonomy";
 import { FOCUS_CHANNELS, type FocusChannel } from "@/lib/focus-feed";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
@@ -29,11 +29,11 @@ export type FocusTab = "newest" | "following";
 
 export const CHANNEL_META: Record<FocusChannel, { icon: IconComponent; label: TranslationKey }> = {
   all: { icon: LayoutGrid, label: "focusFeed.all" },
-  prompt: { icon: SquareTerminal, label: "nav.prompts" },
-  request: { icon: Sparkles, label: "nav.requestsShort" },
+  prompt: { icon: PromptGlyph, label: "nav.prompts" },
+  request: { icon: RequestGlyph, label: "nav.requestsShort" },
   workflow: { icon: WorkflowIcon, label: "nav.workflows" },
-  preset: { icon: SlidersHorizontal, label: "nav.presets" },
-  skill: { icon: GraduationCap, label: "skill.pageTitle" },
+  preset: { icon: PresetGlyph, label: "nav.presets" },
+  skill: { icon: SkillGlyph, label: "skill.pageTitle" },
 };
 
 const TAB_META: Record<FocusTab, { icon: IconComponent; label: TranslationKey }> = {

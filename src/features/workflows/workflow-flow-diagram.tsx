@@ -2,9 +2,9 @@
 
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link2Off } from "@/components/icons/link-2off";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { StorageImg } from "@/components/ui/storage-media";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { RELATION_TYPES } from "@/lib/relations/types";
@@ -119,7 +119,7 @@ function StepNode({ step, index, steps, box, options, lowDetail }: { step: Workf
 function LinkCard({ step, box, lowDetail }: { step: WorkflowStep; box: FlowBox; lowDetail: boolean }) {
   const { t } = useTranslation();
   const content = step.content;
-  const Icon = step.stepType === "request" ? Sparkles : SquareTerminal;
+  const Icon = step.stepType === "request" ? RequestGlyph : PromptGlyph;
   return (
     <div
       data-flow-link=""

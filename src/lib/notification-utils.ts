@@ -11,7 +11,7 @@ import { MessageCircleHeart } from "@/components/icons/message-circle-heart";
 import { MessageCircleQuestion } from "@/components/icons/message-circle-question";
 import { MessageCircleReply } from "@/components/icons/message-circle-reply";
 import { PenLine } from "@/components/icons/pen-line";
-import { Quote } from "@/components/icons/quote";
+import { QuoteGlyph } from "@/components/icons/quote-glyph";
 import { RotateCcw } from "@/components/icons/rotate-ccw";
 import { SmilePlus } from "@/components/icons/smile-plus";
 import { UserPlus } from "@/components/icons/user-plus";
@@ -156,7 +156,7 @@ export const NOTIFICATION_ICONS = {
   story_reaction: SmilePlus,
   story_poll_vote: ChartColumn,
   story_question_answer: MessageCircleQuestion,
-  quote: Quote,
+  quote: QuoteGlyph,
 } as const satisfies Record<string, IconComponent>;
 
 /**

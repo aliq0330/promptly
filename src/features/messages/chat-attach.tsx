@@ -5,10 +5,10 @@ import type { IconComponent } from "@/components/icons/icon";
 import { FileDown } from "@/components/icons/file-down";
 import { ImagePlus } from "@/components/icons/image-plus";
 import { Search } from "@/components/icons/search";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { OptionRowGroup } from "@/components/ui/option-group";
@@ -22,7 +22,7 @@ import { LoadMore } from "@/features/feed/load-more";
 import { useGrowingList } from "@/features/content/use-growing-list";
 import { useShareableContent } from "@/features/communities/use-shareable-content";
 import { fetchOwnShareableSkillsWindow } from "@/lib/supabase/skills";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import type { CommunityPostType } from "@/lib/supabase/communities";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
@@ -39,14 +39,14 @@ export interface ChatShareable {
 }
 
 export const LIBRARY_TYPES: { type: CommunityPostType; icon: IconComponent }[] = [
-  { type: "prompt", icon: SquareTerminal },
-  { type: "request", icon: Sparkles },
-  { type: "workflow", icon: Workflow },
-  { type: "preset", icon: SlidersHorizontal },
+  { type: "prompt", icon: PromptGlyph },
+  { type: "request", icon: RequestGlyph },
+  { type: "workflow", icon: WorkflowGlyph },
+  { type: "preset", icon: PresetGlyph },
 ];
 
 /** Sohbet seçicisinin türleri: yorum eki gibi topluluk dışı yerler `LIBRARY_TYPES`'ı kullanır (Skill yorum eki değildir). */
-export const CHAT_LIBRARY_TYPES: { type: ChatLibraryType; icon: IconComponent }[] = [...LIBRARY_TYPES, { type: "skill", icon: GraduationCap }];
+export const CHAT_LIBRARY_TYPES: { type: ChatLibraryType; icon: IconComponent }[] = [...LIBRARY_TYPES, { type: "skill", icon: SkillGlyph }];
 
 /** Seçici listesi: Skill kendi sorgusundan, diğer türler topluluk paylaşımıyla AYNI kaynaktan (`useShareableContent`). */
 export function useChatShareable(userId: string, type: ChatLibraryType) {

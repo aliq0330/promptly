@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { ContentPickerDialog } from "@/features/teams/file/content-picker";
 import { SpaceDialog } from "@/features/spaces/space-modals";
 import { Button } from "@/components/ui/button";
 import { addItemToCollection } from "@/lib/supabase/collections";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { IconComponent } from "@/components/icons/icon";
@@ -17,10 +17,10 @@ import type { TranslationKey } from "@/lib/i18n/translations";
 type AddKind = "prompt" | "workflow" | "preset" | "skill";
 
 const ROWS: { kind: AddKind; icon: IconComponent; label: TranslationKey }[] = [
-  { kind: "prompt", icon: SquareTerminal, label: "feed.filterPrompts" },
+  { kind: "prompt", icon: PromptGlyph, label: "feed.filterPrompts" },
   { kind: "workflow", icon: WorkflowIcon, label: "nav.workflows" },
-  { kind: "preset", icon: SlidersHorizontal, label: "nav.presets" },
-  ...(SKILLS_MENU_ENABLED ? [{ kind: "skill" as const, icon: GraduationCap, label: "skill.pageTitle" as const }] : []),
+  { kind: "preset", icon: PresetGlyph, label: "nav.presets" },
+  ...(SKILLS_MENU_ENABLED ? [{ kind: "skill" as const, icon: SkillGlyph, label: "skill.pageTitle" as const }] : []),
 ];
 
 /**

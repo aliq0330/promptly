@@ -13,8 +13,8 @@ import { ListControlRow } from "@/features/content/list-control-row";
 import type { IconComponent } from "@/components/icons/icon";
 import { Hash } from "@/components/icons/hash";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Users } from "@/components/icons/users";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { UsersRound } from "@/components/icons/users-round";
 import { Bot } from "@/components/icons/bot";
 import { PromptGrid } from "@/features/prompts/prompt-grid";
@@ -69,7 +69,7 @@ const SEARCH_TABS: { key: SearchTab; labelKey: TranslationKey }[] = [
   { key: "people", labelKey: "search.tabPeople" },
   { key: "communities", labelKey: "nav.communities" },
 ];
-const SEARCH_TAB_ICON: Record<SearchTab, IconComponent> = { all: LayoutGrid, posts: SquareTerminal, people: UsersRound, communities: Users, tags: Hash, tools: Bot };
+const SEARCH_TAB_ICON: Record<SearchTab, IconComponent> = { all: LayoutGrid, posts: PromptGlyph, people: UsersRound, communities: CommunityGlyph, tags: Hash, tools: Bot };
 const isSearchTab = (value: string | null): value is SearchTab => SEARCH_TABS.some((tab) => tab.key === value);
 
 /**

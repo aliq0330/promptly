@@ -7,12 +7,12 @@ import { LoadMoreButton } from "@/features/feed/load-more";
 import Link from "next/link";
 import { FileText } from "@/components/icons/file-text";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { Button } from "@/components/ui/button";
 import { SectionMenu } from "@/features/content/section-menu";
@@ -28,11 +28,11 @@ type DraftRow = DraftItem & { kind: DraftKind };
 
 const KIND_ORDER: DraftKind[] = SKILLS_MENU_ENABLED ? ["prompt", "request", "workflow", "preset", "skill"] : ["prompt", "request", "workflow", "preset"];
 const KIND_META: Record<DraftKind, { labelKey: TranslationKey; icon: IconComponent }> = {
-  prompt: { labelKey: "draft.kindPrompt", icon: SquareTerminal },
-  request: { labelKey: "draft.kindRequest", icon: Sparkles },
+  prompt: { labelKey: "draft.kindPrompt", icon: PromptGlyph },
+  request: { labelKey: "draft.kindRequest", icon: RequestGlyph },
   workflow: { labelKey: "draft.kindWorkflow", icon: WorkflowIcon },
-  preset: { labelKey: "draft.kindPreset", icon: SlidersHorizontal },
-  skill: { labelKey: "draft.kindSkill", icon: GraduationCap },
+  preset: { labelKey: "draft.kindPreset", icon: PresetGlyph },
+  skill: { labelKey: "draft.kindSkill", icon: SkillGlyph },
 };
 
 /**

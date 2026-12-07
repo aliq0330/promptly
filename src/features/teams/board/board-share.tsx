@@ -6,7 +6,7 @@ import { FileText } from "@/components/icons/file-text";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { Link2 } from "@/components/icons/link-2";
 import { Lock } from "@/components/icons/lock";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { UserPlus } from "@/components/icons/user-plus";
 import { X } from "@/components/icons/x";
 import { Avatar } from "@/components/ui/avatar";
@@ -98,7 +98,7 @@ export function ShareDialog({
   const exportRows: { kind: ExportKind; icon: typeof ImageIcon; label: string; sub: string }[] = [
     { kind: "png", icon: ImageIcon, label: t("tb.share.png"), sub: t("tb.share.pngSub") },
     { kind: "pdf", icon: FileText, label: t("tb.share.pdf"), sub: t("tb.share.pdfSub") },
-    { kind: "json", icon: SquareTerminal, label: t("tb.share.json"), sub: t("tb.share.jsonSub") },
+    { kind: "json", icon: PromptGlyph, label: t("tb.share.json"), sub: t("tb.share.jsonSub") },
   ];
 
   return (

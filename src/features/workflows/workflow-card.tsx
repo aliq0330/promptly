@@ -4,7 +4,7 @@ import { usePinnedHere } from "@/features/profile/profile-pins";
 import { ArrowRight } from "@/components/icons/arrow-right";
 import { Bookmark } from "@/components/icons/bookmark";
 import { Heart } from "@/components/icons/heart";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { formatRelativeTime, workflowHref } from "@/lib/utils";
 import { ContentCard, ContentCardPost, ContentCardTitle, useRowsLayout } from "@/features/content/content-card";
 import { WorkflowGraphArt } from "@/features/content/card-art";

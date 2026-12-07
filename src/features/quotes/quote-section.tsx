@@ -6,7 +6,7 @@ import { AlertCircle } from "@/components/icons/alert-circle";
 import { Check } from "@/components/icons/check";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { Loader2 } from "@/components/icons/loader-2";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
 import { Home } from "@/components/icons/home";
 import { X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";

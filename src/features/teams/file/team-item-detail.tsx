@@ -13,11 +13,11 @@ import { FolderPlus } from "@/components/icons/folder-plus";
 import { Pencil } from "@/components/icons/pencil";
 import { Palette } from "@/components/icons/palette";
 import { Presentation } from "@/components/icons/presentation";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { Trash2 } from "@/components/icons/trash-2";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -85,13 +85,13 @@ const DrawerContext = createContext(false);
 type DetailKind = "prompt" | "image" | "note" | "palette" | "content";
 /** Çizim öğeleri (çerçeve/metin/şekil) liste/çekmecede yer almaz; yine de tip bütünlüğü için tek bir türe indirgenir. */
 const KIND_ICON: Record<DetailKind | "workflow" | "preset" | "request", IconComponent> = {
-  prompt: SquareTerminal,
+  prompt: PromptGlyph,
   image: ImageIcon,
   note: StickyNote,
   palette: Palette,
   content: LayoutDashboard,
   workflow: WorkflowIcon,
-  preset: SlidersHorizontal,
+  preset: PresetGlyph,
   request: LayoutDashboard,
 };
 const KIND_TONE: Record<DetailKind | "workflow" | "preset" | "request", string> = {

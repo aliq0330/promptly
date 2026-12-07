@@ -7,7 +7,7 @@ import { ChevronDown } from "@/components/icons/chevron-down";
 import { ChevronLeft } from "@/components/icons/chevron-left";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { ChevronUp } from "@/components/icons/chevron-up";
-import { Focus } from "@/components/icons/focus";
+import { FocusGlyph } from "@/components/icons/focus-glyph";
 import { Images } from "@/components/icons/images";
 import { Inbox } from "@/components/icons/inbox";
 import { MoreVertical } from "@/components/icons/more-vertical";
@@ -167,7 +167,7 @@ function FocusFailed({ onRetry }: { onRetry: () => void }) {
   useFullScreenChrome();
   return createPortal(
     <Stage className="flex-col items-center justify-center px-4">
-      <EmptyState scene="focusJam" icon={Focus} title={t("focusFeed.failedTitle")} action={{ label: t("common.retry"), onClick: onRetry }} />
+      <EmptyState scene="focusJam" icon={FocusGlyph} title={t("focusFeed.failedTitle")} action={{ label: t("common.retry"), onClick: onRetry }} />
       <Button variant="outline" className="mt-3" onClick={() => router.push("/")}>
         {t("focusFeed.backHome")}
       </Button>

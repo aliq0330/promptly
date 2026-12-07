@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "@/components/icons/loader-2";
 import { RefreshCw } from "@/components/icons/refresh-cw";
-import { Workflow } from "@/components/icons/workflow";
+import { WorkflowGlyph } from "@/components/icons/workflow-glyph";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { SpaceConnection, SpaceItem } from "@/lib/supabase/spaces";
 import { legacyFramesOf, loadPlanInput, runImport, runSync, syncPlan, workflowObjectsOn, type PlanInput, type PlanIO } from "@/lib/supabase/workflow-board";
@@ -139,7 +139,7 @@ export function WorkflowSyncBar({
       {convertible.map(({ id, frame, title, input }) => (
         <div key={`legacy:${id}`} role="status" data-workflow-legacy="" className="pointer-events-auto rounded-lg border border-primary/40 bg-surface p-3 shadow-pop">
           <p className="flex items-center gap-2 text-small font-semibold text-text">
-            <Workflow size={16} className="shrink-0 text-primary-text" aria-hidden />
+            <WorkflowGlyph size={16} className="shrink-0 text-primary-text" aria-hidden />
             <span className="min-w-0 break-words">{t("wfSpace.legacy.title", { title })}</span>
           </p>
           <p className="mt-1 text-caption text-text-muted">{t("wfSpace.legacy.hint")}</p>

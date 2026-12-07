@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { StickyNote } from "@/components/icons/sticky-note";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Button } from "@/components/ui/button";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { Avatar } from "@/components/ui/avatar";
@@ -52,7 +52,7 @@ export function OverviewTab({ onNavigate, members }: { onNavigate: (tab: SpaceTa
                 {t("spaces.overview.addNote")}
               </Button>
               <Button variant="outline" onClick={() => onNavigate("prompts")}>
-                <SquareTerminal size={16} aria-hidden />
+                <PromptGlyph size={16} aria-hidden />
                 {t("spaces.overview.addPrompt")}
               </Button>
             </div>

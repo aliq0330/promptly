@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { X } from "@/components/icons/x";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Modal } from "@/components/ui/modal";
@@ -65,7 +65,7 @@ export function PresetPreviewModal({
 
           <section aria-labelledby="preset-preview-contents" className="overflow-hidden rounded-lg card-soft">
             <h3 id="preset-preview-contents" className="flex items-center gap-1.5 border-b border-border-soft px-3 py-2 text-caption font-semibold text-text-muted">
-              <SlidersHorizontal size={12} aria-hidden />
+              <PresetGlyph size={12} aria-hidden />
               {t("preset.contentsTitle")}
             </h3>
             {entries.length === 0 ? (

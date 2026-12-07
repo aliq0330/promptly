@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Briefcase } from "@/components/icons/briefcase";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { Hash } from "@/components/icons/hash";
 import { Lock } from "@/components/icons/lock";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,9 +46,9 @@ export function TeamChannelsInbox() {
     };
   }, [user]);
 
-  if (failed) return <EmptyState scene="cutString" icon={Briefcase} title={t("tm.chat.failed")} compact />;
+  if (failed) return <EmptyState scene="cutString" icon={TeamGlyph} title={t("tm.chat.failed")} compact />;
   if (!groups) return <p className="py-10 text-center text-small text-text-muted">{t("common.loading")}</p>;
-  if (groups.length === 0) return <EmptyState scene="chat" icon={Briefcase} title={t("tm.empty.title")} description={t("tm.empty.body")} action={{ label: t("tm.title"), href: "/teams" }} />;
+  if (groups.length === 0) return <EmptyState scene="chat" icon={TeamGlyph} title={t("tm.empty.title")} description={t("tm.empty.body")} action={{ label: t("tm.title"), href: "/teams" }} />;
 
   return (
     <div className="space-y-5" data-testid="messages-team-channels">

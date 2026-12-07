@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Users } from "@/components/icons/users";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { GroupAvatar } from "@/features/groups/group-avatar";
 import { PromptCard } from "@/features/prompts/prompt-card";
 import { RequestCard } from "@/features/requests/request-card";
@@ -86,7 +86,7 @@ export function HomeFeedItem({
           </>
         ) : (
           <>
-            <Users size={16} aria-hidden />
+            <CommunityGlyph size={16} aria-hidden />
             <Link href={communityHref(post.communityId)} className="font-medium text-text-secondary hover:underline">
               {t("communities.home.openCommunity")}
             </Link>

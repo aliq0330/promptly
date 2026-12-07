@@ -17,7 +17,7 @@ import { Pause } from "@/components/icons/pause";
 import { Play } from "@/components/icons/play";
 import { Repeat2 } from "@/components/icons/repeat-2";
 import { Send } from "@/components/icons/send";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { ShieldOff } from "@/components/icons/shield-off";
 import { Trash2 } from "@/components/icons/trash-2";
 import { Users } from "@/components/icons/users";
@@ -732,7 +732,7 @@ export function StoryViewer({ groups, startGroupIndex, startStoryId, onClose }: 
                     />
                     {user && story.linkedType && story.linkedId && (
                       <MenuButton
-                        icon={Shapes}
+                        icon={SpaceGlyph}
                         label={t("spaces.add.fromStory")}
                         onClick={() => {
                           setMenuOpen(false);

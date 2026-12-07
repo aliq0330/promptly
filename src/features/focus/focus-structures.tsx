@@ -3,11 +3,11 @@
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { ArrowDown } from "@/components/icons/arrow-down";
-import { GraduationCap } from "@/components/icons/graduation-cap";
-import { Shapes } from "@/components/icons/shapes";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PromptPreviewBox } from "@/features/prompts/prompt-preview-box";
@@ -77,15 +77,15 @@ export function modelOf(item: PostFeedItem, t: ReturnType<typeof useTranslation>
     case "workflow":
       return { href: workflowHref(item.data), author: item.data.creator, createdAt: item.data.createdAt, icon: WorkflowIcon, typeLabel: t("workflow.singular"), title: item.data.title, ...base(item.data.description, item.data.tools) };
     case "preset":
-      return { href: presetHref(item.data), author: item.data.creator, createdAt: item.data.createdAt, icon: SlidersHorizontal, typeLabel: t("preset.singular"), title: item.data.title, ...base(item.data.description, item.data.tools) };
+      return { href: presetHref(item.data), author: item.data.creator, createdAt: item.data.createdAt, icon: PresetGlyph, typeLabel: t("preset.singular"), title: item.data.title, ...base(item.data.description, item.data.tools) };
     case "request":
-      return { href: requestHref(item.data), author: item.data.author, createdAt: item.data.createdAt, icon: Sparkles, typeLabel: t("request.title"), title: item.data.title, ...base(item.data.description, item.data.tools, item.data.preferredTool) };
+      return { href: requestHref(item.data), author: item.data.author, createdAt: item.data.createdAt, icon: RequestGlyph, typeLabel: t("request.title"), title: item.data.title, ...base(item.data.description, item.data.tools, item.data.preferredTool) };
     case "skill":
       return {
         href: skillHref(item.data),
         author: item.data.creator,
         createdAt: item.data.createdAt,
-        icon: GraduationCap,
+        icon: SkillGlyph,
         typeLabel: t("skill.singular"),
         title: item.data.title,
         description: item.data.summary,
@@ -237,7 +237,7 @@ export function FocusAddToSpace({ item, className }: { item: PostFeedItem; class
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={className} data-focus-add-to-space="">
-        <Shapes size={16} aria-hidden />
+        <SpaceGlyph size={16} aria-hidden />
         {t("spaces.add.menu")}
       </button>
       {open && <AddToSpaceModal target={{ type: item.kind, id: item.data.id }} onClose={() => setOpen(false)} />}

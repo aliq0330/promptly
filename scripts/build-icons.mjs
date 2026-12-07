@@ -12,6 +12,9 @@
  * Reads the icon data from the `@iconify-json/ph` dev dependency at build time only — the site ships just the shapes it uses, no
  * icon package and no network at runtime.
  *
+
+ * Own glyphs: `CUSTOM_ICONS` (two-tone, docs/history/532-*) sit next to the Phosphor ones.
+ *
  * Style rule: every icon is Phosphor Bold (one weight, one tone). A solid/active look is a colour (`text-primary`, `text-heart`),
  * never a different weight; the only exceptions are the playing ▶ / ⏸ (`fill` prop) which swap to Phosphor Fill (the entries of
  * FILL_VARIANTS). `Loader2` is our own three-quarter ring (spun with `animate-spin`).
@@ -294,6 +297,29 @@ export const FILL_VARIANTS = ["Play", "Pause"];
 /** Our own three-quarter ring for `Loader2` (spun by the caller's `animate-spin`). */
 const SPINNER_BODY = '<path d="M12 3a9 9 0 1 0 9 9"/>';
 
+/**
+ * Promptly'nin kendi iki tonlu ikonları (docs/history/532-*): Topluluk, Ekip, Space ve içerik türleri için Phosphor yerine kendi çizimimiz.
+ * 24 birim ızgara, 2.25 çizgi, yuvarlak uç/köşe (Phosphor Bold ile aynı ağırlık) — `linear` ikonlar gibi `strokeWidth` ile çizilir.
+ * Gövde `currentColor`; her ikonda TEK imza ögesi (dolu nokta/işaret) `var(--icon-accent, currentColor)` ile boyanır: `globals.css` bunu
+ * sitenin turuncusuna bağlar, tek tonlu bir yerde (`data-icon-mono`, dolu turuncu zemin, pasif) gövdeyle aynı renge düşer.
+ * Yeni bir ikon: buraya satır ekle, `node scripts/build-icons.mjs` çalıştır; bileşen adı `…Glyph` ile biter (Phosphor adlarıyla çakışmaz).
+ */
+const ACCENT = "var(--icon-accent, currentColor)";
+export const CUSTOM_ICONS = {
+  CommunityGlyph: `<circle cx="3.9" cy="9.6" r="2" fill="currentColor" stroke="none"/><path d="M1.6 19a3.8 3.8 0 0 1 2.5-3.5"/><circle cx="20.1" cy="9.6" r="2" fill="currentColor" stroke="none"/><path d="M22.4 19a3.8 3.8 0 0 0-2.5-3.5"/><circle cx="12" cy="7.8" r="3.5" fill="${ACCENT}" stroke="none"/><path d="M6.4 20.6a5.6 5.6 0 0 1 11.2 0"/>`,
+  TeamGlyph: `<circle cx="8.4" cy="12" r="5.8"/><circle cx="15.6" cy="12" r="5.8"/><path d="M12 7.2a5.8 5.8 0 0 1 0 9.6a5.8 5.8 0 0 1 0-9.6Z" fill="${ACCENT}" stroke="none"/>`,
+  SpaceGlyph: `<path d="M15.6 8.4V6.4a3.2 3.2 0 0 0-3.2-3.2H6.4a3.2 3.2 0 0 0-3.2 3.2v6a3.2 3.2 0 0 0 3.2 3.2h2"/><rect x="8.4" y="8.4" width="12.4" height="12.4" rx="3.2"/><circle cx="14.6" cy="14.6" r="1.9" fill="${ACCENT}" stroke="none"/>`,
+  PromptGlyph: `<path d="M9.2 3.8C7 3.8 6 4.9 6 7v2.6c0 1.3-.7 2.4-2.2 2.4 1.5 0 2.2 1.1 2.2 2.4V17c0 2.1 1 3.2 3.2 3.2M14.8 3.8C17 3.8 18 4.9 18 7v2.6c0 1.3.7 2.4 2.2 2.4-1.5 0-2.2 1.1-2.2 2.4V17c0 2.1-1 3.2-3.2 3.2"/><circle cx="12" cy="12" r="1.9" fill="${ACCENT}" stroke="none"/>`,
+  RequestGlyph: `<path d="M8.4 4h7.2a5.4 5.4 0 0 1 5.4 5.4v1.2a5.4 5.4 0 0 1-5.4 5.4H11l-4.2 3.6a.6.6 0 0 1-1-.5V15.5A5.4 5.4 0 0 1 3 10.6V9.4A5.4 5.4 0 0 1 8.4 4Z"/><path d="M12 6.9l.95 2.15 2.15.95-2.15.95L12 13.1l-.95-2.15L8.9 10l2.15-.95Z" fill="${ACCENT}" stroke="${ACCENT}" strokeWidth="1.2"/>`,
+  WorkflowGlyph: `<circle cx="5.2" cy="5.8" r="2.4"/><path d="M7.7 5.8h3.5A2.8 2.8 0 0 1 14 8.6v6.8a2.8 2.8 0 0 0 2.8 2.8h.4"/><circle cx="19.2" cy="18.2" r="2.2" fill="${ACCENT}" stroke="none"/>`,
+  PresetGlyph: `<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5"/><path d="M7.4 9.4h9.2M7.4 14.6h9.2"/><circle cx="9.8" cy="9.4" r="2.3" fill="${ACCENT}" stroke="none"/><circle cx="14.2" cy="14.6" r="2.3" fill="${ACCENT}" stroke="none"/>`,
+  SkillGlyph: `<path d="M14 3H8.2A3.2 3.2 0 0 0 5 6.2v11.6A3.2 3.2 0 0 0 8.2 21h7.6a3.2 3.2 0 0 0 3.2-3.2V8Z"/><path d="M14 3v3.8A1.2 1.2 0 0 0 15.2 8H19"/><path d="M12.6 10.8 10.4 14h3.2l-2.2 3.4" stroke="${ACCENT}"/>`,
+  StoryGlyph: `<circle cx="12" cy="12" r="9" strokeDasharray="11.6 3.6" strokeDashoffset="-1.8"/><circle cx="12" cy="12" r="3.6" fill="${ACCENT}" stroke="none"/>`,
+  QuoteGlyph: `<circle cx="7.4" cy="6.6" r="2.5" fill="${ACCENT}" stroke="none"/><path d="M9.9 6.6c0 3.6-1.6 5.2-4 6" stroke="${ACCENT}"/><circle cx="15.6" cy="6.6" r="2.5" fill="${ACCENT}" stroke="none"/><path d="M18.1 6.6c0 3.6-1.6 5.2-4 6" stroke="${ACCENT}"/><path d="M3.8 17h16.4M3.8 21h9.6"/>`,
+  FocusGlyph: `<path d="M5 8V6.4A2.4 2.4 0 0 1 7.4 4H9M15 4h1.6A2.4 2.4 0 0 1 19 6.4V8M19 16v1.6a2.4 2.4 0 0 1-2.4 2.4H15M9 20H7.4A2.4 2.4 0 0 1 5 17.6V16"/><rect x="9.2" y="8.4" width="5.6" height="7.2" rx="2.2" fill="${ACCENT}" stroke="none"/>`,
+  StudioGlyph: `<path d="M9.4 3.2h5.2M10.4 3.2v5.6L5 18a2.1 2.1 0 0 0 1.8 3.1h10.4A2.1 2.1 0 0 0 19 18l-5.4-9.2V3.2"/><circle cx="12" cy="16.4" r="2" fill="${ACCENT}" stroke="none"/>`,
+};
+
 const camel = (name) => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 /** One number at 3 decimals, shortest form: 0.500 → .5, -0.25 → -.25, 3.000 → 3. */
@@ -454,6 +480,14 @@ function render() {
     files.set(
       file,
       `/* ${HEADER} ${source} */\nimport { icon } from "./icon";\n\nexport const ${component} = /*#__PURE__*/ icon(${JSON.stringify(component)}, <>${jsx}</>, ${linear}${solidJsx ? `, <>${solidJsx}</>` : ""});\n`,
+    );
+  }
+  for (const [component, jsx] of Object.entries(CUSTOM_ICONS)) {
+    const file = `${iconFile(component)}.tsx`;
+    if (files.has(file)) problems.push(`${component}: dosya adı çakışıyor (${file})`);
+    files.set(
+      file,
+      `/* ${HEADER} Promptly's own two-tone glyph (docs/history/532-*) */\nimport { icon } from "./icon";\n\nexport const ${component} = /*#__PURE__*/ icon(${JSON.stringify(component)}, <>${jsx}</>, true);\n`,
     );
   }
   if (problems.length) throw new Error(`Icon map problems:\n  ${problems.join("\n  ")}`);

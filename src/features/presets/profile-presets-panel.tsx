@@ -3,7 +3,7 @@
 import { DISCOVER_SECTION_HREF } from "@/lib/list-routes";
 import { useState } from "react";
 import { Bookmark } from "@/components/icons/bookmark";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs } from "@/components/ui/tabs";
 import { fetchPresetsByCreatorPage, fetchPresetsByIds, fetchSavedPresetsPage } from "@/lib/supabase/presets";
@@ -71,7 +71,7 @@ export function ProfilePresetsPanel({ ownerId, isOwn }: { ownerId: string; isOwn
         <PagedListState list={createdPages}>
           {created.length === 0 ? (
             <EmptyState
-              icon={SlidersHorizontal}
+              icon={PresetGlyph}
               scene="preset"
               title={t("preset.noneYetTitle")}
               description={isOwn ? t("preset.noneYetBody") : t("preset.noneYetOtherBody")}

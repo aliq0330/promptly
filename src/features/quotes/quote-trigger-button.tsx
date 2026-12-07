@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
 import { useAuthPrompt } from "@/features/auth/auth-prompt-provider";
 import { useAuth } from "@/features/auth/auth-provider";
 import { contentActionClassName } from "@/features/content/action-styles";

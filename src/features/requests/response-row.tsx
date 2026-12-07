@@ -6,7 +6,7 @@ import { ArrowUp } from "@/components/icons/arrow-up";
 import { CircleCheck } from "@/components/icons/circle-check";
 import { Check } from "@/components/icons/check";
 import { Scale } from "@/components/icons/scale";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export function ResponseThumb({ prompt, className }: { prompt: Prompt; className
         <StorageImage src={cover.url} alt="" fill sizes="(min-width: 640px) 148px, 104px" className="object-cover" />
       ) : (
         <span className="absolute inset-0 flex flex-col gap-1 overflow-hidden p-2.5 text-caption text-text-secondary">
-          <SquareTerminal size={16} aria-hidden className="shrink-0 text-text-muted" />
+          <PromptGlyph size={16} aria-hidden className="shrink-0 text-text-muted" />
           <span className="prompt-text line-clamp-4 break-words">{prompt.promptText.trim() || t("rr.row.noPreview")}</span>
         </span>
       )}

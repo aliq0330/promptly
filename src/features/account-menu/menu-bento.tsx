@@ -5,16 +5,16 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { Bookmark } from "@/components/icons/bookmark";
-import { Briefcase } from "@/components/icons/briefcase";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { Eye } from "@/components/icons/eye";
 import { EyeOff } from "@/components/icons/eye-off";
 import { GripVertical } from "@/components/icons/grip-vertical";
 import { Library } from "@/components/icons/library";
 import { RotateCcw } from "@/components/icons/rotate-ccw";
-import { Shapes } from "@/components/icons/shapes";
-import { Users } from "@/components/icons/users";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { UsersRound } from "@/components/icons/users-round";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -34,13 +34,13 @@ interface TileDef {
 }
 
 export const TILE_DEFS: Record<TileId, TileDef> = {
-  communities: { href: "/communities", icon: Users, label: "nav.communities" },
-  teams: { href: "/teams", icon: Briefcase, label: "nav.teams" },
+  communities: { href: "/communities", icon: CommunityGlyph, label: "nav.communities" },
+  teams: { href: "/teams", icon: TeamGlyph, label: "nav.teams" },
   saved: { href: "/saved", icon: Bookmark, label: "nav.saved" },
-  spaces: { href: "/spaces", icon: Shapes, label: "nav.spaces" },
+  spaces: { href: "/spaces", icon: SpaceGlyph, label: "nav.spaces" },
   insights: { href: "/insights", icon: BarChart3, label: "nav.insights" },
   following: { href: "/following", icon: UsersRound, label: "nav.followingTile" },
-  studio: { href: "/studio", icon: WandSparkles, label: "nav.studio" },
+  studio: { href: "/studio", icon: StudioGlyph, label: "nav.studio" },
   compare: { href: "/prompts/compare", icon: ArrowLeftRight, label: "am.tile.compare" },
   content: { href: "/my-content", icon: Library, label: "am.quick.contentButton" },
 };

@@ -4,7 +4,7 @@ import { usePinnedHere } from "@/features/profile/profile-pins";
 import Link from "next/link";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { Reply } from "@/components/icons/reply";
-import { Sparkles } from "@/components/icons/sparkles";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { Badge } from "@/components/ui/badge";
 import { TextArt } from "@/features/content/text-art";
 import { ContentCard, ContentCardPost, ContentCardTitle, useRowsLayout } from "@/features/content/content-card";
@@ -81,11 +81,11 @@ export function RequestCard({ request, onDeleted }: { request: PromptRequest; on
             ]}
           />
         }
-        typeIcon={Sparkles}
+        typeIcon={RequestGlyph}
         status={rows || !picture ? statusBadge : undefined}
         badges={
           <>
-            <ContentTypePill icon={Sparkles} label={t("request.title")} detail={typeMeta ? t(typeMeta.labelKey) : null} />
+            <ContentTypePill icon={RequestGlyph} label={t("request.title")} detail={typeMeta ? t(typeMeta.labelKey) : null} />
             <CommunityOnlyBadge communityId={request.communityId} />
           </>
         }

@@ -8,7 +8,7 @@ import { ChevronDown } from "@/components/icons/chevron-down";
 import { ChevronUp } from "@/components/icons/chevron-up";
 import { FileText } from "@/components/icons/file-text";
 import { Lock } from "@/components/icons/lock";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { buttonClassName } from "@/components/ui/button";
 import { MediaPlayer } from "@/components/ui/media-player";
 import { StorageImage } from "@/components/ui/storage-media";
@@ -148,7 +148,7 @@ export function ResultDetailView() {
           primary={
             result.originalPrompt ? (
               <Link href={promptHref(result.originalPrompt)} className={buttonClassName({ size: "lg", className: BAND_PRIMARY_CLASS })}>
-                <SquareTerminal size={20} aria-hidden />
+                <PromptGlyph size={20} aria-hidden />
                 {t("result.openPrompt")}
               </Link>
             ) : undefined
@@ -169,7 +169,7 @@ export function ResultDetailView() {
             <AsideSection id="result-origin-title" title={t("result.madeWithWhichPrompt")}>
               <Link href={promptHref(result.originalPrompt)} className="group block space-y-1 p-4 transition-colors hover:bg-surface-soft" data-result-origin>
                 <span className="flex items-center gap-1.5 text-label font-semibold text-text group-hover:text-primary-text">
-                  <SquareTerminal size={16} className="shrink-0 text-primary-text" aria-hidden />
+                  <PromptGlyph size={16} className="shrink-0 text-primary-text" aria-hidden />
                   <span className="truncate">{result.originalPrompt.title}</span>
                 </span>
                 {result.originalPrompt.description && <span className="line-clamp-2 block text-caption text-text-muted">{result.originalPrompt.description}</span>}
