@@ -251,6 +251,38 @@ await scenario("13 stacked cards never touch: Privacy, Developer and the other s
   }
 }, { viewport: { width: 390, height: 844 } });
 
+// Bölüm başlığı (`.sx-set-label`) kendinden önceki bloğa YAPIŞMAZ: "Erişimlerim" (margin: 0 + üst boşluksuz bölüm) tile'lara, "Telegram botu" sayfa başlık çubuğuna değiyordu.
+await scenario("14 section labels keep a gap from the block above (Developer: Erişimlerim; Telegram page), with real data", async ({ page, db }) => {
+  const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  db.rpc.list_my_api_tokens = () => ({ body: [{ id: "k1", name: "Otomasyon", prefix: "pmt_5acl", scopes: ["read", "write"], kind: "user", created_at: ago(6), expires_at: null, last_used_at: ago(0), revoked_at: null }] });
+  db.rpc.list_my_oauth_grants = () => ({ body: [{ id: "g1", client_name: "Claude", redirect_host: "claude.ai", scopes: ["read"], created_at: ago(5), last_used_at: ago(1) }] });
+  db.rpc.list_my_telegram_links = () => ({ body: [{ id: "t1", telegram_username: "aliq03", telegram_name: "Ali", scopes: ["read"], notify_weekly: false, notify_activity: false, created_at: ago(6), last_used_at: ago(0) }] });
+  for (const path of ["/settings/developer/", "/settings/developer/telegram/", "/settings/developer/api/", "/settings/developer/extension/", "/settings/privacy/", "/settings/notifications/"]) {
+    await page.goto(BASE + path);
+    await page.locator("h1").first().waitFor({ state: "attached" });
+    await page.waitForTimeout(900);
+    const tight = await page.evaluate(() => {
+      const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+      const bad = [];
+      for (const label of document.querySelectorAll(".sx-set-label")) {
+        if (!visible(label)) continue;
+        let el = label, prev = null;
+        for (let d = 0; d < 6 && el && el !== document.body; d += 1) {
+          let p = el.previousElementSibling;
+          while (p && (!visible(p) || ["absolute", "fixed"].includes(getComputedStyle(p).position))) p = p.previousElementSibling;
+          if (p) { prev = p; break; }
+          el = el.parentElement;
+        }
+        if (!prev) continue;
+        const gap = label.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
+        if (gap < 12) bad.push(`${(label.textContent ?? "").trim()} gap=${Math.round(gap)}`);
+      }
+      return bad;
+    });
+    assert.deepEqual(tight, [], `${path}: section label hugs the block above`);
+  }
+}, { viewport: { width: 390, height: 844 } });
+
 await server.close();
 await browser.close();
 const failed = results.filter(([s]) => s === "FAIL");

@@ -196,7 +196,7 @@ export function AccessList({ access }: { access: DeveloperAccess }) {
 
   const active = (rows ?? []).filter((row) => !row.expired).length;
   return (
-    <section className="space-y-4" data-access-list="" aria-labelledby="access-title">
+    <section className="mt-6 space-y-4" data-access-list="" aria-labelledby="access-title">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="access-title" className="sx-set-label" style={{ margin: 0 }}>{t("devSettings.access.title")}</h2>
         {rows !== null && <span className="text-caption text-text-muted">{t("devSettings.access.count", { count: active })}</span>}
