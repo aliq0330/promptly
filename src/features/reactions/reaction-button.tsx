@@ -26,7 +26,7 @@ export function ReactionButton({
   id,
   likeCount,
   contentType = "prompt",
-  size = 16,
+  size = 20,
   className,
   tone = "default",
   labelText,
