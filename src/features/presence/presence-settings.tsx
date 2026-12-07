@@ -80,10 +80,13 @@ export function PresenceSettingsCard() {
             />
           </div>
 
-          <p className="rounded-lg bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary">{t("presence.reciprocity")}</p>
-          <p aria-live="polite" className="min-h-4 text-caption">
-            {error ? <span className="text-danger">{error}</span> : saved ? <span className="text-text-muted">{t("presence.saved")}</span> : null}
-          </p>
+          <div>
+            <p className="rounded-lg bg-surface-soft px-4 py-3 text-caption leading-relaxed text-text-secondary">{t("presence.reciprocity")}</p>
+            {/* Durum satırı boşken yer kaplamaz (kartın altında boş şerit kalmasın); canlı bölge DOM'da kalır, ekran okuyucu duyurusu bozulmaz. */}
+            <p aria-live="polite" className={error || saved ? "mt-3 text-caption" : "sr-only"}>
+              {error ? <span className="text-danger">{error}</span> : saved ? <span className="text-text-muted">{t("presence.saved")}</span> : null}
+            </p>
+          </div>
         </div>
       )}
     </SettingsCard>

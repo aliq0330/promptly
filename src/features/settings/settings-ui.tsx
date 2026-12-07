@@ -126,10 +126,13 @@ export function SettingsLinkRow({ href, icon, title, hint }: { href: string; ico
   );
 }
 
-/** Gezinme satırlarını tek kartta çizgilerle ayırır (ayar sayfalarının liste kalıbı). */
+/**
+ * Gezinme satırlarını tek kartta çizgilerle ayırır (ayar sayfalarının liste kalıbı). Etiketli kartın üst boşluğu etiketten (`sx-set-label`) gelir;
+ * etiketsiz kart (ör. Gizlilik → Engellenenler, Geliştirici → belgeler) kendinden önceki karta yapışmasın diye kendi üst boşluğunu taşır.
+ */
 export function SettingsLinkCard({ label, id, children }: { label?: string; id?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={label ? id : undefined}>
+    <section aria-labelledby={label ? id : undefined} className={label ? undefined : "sx-set-solo"}>
       {label && (
         <h2 id={id} className="sx-set-label">
           {label}
