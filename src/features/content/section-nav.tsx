@@ -190,7 +190,7 @@ export function SectionNav<K extends string>({
             role="tablist"
             aria-label={ariaLabel}
             className={cn(
-              "scrollbar-none flex touch-pan-x overflow-x-auto overscroll-x-contain pb-1",
+              "scrollbar-none flex touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain pb-1",
               items.some((item) => item.count) && "pr-1.5 pt-1.5",
               spread ? "justify-between gap-1 sm:justify-start sm:gap-5" : "gap-2 sm:flex-wrap sm:overflow-visible",
             )}

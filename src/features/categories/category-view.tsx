@@ -70,7 +70,7 @@ export function CategoryView() {
       actionsLabel={t("category.actionsAria")}
       beforeNav={
         category.subcategories.length > 0 && (
-          <nav aria-label={t("category.subcategoriesAria")} className="scrollbar-none -mx-3 flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:flex-wrap sm:px-0">
+          <nav aria-label={t("category.subcategoriesAria")} className="scrollbar-none -mx-3 flex touch-pan-x touch-pan-y gap-2 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:flex-wrap sm:px-0">
             <Link
               href={categoryHref(type, category.id)}
               aria-current={!sub ? "page" : undefined}

@@ -28,12 +28,9 @@ export interface TabItem<K extends string> {
  *     the selected pill is filled, so it needs no sliding indicator.
  *   - `hub` — the three hub homes (Topluluklar · Ekipler · Spaces, docs/history/474-*): 44 px text tabs, a dark 2 px underline under the selected one,
  *     an orange count bubble only where something waits for the reader.
- * Both scroll horizontally on narrow screens instead of wrapping. `touch-
- * pan-x` locks the touch gesture to horizontal panning (so a swipe that
- * isn't perfectly horizontal doesn't also drag the whole page vertically)
- * and `overscroll-x-contain` stops that horizontal scroll from chaining
- * into the page's own vertical scroll once it hits an edge — both real
- * mobile bugs on iOS Safari, not cosmetic. The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
+ * Both scroll horizontally on narrow screens instead of wrapping. The row (`ScrollRow`) keeps `overscroll-x-contain` so the horizontal scroll
+ * does not chain into the page at an edge, and leaves both touch axes open (`touch-pan-x touch-pan-y`: a vertical drag that starts on the row
+ * scrolls the page; `pan-x` alone froze it, docs/history/531-*). The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
  * docs/history/219-*), and the chosen tab is brought into view when it changes (a deep link can select a tab past the edge).
  */
 export function Tabs<K extends string>({

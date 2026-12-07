@@ -30,9 +30,8 @@ Chip.displayName = "Chip";
 
 /**
  * Horizontal chip row: wraps on desktop, scrolls edge-to-edge on mobile.
- * `touch-pan-x`/`overscroll-x-contain` keep a horizontal swipe from also
- * scrolling the page vertically or chaining into it at the edge (same
- * real iOS Safari fix as `Tabs`).
+ * `overscroll-x-contain` keeps a horizontal swipe from chaining into the page at the edge; `touch-pan-x touch-pan-y` leaves both axes to the
+ * browser (a vertical drag that starts on the row scrolls the page — `touch-pan-x` alone froze it, docs/history/531-*).
  *
  * `scroll` opts a row out of the desktop wrap: it always stays a single,
  * horizontally scrollable line (the `Tabs` component's own behavior) —
@@ -64,7 +63,7 @@ export function ChipRow({
     <div
       role={role}
       aria-label={ariaLabel}
-      className={cn("scrollbar-none -mx-3 flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0", className)}
+      className={cn("scrollbar-none -mx-3 flex touch-pan-x touch-pan-y gap-2 overflow-x-auto overscroll-x-contain px-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0", className)}
     >
       {children}
     </div>
