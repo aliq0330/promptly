@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera } from "@/components/icons/camera";
@@ -11,20 +11,31 @@ import { INTEREST_OPTION_LABELS, INTEREST_OPTIONS } from "@/features/profile/int
 import { useAuth } from "@/features/auth/auth-provider";
 import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { updateOwnProfile, uploadAvatar } from "@/lib/supabase/profiles";
+import {
+  normalizeUsername,
+  usernameCanFinish,
+  usernameFormat,
+  usernameStatus,
+  usernameSuggestions,
+  USERNAME_MAX,
+  type UsernameCheck,
+} from "@/lib/first-run-setup";
+import { isUsernameTaken, updateOwnProfile, updateOwnUsername, uploadAvatar } from "@/lib/supabase/profiles";
 import { imageSourceProblem } from "@/lib/image-processing";
 import { cn, profileHref } from "@/lib/utils";
 import { usePhoneDuplicateClass } from "@/components/layout/phone-title";
 
 const BIO_MAX_LENGTH = 200;
 const DISPLAY_NAME_MAX_LENGTH = 40;
+const USERNAME_CHECK_DELAY_MS = 350;
 
 /**
  * Real, working profile editor — edits the signed-in user's real `profiles`
  * row (`updateOwnProfile`) and, if a new photo was picked, really uploads
  * it to the `avatars` Storage bucket (Bölüm 20): genuinely persisted,
- * visible to every visitor. Username is not editable: Supabase itself has
- * no username-rename flow wired up yet.
+ * visible to every visitor. The username is editable here too (same
+ * `updateOwnUsername` + live availability check as Ayarlar → Hesap and the
+ * first-run setup); it is saved first so a taken name fails before any upload.
  */
 export default function EditProfilePage() {
   const { t } = useTranslation();
@@ -35,6 +46,8 @@ export default function EditProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
+  const [usernameCheck, setUsernameCheck] = useState<UsernameCheck>("idle");
   const [bio, setBio] = useState("");
   const [website, setWebsite] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
@@ -53,12 +66,62 @@ export default function EditProfilePage() {
     if (!ownProfile || synced) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time seed of the form from the real profile once it loads, not a cascading update
     setDisplayName(ownProfile.displayName);
+    setUsername(ownProfile.username);
     setBio(ownProfile.bio ?? "");
     setWebsite(ownProfile.website ?? "");
     setInterests(ownProfile.interests ?? []);
     setAvatarUrl(ownProfile.avatarUrl);
     setSynced(true);
   }, [ownProfile, synced]);
+
+  const currentUsername = ownProfile?.username ?? "";
+
+  // Canlı "alınmış mı?" (gecikmeli). Biçim yerelde denetlenir; kişinin kendi adı sorgulanmaz.
+  useEffect(() => {
+    if (!user || usernameFormat(username) !== "valid" || username === currentUsername) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sorgulanacak bir şey yok: denetimi sıfırla
+      setUsernameCheck("idle");
+      return;
+    }
+    setUsernameCheck("checking");
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      isUsernameTaken(username, user.id)
+        .then((taken) => {
+          if (!cancelled) setUsernameCheck(taken ? "taken" : "free");
+        })
+        .catch((err: unknown) => {
+          console.error("edit-profile isUsernameTaken", err);
+          if (!cancelled) setUsernameCheck("error");
+        });
+    }, USERNAME_CHECK_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [username, currentUsername, user]);
+
+  const usernameState = usernameStatus(username, usernameCheck, currentUsername);
+  const usernameMessage = useMemo(() => {
+    switch (usernameState) {
+      case "empty":
+        return { tone: "hint" as const, text: t("firstRun.usernameHint") };
+      case "short":
+        return { tone: "bad" as const, text: t("firstRun.usernameShort") };
+      case "invalid":
+        return { tone: "bad" as const, text: t("firstRun.usernameInvalid") };
+      case "checking":
+        return { tone: "hint" as const, text: t("firstRun.usernameChecking") };
+      case "taken": {
+        const [a, b] = usernameSuggestions(username);
+        return { tone: "bad" as const, text: t("firstRun.usernameTaken", { name: `@${username}`, a, b }) };
+      }
+      default:
+        return username === currentUsername
+          ? { tone: "hint" as const, text: t("profile.usernameChangeHint") }
+          : { tone: "good" as const, text: t("firstRun.usernameAvailable", { name: `@${username}` }) };
+    }
+  }, [usernameState, username, currentUsername, t]);
 
   async function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -90,10 +153,14 @@ export default function EditProfilePage() {
     }
     setNameError(null);
     if (!user || !ownProfile) return;
+    const usernameChanged = username !== ownProfile.username;
+    if (usernameChanged && !usernameCanFinish(usernameState)) return;
 
     setSaveError(null);
     setIsSaving(true);
     try {
+      // Kullanıcı adı önce: alınmışsa görsel yüklenmeden hata verir.
+      if (usernameChanged) await updateOwnUsername(user.id, username);
       let uploadedAvatarUrl: string | null | undefined;
       if (avatarFile) {
         uploadedAvatarUrl = await uploadAvatar(user.id, avatarFile);
@@ -185,17 +252,40 @@ export default function EditProfilePage() {
           <label htmlFor="edit-username" className="mb-1.5 block text-small font-medium text-text">
             {t("profile.usernameLabel")}
           </label>
-          <input
-            id="edit-username"
-            type="text"
-            value={`@${ownProfile?.username ?? ""}`}
-            disabled
-            className="h-10 w-full rounded-sm border border-border bg-accent-surface/40 px-3 text-small text-text-muted"
-          />
-          <p className="mt-1 text-caption text-text-muted">
-            <Link href="/settings" className="underline decoration-border-strong underline-offset-2 hover:text-text">
-              {t("profile.usernameInSettings")}
-            </Link>
+          <div className="relative">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-small text-text-muted">
+              @
+            </span>
+            <input
+              id="edit-username"
+              type="text"
+              value={username}
+              onChange={(event) => {
+                setSaveError(null);
+                setUsername(normalizeUsername(event.target.value));
+              }}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={USERNAME_MAX}
+              aria-invalid={usernameMessage.tone === "bad"}
+              aria-describedby="edit-username-status"
+              className={cn(
+                "h-10 w-full rounded-sm border bg-background pl-7 pr-3 text-small text-text",
+                usernameMessage.tone === "bad" ? "border-danger" : "border-border",
+              )}
+            />
+          </div>
+          <p
+            id="edit-username-status"
+            role="status"
+            className={cn(
+              "mt-1 text-caption",
+              usernameMessage.tone === "bad" ? "text-danger" : usernameMessage.tone === "good" ? "text-success" : "text-text-muted",
+            )}
+          >
+            {usernameMessage.text}
           </p>
         </div>
 
@@ -277,7 +367,7 @@ export default function EditProfilePage() {
         {saveError && <p className="text-small text-danger">{saveError}</p>}
 
         <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving || !usernameCanFinish(usernameState)}>
             {isSaving ? t("common.saving") : t("common.save")}
           </Button>
           <Button

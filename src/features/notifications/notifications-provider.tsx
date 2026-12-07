@@ -54,6 +54,8 @@ interface NotificationsContextValue {
   /** Gerçek zamanlı gelen yeni bildirim sayısı (listeler "N yeni" hapını bundan çıkarır; yalnız artar). */
   incoming: number;
   loadCategoryCounts: () => Promise<Partial<Record<NotificationCategoryName, number>>>;
+  /** Sunucu sayıları değiştiğinde (yazım BİTTİKTEN sonra / sayaç yenilenince) artar; kategori sayıları buna bakıp yeniden okunur. */
+  countsEpoch: number;
   refreshCounters: () => Promise<void>;
   subscribe: (listener: (event: CardEvent) => void) => () => void;
   /** Gerçek zamanlı gelen YENİ bildirim satırını dinler (canlı bildirim kartı, docs/history/434-*); kanal tektir, ikinci abonelik açılmaz. */
@@ -88,6 +90,8 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   const { t } = useTranslation();
   const [unread, setUnread] = useState(0);
   const [snoozed, setSnoozed] = useState(0);
+  const [countsEpoch, setCountsEpoch] = useState(0);
+  const bumpCounts = useCallback(() => setCountsEpoch((n) => n + 1), []);
   const [incoming, setIncoming] = useState(0);
   const [undoNotice, setUndoNotice] = useState<UndoNotice | null>(null);
   const listeners = useRef(new Set<(event: CardEvent) => void>());
@@ -123,6 +127,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     const [count, summary] = await Promise.all([fetchUnreadCardCount(), fetchSnoozeSummary()]);
     if (count !== null) setUnread(count);
     setSnoozed(summary.groups);
+    bumpCounts();
     // En yakın erteleme dolunca kartın geri geldiğini haber ver: tek zamanlayıcı (≈ 24 gün üst sınırı setTimeout'un 32 bit sınırı içinde kalır).
     if (wakeTimer.current) clearTimeout(wakeTimer.current);
     wakeTimer.current = null;
@@ -133,7 +138,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
         void refreshRef.current();
       }, delay);
     }
-  }, [user]);
+  }, [user, bumpCounts]);
 
   useEffect(() => {
     refreshRef.current = refreshCounters;
@@ -285,6 +290,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       setUnread((n) => Math.max(0, n - 1));
       try {
         await markCardRead(card.key);
+        bumpCounts();
       } catch (err) {
         console.error("markRead", err);
         emit({ type: "read", key: card.key, read: false });
@@ -292,7 +298,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
         announceNotice(t("nc.actionFailed"));
       }
     },
-    [emit, t],
+    [emit, bumpCounts, t],
   );
 
   const markUnread = useCallback(
@@ -301,6 +307,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       setUnread((n) => n + 1);
       try {
         await markCardUnread(card.key);
+        bumpCounts();
       } catch (err) {
         console.error("markUnread", err);
         emit({ type: "read", key: card.key, read: true });
@@ -308,7 +315,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
         announceNotice(t("nc.actionFailed"));
       }
     },
-    [emit, t],
+    [emit, bumpCounts, t],
   );
 
   const markAllRead = useCallback(async () => {
@@ -319,13 +326,15 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     try {
       const { error } = await supabase.from("notifications").update({ is_read: true }).eq("recipient_id", user.id).eq("is_read", false);
       if (error) throw new Error(error.message);
+      // Kategori sayıları ancak yazım bittikten sonra okununca doğru gelir (önce okunursa eski sayılar kalırdı).
+      bumpCounts();
     } catch (err) {
       console.error("markAllRead", err);
       setUnread(previous);
       announceNotice(t("nc.actionFailed"));
       void refreshCounters();
     }
-  }, [user, unread, emit, refreshCounters, t]);
+  }, [user, unread, emit, refreshCounters, bumpCounts, t]);
 
   const clearAll = useCallback(async () => {
     if (!user) return;
@@ -333,7 +342,8 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     emit({ type: "clear" });
     setUnread(0);
     setSnoozed(0);
-  }, [user, emit]);
+    bumpCounts();
+  }, [user, emit, bumpCounts]);
 
   const remove = useCallback(
     (card: NotificationCard) => {
@@ -417,6 +427,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       snoozedCount: snoozed,
       incoming,
       loadCategoryCounts,
+      countsEpoch,
       refreshCounters,
       subscribe,
       subscribeIncoming,
@@ -434,7 +445,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       runUndo,
       dismissUndo,
     }),
-    [unread, snoozed, incoming, loadCategoryCounts, refreshCounters, subscribe, subscribeIncoming, markRead, markUnread, markAllRead, clearAll, remove, snooze, unsnooze, mute, unmute, undoNotice, pushUndo, runUndo, dismissUndo],
+    [unread, snoozed, incoming, loadCategoryCounts, countsEpoch, refreshCounters, subscribe, subscribeIncoming, markRead, markUnread, markAllRead, clearAll, remove, snooze, unsnooze, mute, unmute, undoNotice, pushUndo, runUndo, dismissUndo],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;

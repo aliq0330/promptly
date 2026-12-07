@@ -55,7 +55,7 @@ export function viewToQuery(view: NotificationView): NotificationCardsQuery {
 /** Menü öğeleri + sayılar: okunmamış kart sayısı sağlayıcıdan, kategori sayıları (tek RPC) menü açıkken/sayaç değişince, ertelenenler sağlayıcıdan. */
 export function useNotificationViewMenu(): SectionMenuItem<NotificationView>[] {
   const { t } = useTranslation();
-  const { unreadCount, snoozedCount, loadCategoryCounts } = useNotifications();
+  const { unreadCount, snoozedCount, loadCategoryCounts, countsEpoch, subscribe } = useNotifications();
   const [byCategory, setByCategory] = useState<Partial<Record<NotificationCategoryName, number>>>({});
 
   useEffect(() => {
@@ -66,7 +66,16 @@ export function useNotificationViewMenu(): SectionMenuItem<NotificationView>[] {
     return () => {
       cancelled = true;
     };
-  }, [loadCategoryCounts, unreadCount]);
+  }, [loadCategoryCounts, unreadCount, countsEpoch]);
+
+  // Hepsi okundu / temizlendi: sayılar sunucu yanıtını beklemeden hemen sıfırlanır (kalan eski sayı yanlış görünürdü).
+  useEffect(
+    () =>
+      subscribe((event) => {
+        if (event.type === "readAll" || event.type === "clear") setByCategory({});
+      }),
+    [subscribe],
+  );
 
   return useMemo(
     () => [

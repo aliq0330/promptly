@@ -87,7 +87,7 @@ function makeNotifications(db, rows) {
     const noContent = () => route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
     const eq = (v) => (v?.startsWith("eq.") ? v.slice(3) : null);
     const inl = (v) => (v?.startsWith("in.(") ? v.slice(4, -1).split(",").map((s) => s.replace(/"/g, "")) : null);
-    if (table === "notifications" && method === "PATCH") { state.calls.push(["patch_notifications", body]); state.rows.forEach((r) => (r.is_read = true)); return noContent().then(() => true); }
+    if (table === "notifications" && method === "PATCH") { if (state.patchDelay) await new Promise((r) => setTimeout(r, state.patchDelay)); state.calls.push(["patch_notifications", body]); state.rows.forEach((r) => (r.is_read = true)); return noContent().then(() => true); }
     if (table === "notifications" && method === "DELETE") { state.calls.push(["delete_all"]); state.rows = []; return noContent().then(() => true); }
     if (table === "prompt_comments" && method === "GET") { const ids = inl(q.get("id")) ?? []; return rowsOf(state.comments.filter((c) => ids.includes(c.id)).map((c) => ({ id: c.id, body: c.body, deleted_at: null, like_count: c.like_count ?? 0, media_kind: c.media_kind ?? null, media_ref: c.media_ref ?? null, media_width: c.media_width ?? null, media_height: c.media_height ?? null, attach_type: c.attach_type ?? null, attach_id: c.attach_id ?? null }))); }
     if (table === "prompt_comments" && method === "POST") {
@@ -453,6 +453,23 @@ await scenario("16. Tümünü okundu yap: rozet 0, listedeki noktalar kalkar; 'H
   await page.locator("[data-action=clear-all]").click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
+});
+
+await scenario("16b. Tümünü okundu yap: yazım yavaş bitse bile menüdeki kategori sayıları kalmaz (yenilemeden)", async ({ page, state }) => {
+  state.patchDelay = 700;
+  await page.goto(`${BASE}/notifications`);
+  await page.locator("[data-bell-badge]").waitFor();
+  const radioTexts = async () => {
+    await page.locator("[data-section-menu]").click();
+    const texts = await page.getByRole("radio").allTextContents();
+    await page.keyboard.press("Escape");
+    return texts;
+  };
+  assert.ok((await radioTexts()).some((text) => /\d/.test(text)), "başta kategori sayısı var");
+  await page.locator("[data-action=mark-all-read]").first().click();
+  await page.locator("[data-bell-badge]").waitFor({ state: "detached" });
+  await page.waitForTimeout(1800);
+  assert.deepEqual((await radioTexts()).filter((text) => /\d/.test(text)), [], "hiçbir kategoride sayı kalmadı");
 });
 
 await scenario("11b. Panel standardı (docs/history/524-*): 1180 px (sol menü + içerik) bölünmüş değil tek liste; 1280 px'te bölünür", async ({ page }) => {
