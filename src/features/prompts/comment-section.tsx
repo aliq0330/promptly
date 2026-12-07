@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/features/groups/use-toast";
 import type { PromptComment } from "@/types";
@@ -218,7 +218,7 @@ export function CommentSection({
                 follow.contentFollowing ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-primary-soft text-primary-text hover:bg-primary-soft/70",
               )}
             >
-              <Bell size={16} aria-hidden />
+              <BellGlyph size={16} aria-hidden />
               {follow.contentFollowing ? t("comments.following") : t("comments.follow")}
             </button>
           )}

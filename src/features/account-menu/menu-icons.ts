@@ -2,9 +2,9 @@ import type { IconComponent } from "@/components/icons/icon";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { Ban } from "@/components/icons/ban";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Bot } from "@/components/icons/bot";
 import { Briefcase } from "@/components/icons/briefcase";
 import { Clock } from "@/components/icons/clock";
@@ -30,7 +30,7 @@ import { WandSparkles } from "@/components/icons/wand-sparkles";
 
 /** Arama dizinindeki simge kimliği → bileşen (`lib/account-menu/search-index.ts` saf kalsın diye eşleme burada). */
 export const MENU_ICONS: Record<string, IconComponent> = {
-  bookmark: Bookmark,
+  bookmark: BookmarkGlyph,
   shapes: Shapes,
   users: Users,
   briefcase: Briefcase,
@@ -40,7 +40,7 @@ export const MENU_ICONS: Record<string, IconComponent> = {
   "arrow-left-right": ArrowLeftRight,
   library: Library,
   user: User,
-  bell: Bell,
+  bell: BellGlyph,
   "user-cog": UserCog,
   lock: Lock,
   eye: Eye,

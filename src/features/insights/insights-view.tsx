@@ -3,12 +3,12 @@
 import { LineArtScene } from "@/components/line-art/line-art-scene";
 import { useMemo, useState } from "react";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Copy } from "@/components/icons/copy";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { ImagePlus } from "@/components/icons/image-plus";
 import { Info } from "@/components/icons/info";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Plug } from "@/components/icons/plug";
 import { UserPlus } from "@/components/icons/user-plus";
 import { PageContainer } from "@/components/ui/page-header";
@@ -127,9 +127,9 @@ function ReadyBody({ data, period }: { data: CreatorInsights; period: InsightPer
         <InsightStatTile className="col-span-2 xl:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={summary.copies} previous={summary.prevCopies} days={period} />
         <InsightStatTile icon={Plug} label={t("insights.tile.api")} current={api.current} previous={api.previous} days={period} detail={t("insights.tile.apiDetail", { api: summary.apiUses, mcp: summary.mcpUses })} />
         <InsightStatTile icon={ImagePlus} label={t("insights.tile.results")} current={summary.results} previous={summary.prevResults} days={period} />
-        <InsightStatTile icon={Heart} label={t("insights.tile.reactions")} current={summary.reactions} previous={summary.prevReactions} days={period} />
-        <InsightStatTile icon={MessageCircle} label={t("insights.tile.comments")} current={summary.comments} previous={summary.prevComments} days={period} />
-        <InsightStatTile icon={Bookmark} label={t("insights.tile.saves")} current={summary.saves} previous={summary.prevSaves} days={period} />
+        <InsightStatTile icon={HeartGlyph} label={t("insights.tile.reactions")} current={summary.reactions} previous={summary.prevReactions} days={period} />
+        <InsightStatTile icon={CommentGlyph} label={t("insights.tile.comments")} current={summary.comments} previous={summary.prevComments} days={period} />
+        <InsightStatTile icon={BookmarkGlyph} label={t("insights.tile.saves")} current={summary.saves} previous={summary.prevSaves} days={period} />
         <InsightStatTile className="xl:col-span-2" icon={UserPlus} label={t("insights.tile.followers")} current={summary.followers} previous={summary.prevFollowers} days={period} />
       </div>
 

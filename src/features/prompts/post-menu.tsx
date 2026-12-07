@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { Ban } from "@/components/icons/ban";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
 import { ChartNoAxesColumn } from "@/components/icons/chart-no-axes-column";
 import { Check } from "@/components/icons/check";
@@ -17,9 +17,9 @@ import { Pencil } from "@/components/icons/pencil";
 import { PenLine } from "@/components/icons/pen-line";
 import { Pin } from "@/components/icons/pin";
 import { PinOff } from "@/components/icons/pin-off";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { SpaceGlyph } from "@/components/icons/space-glyph";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { UserMinus } from "@/components/icons/user-minus";
 import { UserPlus } from "@/components/icons/user-plus";
 import { Volume2 } from "@/components/icons/volume-2";
@@ -415,9 +415,9 @@ function PostMenuRows({
     all.push({ key: id, group: layout.group, order: layout.order, ...row });
   };
 
-  if (has("share")) add("share", { label: t("common.share"), icon: <Share2 size={16} />, onSelect: () => openModal("share"), attrs: { "data-post-menu-item": "share" } });
+  if (has("share")) add("share", { label: t("common.share"), icon: <ShareGlyph size={16} />, onSelect: () => openModal("share"), attrs: { "data-post-menu-item": "share" } });
   if (has("space")) add("space", { label: t("spaces.add.menu"), icon: <SpaceGlyph size={16} />, onSelect: () => openModal("space"), attrs: { "data-add-to-space": "", "data-post-menu-item": "space" } });
-  if (has("collection")) add("collection", { label: t("postMenu.addToCollection"), icon: <Bookmark size={16} />, onSelect: () => openModal("collection"), attrs: { "data-post-menu-item": "collection" } });
+  if (has("collection")) add("collection", { label: t("postMenu.addToCollection"), icon: <BookmarkGlyph size={16} />, onSelect: () => openModal("collection"), attrs: { "data-post-menu-item": "collection" } });
   if (has("export")) add("export", { label: t("exchange.export.menu"), icon: <Download size={16} />, onSelect: () => openModal("export"), attrs: { "data-export-prompt": "", "data-post-menu-item": "export" } });
   if (has("stats") && info.stats) add("stats", { label: t("postMenu.stats"), icon: <ChartNoAxesColumn size={16} />, onSelect: () => openModal("stats"), attrs: { "data-post-menu-item": "stats" } });
   if (has("compare")) add("compare", { label: t("cmp.menu.add"), icon: <ArrowLeftRight size={16} />, onSelect: addToCompare, attrs: { "data-post-menu-item": "compare" } });
@@ -459,7 +459,7 @@ function PostMenuRows({
   if (has("notify")) {
     add("notify", {
       label: contentMute.muted ? t("postMenu.notifyResume") : t("postMenu.notifyPause"),
-      icon: contentMute.muted ? <Bell size={16} /> : <BellOff size={16} />,
+      icon: contentMute.muted ? <BellGlyph size={16} /> : <BellOff size={16} />,
       disabled: !contentMute.loaded,
       attrs: { "data-post-menu-item": "notify" },
       onSelect: () => {

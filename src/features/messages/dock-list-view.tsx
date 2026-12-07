@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Inbox } from "@/components/icons/inbox";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Search } from "@/components/icons/search";
 import { SquarePen } from "@/components/icons/square-pen";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -92,7 +92,7 @@ export function DockListView({ kind, onExpand }: { kind: "list" | "requests"; on
         {inRequests && <p className="px-4 pb-2 text-caption text-text-muted">{t("messages.messageRequestsHint")}</p>}
         {nothingAtAll ? (
           <EmptyState scene="talk"
-            icon={MessagesSquare}
+            icon={MessagesGlyph}
             title={t("messages.emptyTitle")}
             description={t("messages.emptyDescription")}
             action={{ label: t("messages.startChat"), onClick: () => setNewChatOpen(true), variant: "primary" }}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LoadMoreButton } from "@/features/feed/load-more";
 import Link from "next/link";
 import { ArrowLeft } from "@/components/icons/arrow-left";
-import { Compass } from "@/components/icons/compass";
+import { CompassGlyph } from "@/components/icons/compass-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Chip } from "@/components/ui/chip";
 import { SearchField } from "@/components/ui/search-field";
@@ -160,7 +160,7 @@ function BrowseView({ onToast, hideSearch }: { onToast: (message: string) => voi
         <ErrorBox message={t("communities.page.loadError")} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : current.items.length === 0 ? (
         <EmptyState scene={filtered ? "search" : "community"}
-          icon={Compass}
+          icon={CompassGlyph}
           title={filtered ? t("groups.page.noResults") : t("communities.all.empty")}
           description={filtered ? t("communities.all.noResultsHelp") : t("communities.discover.emptyHelp")}
         />

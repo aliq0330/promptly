@@ -1,4 +1,4 @@
-// Topluluğu akışta paylaşma + kişilere gönderme (docs/history/536-*): topluluk sayfasının ⋮ menüsü (Akışta gönderi olarak paylaş · Kişilere gönder · Bağlantıyı kopyala),
+// Topluluğu akışta paylaşma + kişilere gönderme (docs/history/537-*): topluluk sayfasının ⋮ menüsü (Akışta gönderi olarak paylaş · Kişilere gönder · Bağlantıyı kopyala),
 // paylaşım penceresi (önizleme, not ≤ 500, create_quote('community')), akışta topluluk alıntı kartı (Katıl / İstek gönder), alıntı sayfası, sohbette topluluk kartı.
 // Ağ taklitli; gerçek Supabase'e KARŞI DENENMEDİ (kurallar: supabase/tests/community-quotes.sql).
 import { chromium } from "playwright";

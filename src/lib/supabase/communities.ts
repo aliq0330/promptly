@@ -558,7 +558,7 @@ export async function fetchMyCommunityMembership(groupId: string, userId: string
 }
 
 /**
- * Bir topluluk kartındaki üyelik düğmesi için KENDİ durumum (docs/history/536-*): üyeysem rol, değilsem bekleyen başvurum var mı.
+ * Bir topluluk kartındaki üyelik düğmesi için KENDİ durumum (docs/history/537-*): üyeysem rol, değilsem bekleyen başvurum var mı.
  * İki okuma da yalnız kendi satırımdır (RLS); `chat_groups` satırı üye olmayana okunmadığı için başka bir yoldan bakılmaz.
  */
 export async function fetchMyJoinStatus(groupId: string, userId: string): Promise<{ status: "member" | "requested" | "none"; role: GroupRole | null }> {

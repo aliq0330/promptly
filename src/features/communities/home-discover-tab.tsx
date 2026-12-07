@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons/arrow-right";
-import { Compass } from "@/components/icons/compass";
+import { CompassGlyph } from "@/components/icons/compass-glyph";
 import { Flame } from "@/components/icons/flame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClassName } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export function HomeDiscoverTab({ onToast, onGoInvites }: { onToast: (message: s
 
       <Link href="/communities/all" className={buttonClassName({ variant: "outline", className: "w-full justify-between" })} data-testid="all-communities-button">
         <span className="flex items-center gap-2">
-          <Compass size={16} aria-hidden /> {t("communities.all.button")}
+          <CompassGlyph size={16} aria-hidden /> {t("communities.all.button")}
         </span>
         <ArrowRight size={16} aria-hidden />
       </Link>
@@ -44,7 +44,7 @@ export function HomeDiscoverTab({ onToast, onGoInvites }: { onToast: (message: s
           viewerIsMember={(source) => source === "member"}
           empty={
             <EmptyState scene="community"
-              icon={Compass}
+              icon={CompassGlyph}
               title={t("communities.home.discover.empty")}
               description={t("communities.home.discover.emptyHelp")}
               action={{ label: t("communities.all.button"), href: "/communities/all" }}

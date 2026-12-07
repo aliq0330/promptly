@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Button } from "@/components/ui/button";
 import { SettingsCard } from "@/features/settings/settings-ui";
 import { announceNotice } from "@/lib/app-notice";
@@ -60,7 +60,7 @@ export function CommentFollowSettings() {
         <p className="text-small text-text-muted">{t("common.loading")}</p>
       ) : rows.length === 0 ? (
         <p className="flex items-center gap-2 text-small text-text-muted" data-comment-follows-empty="">
-          <Bell size={16} aria-hidden />
+          <BellGlyph size={16} aria-hidden />
           {t("settings.commentFollows.empty")}
         </p>
       ) : (
@@ -68,7 +68,7 @@ export function CommentFollowSettings() {
           {rows.map((row) => (
             <li key={row.id} className="flex items-center gap-3 py-2.5">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-soft text-text-secondary">
-                <Bell size={16} aria-hidden />
+                <BellGlyph size={16} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
                 <Link href={commentFollowHref(row.kind, row.targetId, row.commentId)} className="block truncate text-small font-medium text-text hover:underline">

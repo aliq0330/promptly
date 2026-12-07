@@ -19,7 +19,7 @@ import type { CommunityCard } from "@/lib/supabase/chat-groups";
 import type { GroupRole } from "@/types";
 
 /**
- * Alıntılanan TOPLULUĞUN kart parçaları (docs/history/536-*): akıştaki `QuoteCard`, alıntı sayfası ve sohbet mesajı AYNI kapağı, "Herkese açık · N üye"
+ * Alıntılanan TOPLULUĞUN kart parçaları (docs/history/537-*): akıştaki `QuoteCard`, alıntı sayfası ve sohbet mesajı AYNI kapağı, "Herkese açık · N üye"
  * satırını ve tek üyelik düğmesini (`CommunityJoinButton`: Katıl · İstek gönder · İstek gönderildi · Katıldın) çizer — ikinci bir topluluk kartı yazma.
  */
 

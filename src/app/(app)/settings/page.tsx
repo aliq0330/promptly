@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Code2 } from "@/components/icons/code-2";
 import { Phone } from "@/components/icons/phone";
 import { FileText } from "@/components/icons/file-text";
@@ -66,7 +66,7 @@ export default function SettingsPage() {
           {isModerator && <SettingsLinkRow href="/moderation" icon={<ShieldCheck size={20} className="text-primary-text" />} title={t("nav.moderation")} hint={t("settings.hub.moderationDesc")} />}
           <SettingsLinkRow href="/settings/account" icon={<UserRound size={20} className={iconClass} />} title={t("settings.groupAccount")} hint={t("settings.hub.accountDesc")} />
           <SettingsLinkRow href="/settings/privacy" icon={<Lock size={20} className={iconClass} />} title={t("settings.privacyTitle")} hint={t("settings.hub.privacyDesc")} />
-          <SettingsLinkRow href="/settings/notifications" icon={<Bell size={20} className={iconClass} />} title={t("nc.settings.title")} hint={t("nc.settings.hubDesc")} />
+          <SettingsLinkRow href="/settings/notifications" icon={<BellGlyph size={20} className={iconClass} />} title={t("nc.settings.title")} hint={t("nc.settings.hubDesc")} />
           <SettingsLinkRow href="/settings/calls" icon={<Phone size={20} className={iconClass} />} title={t("calls.settings.title")} hint={t("calls.settings.entry")} />
         </SettingsLinkCard>
         <SettingsLinkCard label={t("ay.set.app")}>

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { Images } from "@/components/icons/images";
 import { Info } from "@/components/icons/info";
 import { Plus } from "@/components/icons/plus";
 import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Search } from "@/components/icons/search";
 import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { SearchX } from "@/components/icons/search-x";
@@ -206,8 +206,8 @@ export function ProfileView({
     };
     if (isOwnProfile) {
       group({ key: "drafts", label: t("profile.tabDrafts"), icon: FileText });
-      group({ key: "saved", label: t("profile.tabSaved"), icon: Bookmark });
-      group({ key: "liked", label: t("profile.tabLiked"), icon: Heart, meta: liked.total ?? undefined });
+      group({ key: "saved", label: t("profile.tabSaved"), icon: BookmarkGlyph });
+      group({ key: "liked", label: t("profile.tabLiked"), icon: HeartGlyph, meta: liked.total ?? undefined });
     }
     if (!isOwnProfile && publicCollections.length > 0) group({ key: "collections", label: t("profile.tabCollections"), icon: Folder, meta: publicCollections.length });
     base.push({ key: "about", label: t("profile.tabAbout"), icon: Info, dividerBefore: true });
@@ -447,7 +447,7 @@ function TabEmptyState({ tab, isOwnProfile }: { tab: ProfileTabKey; isOwnProfile
   if (tab === "liked") {
     return (
       <ProfileEmptyState scene="sprout"
-        icon={Heart}
+        icon={HeartGlyph}
         title={t("profile.likedPromptsHereTitle")}
         description={t("profile.likedPromptsHereBody")}
         action={{ label: t("profile.explorePrompts"), href: "/discover" }}

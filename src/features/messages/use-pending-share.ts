@@ -118,7 +118,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
         })
         .catch(() => undefined);
     } else if (communityId) {
-      // Topluluk (docs/history/536-*): ad topluluk kartından gelir (`chat_groups` satırı üye olmayana okunmaz); görülemeyen/tamamen kapalı topluluğun adı gelmez ve gönderilemez.
+      // Topluluk (docs/history/537-*): ad topluluk kartından gelir (`chat_groups` satırı üye olmayana okunmaz); görülemeyen/tamamen kapalı topluluğun adı gelmez ve gönderilemez.
       fetchCommunityCards([communityId])
         .then((cards) => {
           if (cards[0]) set({ community: cards[0].name });

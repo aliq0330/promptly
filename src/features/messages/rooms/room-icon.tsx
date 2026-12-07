@@ -3,7 +3,7 @@
 import { CircleHelp } from "@/components/icons/circle-help";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { Megaphone } from "@/components/icons/megaphone";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Palette } from "@/components/icons/palette";
 import { ShieldCheck } from "@/components/icons/shield-check";
 import { Sparkles } from "@/components/icons/sparkles";
@@ -14,7 +14,7 @@ import type { CommunityRoomIcon } from "@/types";
 
 /** Oda simgesi anahtarı (DB'de saklanan değer) → simge bileşeni. Anlam başına tek ikon kuralı: yeni simge = DB CHECK + `ROOM_ICONS` + burası + çeviri. */
 export const ROOM_ICON_COMPONENTS: Record<CommunityRoomIcon, IconComponent> = {
-  message: MessageCircle,
+  message: MessagesGlyph,
   prompt: PromptGlyph,
   image: ImageIcon,
   megaphone: Megaphone,
@@ -37,7 +37,7 @@ const TONES: Record<CommunityRoomIcon, string> = {
 };
 
 export function RoomIcon({ icon, size = 20, className }: { icon: CommunityRoomIcon; size?: number; className?: string }) {
-  const Component = ROOM_ICON_COMPONENTS[icon] ?? MessageCircle;
+  const Component = ROOM_ICON_COMPONENTS[icon] ?? MessagesGlyph;
   return <Component size={size} className={className} aria-hidden />;
 }
 

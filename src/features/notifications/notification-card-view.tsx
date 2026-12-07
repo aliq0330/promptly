@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/icons/arrow-right";
 import { Check } from "@/components/icons/check";
 import { ChevronDown } from "@/components/icons/chevron-down";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { Reply } from "@/components/icons/reply";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { shareOrCopyLink } from "@/features/prompts/share-button";
@@ -174,7 +174,7 @@ function QuickActionsRow({
               if (result === "copied") announceNotice(t("common.linkCopied"));
             }}
           >
-            <Share2 size={16} aria-hidden />
+            <ShareGlyph size={16} aria-hidden />
             {t("nc.share")}
           </ActionButton>
         </>

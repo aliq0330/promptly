@@ -302,7 +302,7 @@ export function SharedQuoteCard({ quoteId }: { quoteId: string }) {
 }
 
 /**
- * A message's shared-community card (docs/history/536-*) — found by id from the plain-text share block (`community-share-format.ts`). The card is the community's
+ * A message's shared-community card (docs/history/537-*) — found by id from the plain-text share block (`community-share-format.ts`). The card is the community's
  * PUBLIC card (`community_cards`: name, cover picture, visibility, member count — a "Kapalı" community's card is readable by everyone, its content is not); the
  * recipient can join / request to join right here (`CommunityJoinButton`). A community that is gone or fully private is the "hidden or removed" card.
  */

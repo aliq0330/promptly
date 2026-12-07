@@ -1,5 +1,5 @@
 /**
- * `quote-share-format.ts` ile aynı fikir (docs/history/536-*): `messages` tablosunda topluluk için gömme sütunu yoktur (ve yeni mesaj şeması eklenmez);
+ * `quote-share-format.ts` ile aynı fikir (docs/history/537-*): `messages` tablosunda topluluk için gömme sütunu yoktur (ve yeni mesaj şeması eklenmez);
  * "Kişilere gönder" topluluğu, gerçek adı + gerçek bağlantısı olan tanınabilir bir düz metin bloğu olarak `body`'ye yazar ve gösterimde karta çevrilir
  * (kapak, "Herkese açık · N üye", Katıl). Paylaşılan şey topluluğun kendisidir (`/communities/local?id=`).
  */

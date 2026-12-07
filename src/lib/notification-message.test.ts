@@ -29,7 +29,7 @@ test("rol değişikliği cümleleri (docs/history/305-*) topluluk adı çevrilme
   assert.deepEqual(JSON.parse(run('"Neon Kulübü" topluluğunda rolün üye olarak değiştirildi.')), { key: "notifMsg.communityRoleMember", params: { name: "Neon Kulübü", preview: "" } });
 });
 
-test("topluluğu akışta paylaşma bildirimi (docs/history/536-*) topluluk adı korunarak doğru anahtara düşer", () => {
+test("topluluğu akışta paylaşma bildirimi (docs/history/537-*) topluluk adı korunarak doğru anahtara düşer", () => {
   assert.deepEqual(JSON.parse(run('"Tasarım Atölyesi" topluluğunu akışında paylaştı.')), { key: "notifMsg.communityQuoted", params: { name: "Tasarım Atölyesi", preview: "" } });
 });
 

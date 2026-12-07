@@ -1,5 +1,5 @@
 -- ci:allow-destructive
--- Topluluğu akışta gönderi olarak paylaşma (docs/history/536-*): topluluk, `content_quotes`'un altıncı hedefidir
+-- Topluluğu akışta gönderi olarak paylaşma (docs/history/537-*): topluluk, `content_quotes`'un altıncı hedefidir
 -- (Prompt, İstek, Workflow, Ayar paketi, Skill, Topluluk).
 --
 -- Alıntı topluluğun kopyası değil başvurusudur; akışta yalnız not + topluluk kartı görünür. Kendi beğeni/yorum/istatistik/bildirimi

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { formatCount, presetHref, promptHref, requestHref, resultHref, skillHref, workflowHref } from "@/lib/utils";
 import { contentActionClassName } from "@/features/content/action-styles";
 import { useCommentCountDelta } from "./comment-count-store";
@@ -75,7 +75,7 @@ export function CommentCountLink({
       title={t("comments.title")}
       aria-label={`${t("comments.title")} (${formatCount(count)})`}
     >
-      <MessageCircle size={size} />
+      <CommentGlyph size={size} />
       <span aria-hidden>{formatCount(count)}</span>
     </Link>
   );

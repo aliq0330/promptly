@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
 import { Check } from "@/components/icons/check";
 import { Copy } from "@/components/icons/copy";
@@ -172,7 +172,7 @@ export function TelegramSection() {
               </p>
               <div className="space-y-2">
                 <SwitchRow checked={row.notifyWeekly} disabled={busyId === row.id} onChange={(next) => void toggle(row, "weekly", next)} icon={<BarChart3 size={20} />} title={t("tg.weekly")} description={t("tg.weeklyHint")} ariaLabel={t("tg.weekly")} />
-                <SwitchRow checked={row.notifyActivity} disabled={busyId === row.id} onChange={(next) => void toggle(row, "activity", next)} icon={<Bell size={20} />} title={t("tg.activity")} description={t("tg.activityHint")} ariaLabel={t("tg.activity")} />
+                <SwitchRow checked={row.notifyActivity} disabled={busyId === row.id} onChange={(next) => void toggle(row, "activity", next)} icon={<BellGlyph size={20} />} title={t("tg.activity")} description={t("tg.activityHint")} ariaLabel={t("tg.activity")} />
               </div>
               {confirmId === row.id ? (
                 <div className="space-y-3 rounded-lg bg-danger-soft p-3">

@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons/arrow-right";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { Trophy } from "@/components/icons/trophy";
 import { TrendingUp } from "@/components/icons/trending-up";
 import { Avatar } from "@/components/ui/avatar";
@@ -411,7 +411,7 @@ export function DiscoverEditorial({ onSeeAllCreators }: { onSeeAllCreators: () =
                 <Avatar src={data.weekPrompt.author.avatarUrl} alt="" size={28} />
                 <span className="font-semibold">{data.weekPrompt.author.displayName}</span>
                 <span className="ml-auto inline-flex items-center gap-1 text-on-art-muted">
-                  <Heart size={16} aria-hidden />
+                  <HeartGlyph size={16} aria-hidden />
                   {formatCount(data.weekPrompt.likeCount)}
                 </span>
               </span>
@@ -429,7 +429,7 @@ export function DiscoverEditorial({ onSeeAllCreators }: { onSeeAllCreators: () =
                     meta={prompt.author.displayName}
                     trailing={
                       <span className="inline-flex shrink-0 items-center gap-1 text-caption font-semibold tabular-nums text-text-muted">
-                        <Heart size={12} aria-hidden />
+                        <HeartGlyph size={12} aria-hidden />
                         {formatCount(prompt.likeCount)}
                       </span>
                     }

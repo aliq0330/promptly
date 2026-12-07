@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "@/components/icons/arrow-left";
 import { Info } from "@/components/icons/info";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 import { HUB_BLEED_CLASS, HUB_BLEED_TOP_CLASS } from "@/features/hub/hub-kit";
@@ -76,7 +76,7 @@ export function DrillHeader({
         <span className="min-w-0 flex-1 truncate px-1 text-caption text-text-secondary">{markName ? parent : null}</span>
         {chatHref && (
           <Link href={chatHref} aria-label={t("tp.page.openChat")} className={iconButton} data-drill-chat>
-            <MessagesSquare size={24} aria-hidden />
+            <MessagesGlyph size={24} aria-hidden />
           </Link>
         )}
         {onInfo && (

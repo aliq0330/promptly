@@ -46,7 +46,7 @@ export function QuoteCard({ quote: listed }: { quote: Quote }) {
     </p>
   );
 
-  // Topluluk alıntısı (docs/history/536-*): kapak + ad + "Herkese açık · N üye" + açıklama + tek üyelik düğmesi; not kartın üstünde.
+  // Topluluk alıntısı (docs/history/537-*): kapak + ad + "Herkese açık · N üye" + açıklama + tek üyelik düğmesi; not kartın üstünde.
   if (community) {
     return (
       <ContentCard variant="visual" href={href}>

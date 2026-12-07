@@ -2,8 +2,8 @@
 
 import { usePinnedHere } from "@/features/profile/profile-pins";
 import { ArrowRight } from "@/components/icons/arrow-right";
-import { Bookmark } from "@/components/icons/bookmark";
-import { Heart } from "@/components/icons/heart";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { formatRelativeTime, workflowHref } from "@/lib/utils";
 import { ContentCard, ContentCardPost, ContentCardTitle, useRowsLayout } from "@/features/content/content-card";
@@ -52,8 +52,8 @@ export function WorkflowCard({
         ownMetrics={
           <RowMetrics
             items={[
-              { icon: Heart, label: t("card.row.likes"), value: workflow.likeCount },
-              { icon: Bookmark, label: t("card.row.saves"), value: workflow.saveCount },
+              { icon: HeartGlyph, label: t("card.row.likes"), value: workflow.likeCount },
+              { icon: BookmarkGlyph, label: t("card.row.saves"), value: workflow.saveCount },
             ]}
           />
         }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
 import { Clock } from "@/components/icons/clock";
 import { Flag } from "@/components/icons/flag";
@@ -64,7 +64,7 @@ export function CommentMenu({ comment, depth, tree, isOwn, isPinned }: { comment
     {
       key: "follow",
       label: follow?.isThreadFollowed(comment.id) ? t("comments.menu.unfollowThread") : t("comments.menu.followThread"),
-      icon: Bell,
+      icon: BellGlyph,
       onSelect: () => void toggleThread(),
       hidden: depth !== 0 || !follow?.canFollow,
     },

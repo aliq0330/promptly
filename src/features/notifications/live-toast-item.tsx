@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Trophy } from "@/components/icons/trophy";
 import { X } from "@/components/icons/x";
 import { Avatar } from "@/components/ui/avatar";
@@ -257,7 +257,7 @@ export function LiveToast({ entry, mode, onClose }: { entry: LiveToastEntry; mod
 
           {summary ? (
             <span className="relative flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary-text" data-live-toast-icon="summary">
-              <Bell size={20} aria-hidden />
+              <BellGlyph size={20} aria-hidden />
             </span>
           ) : milestone ? (
             <span className="relative flex size-10 items-center justify-center rounded-full bg-secondary-soft text-secondary" data-live-toast-icon="milestone">

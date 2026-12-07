@@ -29,7 +29,7 @@ export interface Quote {
   content: CommunityPostContent | null;
   /** Yalnız `contentType === "skill"`: alıntılanan Skill (içerik gittiyse `null`; `content` Skill için hep `null`). */
   skill: Skill | null;
-  /** Yalnız `contentType === "community"`: alıntılanan topluluğun KARTI (docs/history/536-*; `content` ve `skill` hep `null`). */
+  /** Yalnız `contentType === "community"`: alıntılanan topluluğun KARTI (docs/history/537-*; `content` ve `skill` hep `null`). */
   community: CommunityCard | null;
   note: string | null;
   likeCount: number;

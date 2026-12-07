@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { StoryGlyph } from "@/components/icons/story-glyph";
 import { Check } from "@/components/icons/check";
 import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { Download } from "@/components/icons/download";
 import { Link2 } from "@/components/icons/link-2";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -51,7 +51,7 @@ export type ShareModalTarget =
   | { contentType: "community_post"; postId: string; title: string; description: string; thumbnailUrl: string | null; badgeLabel: string; href: string }
   /** Bir içeriğin ALINTISI (docs/history/217-*): bağlantı alıntının kendi sayfasıdır. */
   | { contentType: "quote"; quote: Quote }
-  /** Bir topluluğun kendisi (docs/history/536-*): topluluk sayfasının ⋮ menüsündeki "Kişilere gönder" — yalnız kişiler + bağlantı (hikâye/Space/koleksiyon/dışa aktarma yok). */
+  /** Bir topluluğun kendisi (docs/history/537-*): topluluk sayfasının ⋮ menüsündeki "Kişilere gönder" — yalnız kişiler + bağlantı (hikâye/Space/koleksiyon/dışa aktarma yok). */
   | { contentType: "community"; community: Pick<CommunityCard, "id" | "name" | "description" | "avatarUrl"> };
 
 interface SharePreview {
@@ -316,10 +316,10 @@ export function ShareModal({ target, onClose }: { target: ShareModalTarget; onCl
   const actionRow = (
     <div className="flex flex-wrap items-start justify-around gap-x-1 gap-y-3" data-share-actions="">
       <ShareAction icon={copied ? Check : Link2} label={copied ? t("share.action.copied") : t("share.action.copyLink")} onClick={handleCopyLink} data-share-copy="" />
-      {canUseNativeShare() && <ShareAction icon={Share2} label={t("share.action.system")} onClick={handleNativeShare} data-share-link="" />}
+      {canUseNativeShare() && <ShareAction icon={ShareGlyph} label={t("share.action.system")} onClick={handleNativeShare} data-share-link="" />}
       {user && preview.storyLink && <ShareAction icon={StoryGlyph} label={t("share.action.story")} href={preview.storyLink} onClick={onClose} data-share-to-story="" />}
       {selfOptions.space && <ShareAction icon={SpaceGlyph} label={t("share.action.space")} onClick={() => setSelf("space")} data-share-add-to-space="" />}
-      {selfOptions.save && <ShareAction icon={Bookmark} label={t("share.action.collection")} onClick={() => setSelf("save")} data-share-save="" />}
+      {selfOptions.save && <ShareAction icon={BookmarkGlyph} label={t("share.action.collection")} onClick={() => setSelf("save")} data-share-save="" />}
       {canExport && <ShareAction icon={Download} label={t("share.action.export")} onClick={() => setSelf("export")} data-share-export="" />}
     </div>
   );
@@ -405,7 +405,7 @@ export function ShareTriggerButton({
         title={t("common.share")}
         className={contentActionClassName(false, className)}
       >
-        <Share2 size={size} />
+        <ShareGlyph size={size} />
         {label && <span className="hidden sm:inline">{label}</span>}
       </button>
       {open && <ShareModal target={target} onClose={() => setOpen(false)} />}

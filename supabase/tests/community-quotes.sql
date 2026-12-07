@@ -1,4 +1,4 @@
--- Topluluğu akışta gönderi olarak paylaşma (docs/history/536-*). Çalıştırma: supabase/tests/run-local.sh supabase/tests/community-quotes.sql ("FAILED=0" beklenir).
+-- Topluluğu akışta gönderi olarak paylaşma (docs/history/537-*). Çalıştırma: supabase/tests/run-local.sh supabase/tests/community-quotes.sql ("FAILED=0" beklenir).
 \set ON_ERROR_STOP off
 \pset pager off
 \set alice '''11111111-1111-4111-8111-111111111111'''

@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw } from "@/components/icons/refresh-cw";
 import { UserCog } from "@/components/icons/user-cog";
-import { MessagesSquare } from "@/components/icons/messages-square";
-import { Bell } from "@/components/icons/bell";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Flag } from "@/components/icons/flag";
 import { Link2 } from "@/components/icons/link-2";
 import { LogOut } from "@/components/icons/log-out";
@@ -112,7 +112,7 @@ function CommunityPageInner() {
   const { openReport } = useReport();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  // Topluluğu akışta paylaş / kişilere gönder (docs/history/536-*): iki ayrı pencere, ikisi de yalnız ⋮ menüsünden açılır.
+  // Topluluğu akışta paylaş / kişilere gönder (docs/history/537-*): iki ayrı pencere, ikisi de yalnız ⋮ menüsünden açılır.
   const [shareDialog, setShareDialog] = useState<"feed" | "people" | null>(null);
 
   function goTab(next: CommunityTab, section?: string) {
@@ -284,7 +284,7 @@ function CommunityPageInner() {
                   )}
                   {role && (
                     <MenuItem
-                      icon={<Bell size={16} />}
+                      icon={<BellGlyph size={16} />}
                       label={t("communities.menu.preferences")}
                       onClick={() => {
                         close();
@@ -352,7 +352,7 @@ function CommunityPageInner() {
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" data-community-actions="">
             {role && (
               <Link href={communityChatHref(g.id)} data-open-chat className={buttonClassName({ size: "lg", className: "max-md:flex-1 max-md:justify-center" })}>
-                <MessagesSquare size={20} aria-hidden /> {t("communities.detail.openChat")}
+                <MessagesGlyph size={20} aria-hidden /> {t("communities.detail.openChat")}
                 {unread > 0 && <span className="ml-1 rounded-sm bg-primary-foreground px-1.5 text-caption text-primary-text">{unread}</span>}
               </Link>
             )}

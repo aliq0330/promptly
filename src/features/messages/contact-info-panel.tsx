@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { BellOff } from "@/components/icons/bell-off";
 import { Pin } from "@/components/icons/pin";
 import { Search } from "@/components/icons/search";
@@ -154,7 +154,7 @@ export function ContactInfoPanel({
         <InfoTile icon={<User size={24} />} label={t("messages.contact.profile")} href={profileHref(participant)} testId="profile" />
         <InfoTile icon={<Search size={24} />} label={t("messages.contact.search")} onClick={onSearch} testId="search" />
         <InfoTile
-          icon={muted ? <Bell size={24} /> : <BellOff size={24} />}
+          icon={muted ? <BellGlyph size={24} /> : <BellOff size={24} />}
           label={muted ? t("messages.contact.unmute") : t("messages.contact.mute")}
           onClick={onToggleMute}
           pressed={muted}

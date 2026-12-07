@@ -13,7 +13,7 @@ import { quoteHref } from "@/lib/quotes";
 import { createQuote, QUOTE_NOTE_MAX } from "@/lib/supabase/quotes";
 
 /**
- * Topluluğu akışta gönderi olarak paylaşma penceresi (docs/history/536-*): topluluk sayfasındaki ⋮ menüsünün "Akışta gönderi olarak paylaş" satırı.
+ * Topluluğu akışta gönderi olarak paylaşma penceresi (docs/history/537-*): topluluk sayfasındaki ⋮ menüsünün "Akışta gönderi olarak paylaş" satırı.
  * Önizleme gönderide görünecek olanın aynısıdır (not + topluluk kartı); not isteğe bağlı (≤ 500). Herkes paylaşabilir (üye olmak gerekmez);
  * tek yazma yolu `create_quote('community', …)`. Yazan kişi sonucu görür: başarıda "Gönderiyi aç", hatada sunucunun çevrilmiş nedeni.
  */

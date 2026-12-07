@@ -4,7 +4,7 @@ import { usePinnedHere } from "@/features/profile/profile-pins";
 import { resolveToolRefs } from "@/lib/ai-tool-catalog";
 import { formatRelativeTime, promptHref } from "@/lib/utils";
 import { handOffPrompt } from "@/lib/detail-handoff";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Copy } from "@/components/icons/copy";
 import { Badge } from "@/components/ui/badge";
 import { RowMetrics } from "@/features/content/row-metrics";
@@ -73,7 +73,7 @@ export function PromptCard({
           <RowMetrics
             items={[
               { icon: Copy, label: t("card.row.copies"), value: prompt.copyCount },
-              { icon: Bookmark, label: t("card.row.saves"), value: prompt.saveCount },
+              { icon: BookmarkGlyph, label: t("card.row.saves"), value: prompt.saveCount },
             ]}
           />
         }

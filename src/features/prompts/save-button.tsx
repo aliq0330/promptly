@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { formatCount } from "@/lib/utils";
 import { BookmarkIcon } from "@/components/ui/motion-icons";
 import { contentActionClassName } from "@/features/content/action-styles";
@@ -75,7 +75,7 @@ export function SaveButton({
         aria-label={t("prompt.loginToSaveAria", { count })}
         className={sharedClassName}
       >
-        <Bookmark size={size} />
+        <BookmarkGlyph size={size} />
         <span aria-hidden>{formatCount(count)}</span>
       </button>
     );

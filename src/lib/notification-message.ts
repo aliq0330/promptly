@@ -68,7 +68,7 @@ const GROUP_NAME_TEMPLATES: [re: RegExp, key: string][] = [
  * Sıra önemlidir: iki alıntılı kalıplar tek alıntılılardan önce denenir.
  */
 const COMMUNITY_TEMPLATES: [re: RegExp, key: string][] = [
-  // Topluluğu akışta paylaşma (docs/history/536-*): sahip + yöneticilere (SQL: 20270111100000_community_quotes.sql).
+  // Topluluğu akışta paylaşma (docs/history/537-*): sahip + yöneticilere (SQL: 20270111100000_community_quotes.sql).
   [/^"([\s\S]*)" topluluğunu akışında paylaştı\.$/, "notifMsg.communityQuoted"],
   [/^"([\s\S]*)" topluluğunda yeni duyuru: "([\s\S]*)"$/, "notifMsg.communityAnnouncement"],
   [/^"([\s\S]*)" topluluğunda yeni etkinlik: "([\s\S]*)"$/, "notifMsg.communityEvent"],

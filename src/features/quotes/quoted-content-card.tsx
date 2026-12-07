@@ -21,7 +21,7 @@ export function QuotedContentCard({ source, goneLabel }: { source: QuotedSource;
   const skill = source.skill ?? null;
   const community = source.community ?? null;
 
-  // Topluluk alıntısı (docs/history/536-*): topluluğun kartı + üyelik düğmesi + "Topluluğu aç".
+  // Topluluk alıntısı (docs/history/537-*): topluluğun kartı + üyelik düğmesi + "Topluluğu aç".
   if (community) return <QuotedCommunityCard card={community} />;
 
   const href = summary?.href ?? (skill ? skillHref(skill) : null);

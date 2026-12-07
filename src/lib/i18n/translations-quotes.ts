@@ -84,7 +84,7 @@ export const quoteTranslations = {
   "notifMsg.quotedContent": { tr: "İçeriğini alıntıladı: \"{{preview}}\"", en: "Quoted your post: \"{{preview}}\"" },
   "notifMsg.likedQuote": { tr: "Alıntını beğendi: \"{{preview}}\"", en: "Liked your quote: \"{{preview}}\"" },
   "notifMsg.commentedQuote": { tr: "Alıntına yorum yaptı: \"{{preview}}\"", en: "Commented on your quote: \"{{preview}}\"" },
-  // ---- Topluluğu akışta paylaşma (docs/history/536-*): topluluk sayfasının ⋮ menüsü + pencere ----
+  // ---- Topluluğu akışta paylaşma (docs/history/537-*): topluluk sayfasının ⋮ menüsü + pencere ----
   "quotes.community.menuShare": { tr: "Akışta gönderi olarak paylaş", en: "Share to the feed as a post" },
   "quotes.community.menuSend": { tr: "Kişilere gönder", en: "Send to people" },
   "quotes.community.dialogTitle": { tr: "Akışta paylaş", en: "Share to your feed" },

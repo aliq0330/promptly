@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Users } from "@/components/icons/users";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { StorageImage } from "@/components/ui/storage-media";
@@ -69,7 +69,7 @@ export function SavedItemsView() {
         <DetailBand
           data-saved-band=""
           backdrop={images[0] ? <StorageImage src={images[0].url} alt="" fill sizes="100vw" className="object-cover" /> : undefined}
-          art={<CollageArt images={images} icon={Bookmark} />}
+          art={<CollageArt images={images} icon={BookmarkGlyph} />}
           kicker={<Eyebrow tone="primary">{t("collection.visibilityPrivateShort")} · {t("collection.itemCount", { count: Math.max(items.length, saved.total ?? 0) })}</Eyebrow>}
           title={<DetailTitle>{t("saved.allTitle")}</DetailTitle>}
           byline={<p className="text-body text-text-secondary">{t("saved.subtitle")}</p>}

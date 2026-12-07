@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { ChevronLeft } from "@/components/icons/chevron-left";
 import { Copy } from "@/components/icons/copy";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { ImagePlus } from "@/components/icons/image-plus";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Plug } from "@/components/icons/plug";
 import { PageContainer } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -126,9 +126,9 @@ export function PromptInsightsView() {
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
                 <InsightStatTile className="col-span-2 xl:col-span-1" icon={Copy} label={t("insights.tile.copies")} current={state.data.summary.copies} previous={state.data.summary.prevCopies} days={period} />
                 <InsightStatTile icon={ImagePlus} label={t("insights.tile.results")} current={state.data.summary.results} previous={state.data.summary.prevResults} days={period} />
-                <InsightStatTile icon={Heart} label={t("insights.tile.reactions")} current={state.data.summary.reactions} previous={state.data.summary.prevReactions} days={period} />
-                <InsightStatTile icon={MessageCircle} label={t("insights.tile.comments")} current={state.data.summary.comments} previous={state.data.summary.prevComments} days={period} />
-                <InsightStatTile icon={Bookmark} label={t("insights.tile.saves")} current={state.data.summary.saves} previous={state.data.summary.prevSaves} days={period} />
+                <InsightStatTile icon={HeartGlyph} label={t("insights.tile.reactions")} current={state.data.summary.reactions} previous={state.data.summary.prevReactions} days={period} />
+                <InsightStatTile icon={CommentGlyph} label={t("insights.tile.comments")} current={state.data.summary.comments} previous={state.data.summary.prevComments} days={period} />
+                <InsightStatTile icon={BookmarkGlyph} label={t("insights.tile.saves")} current={state.data.summary.saves} previous={state.data.summary.prevSaves} days={period} />
                 <InsightStatTile
                   className="col-span-2 xl:col-span-1"
                   icon={Plug}

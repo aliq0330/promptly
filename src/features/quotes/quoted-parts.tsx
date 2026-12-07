@@ -26,7 +26,7 @@ export interface QuotedSource {
   id: string;
   content: CommunityPostContent | null;
   skill?: Skill | null;
-  /** Alıntılanan topluluk (docs/history/536-*); yalnız alıntıda gelir, `content` ve `skill` o zaman boştur. */
+  /** Alıntılanan topluluk (docs/history/537-*); yalnız alıntıda gelir, `content` ve `skill` o zaman boştur. */
   community?: CommunityCard | null;
 }
 

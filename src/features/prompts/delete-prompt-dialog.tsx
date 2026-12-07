@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -97,7 +97,7 @@ export function DeletePromptDialog({
             {impact && hasEngagement && (
               <div className="flex items-center gap-3 rounded-lg bg-surface-soft px-4 py-3">
                 <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-surface text-text-secondary">
-                  <Heart size={16} aria-hidden />
+                  <HeartGlyph size={16} aria-hidden />
                 </span>
                 <p className="text-body font-semibold text-text">{t("deletePrompt.engagement", { likes: impact.likeCount, comments: impact.commentCount })}</p>
               </div>
