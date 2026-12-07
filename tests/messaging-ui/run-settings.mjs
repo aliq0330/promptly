@@ -224,6 +224,33 @@ await scenario("12 an old #settings-developer link still opens the hub (no crash
   await page.locator("h1", { hasText: "Ayarlar" }).first().waitFor({ state: "attached" });
 }, { path: "/settings/#settings-developer" });
 
+// Alt alta gelen kartlar birbirine YAPIŞMAZ (Gizlilik → Engellenenler ve Geliştirici → belgeler etiketsiz `SettingsLinkCard` olduğu için üstteki karta değiyordu).
+await scenario("13 stacked cards never touch: Privacy, Developer and the other settings pages keep a gap between consecutive cards", async ({ page, db }) => {
+  const key = (n) => ({ id: "k" + n, name: "Anahtar " + n, prefix: "pmt_Zz9y", scopes: ["read"], kind: "user", created_at: new Date(Date.now() - 864e5).toISOString(), expires_at: null, last_used_at: null, revoked_at: null });
+  for (const withRows of [false, true]) {
+    db.rpc.list_my_api_tokens = () => ({ body: withRows ? [key(1), key(2)] : [] });
+    for (const path of ["/settings/", "/settings/privacy/", "/settings/developer/", "/settings/preferences/", "/settings/calls/", "/settings/legal/", "/settings/danger/", "/settings/notifications/"]) {
+      await page.goto(BASE + path);
+      await page.locator("h1").first().waitFor({ state: "attached" });
+      await page.waitForTimeout(900);
+      const touching = await page.evaluate(() => {
+        const cards = Array.from(document.querySelectorAll(".sx-set-card, [data-access-list] ul")).filter((el) => el.getBoundingClientRect().height > 0);
+        const bad = [];
+        for (let i = 0; i < cards.length; i += 1) for (let j = 0; j < cards.length; j += 1) {
+          const a = cards[i], b = cards[j];
+          if (i === j || a.contains(b) || b.contains(a)) continue;
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          const gap = rb.top - ra.bottom;
+          const overlap = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+          if (gap >= -1.5 && gap < 8 && overlap > 0.6 * Math.min(ra.width, rb.width)) bad.push(`${(a.textContent ?? "").trim().slice(0, 24)} | ${(b.textContent ?? "").trim().slice(0, 24)} gap=${Math.round(gap)}`);
+        }
+        return bad;
+      });
+      assert.deepEqual(touching, [], `${path}: cards touch`);
+    }
+  }
+}, { viewport: { width: 390, height: 844 } });
+
 await server.close();
 await browser.close();
 const failed = results.filter(([s]) => s === "FAIL");
