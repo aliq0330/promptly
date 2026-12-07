@@ -29,7 +29,7 @@ export function SaveButton({
   skillId,
   communityPostId,
   saveCount = 0,
-  size = 16,
+  size = 20,
   className,
 }: {
   promptId?: string;

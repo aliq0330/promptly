@@ -65,7 +65,7 @@ export function QuoteCard({ quote: listed }: { quote: Quote }) {
             {communityFactsLine(t, community)}
           </p>
           {noteLine}
-          {!community.closedAt && <QuotedCommunityJoin card={community} className="relative z-10 pt-1" />}
+          {!community.closedAt && <QuotedCommunityJoin card={community} className="relative z-20 pt-1 focus-within:z-30 [&>div]:items-start" />}
         </ContentCardPost>
       </ContentCard>
     );

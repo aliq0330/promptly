@@ -20,12 +20,12 @@ import type { Quote } from "@/lib/supabase/quotes";
  * `CommentSection` altyapısı yeniden kullanılır (ikinci bir sistem yok). Yazma herkese açık: oturumlu her kullanıcı beğenir/yorumlar
  * (ziyaretçide düğme giriş diyaloğunu açar); hedef gizlenirse ya da engel varsa sunucu reddeder.
  */
-export function QuoteLike({ quote, size = 16 }: { quote: Quote; size?: number }) {
+export function QuoteLike({ quote, size = 20 }: { quote: Quote; size?: number }) {
   return <LikeButton id={quote.id} likeCount={quote.likeCount} contentType="quote" size={size} />;
 }
 
 /** Yorum sayısı + bağlantı (alıntı sayfasının yorumlarına gider); canlı sayaç `comment-count-store`'dan. */
-export function QuoteCommentLink({ quote, size = 16 }: { quote: Quote; size?: number }) {
+export function QuoteCommentLink({ quote, size = 20 }: { quote: Quote; size?: number }) {
   const { t } = useTranslation();
   const delta = useCommentCountDelta(quote.id);
   const count = Math.max(0, quote.commentCount + delta);

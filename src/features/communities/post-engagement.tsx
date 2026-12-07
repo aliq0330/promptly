@@ -32,7 +32,7 @@ import type { CommunityPost } from "@/lib/supabase/communities";
 export type EngageMode = "open" | "join" | "closed";
 
 /** Gönderinin beğeni düğmesi (kart altbilgisi ve sayfa ortak): üye/ziyaretçi → gerçek beğeni; üye olmayan/kapatılmış → açıklayıcı bildirim. */
-export function PostLike({ post, mode, onToast, size = 16 }: { post: CommunityPost; mode: EngageMode; onToast: (message: string) => void; size?: number }) {
+export function PostLike({ post, mode, onToast, size = 20 }: { post: CommunityPost; mode: EngageMode; onToast: (message: string) => void; size?: number }) {
   const { t } = useTranslation();
   if (mode === "open") return <LikeButton id={post.id} likeCount={post.likeCount} contentType="community_post" size={size} />;
   const blockedReason = mode === "join" ? t("communities.post.engage.joinToLike") : t("communities.post.engage.closed");
@@ -51,7 +51,7 @@ export function PostLike({ post, mode, onToast, size = 16 }: { post: CommunityPo
 }
 
 /** Gönderi yorum sayısı + bağlantı (başvuru sayfasının yorumlarına gider); canlı sayaç `comment-count-store`'dan. */
-export function PostCommentLink({ post, size = 16 }: { post: CommunityPost; size?: number }) {
+export function PostCommentLink({ post, size = 20 }: { post: CommunityPost; size?: number }) {
   const { t } = useTranslation();
   const delta = useCommentCountDelta(post.id);
   const count = Math.max(0, post.commentCount + delta);

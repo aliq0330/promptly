@@ -12,7 +12,7 @@ export function LikeButton({
   id,
   likeCount,
   contentType = "prompt",
-  size = 16,
+  size = 20,
   className,
   tone,
 }: {

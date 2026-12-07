@@ -136,6 +136,17 @@ await scenario("5. Akışta topluluk alıntı kartı: 'Topluluk' etiketi, not, '
   await pub.getByRole("button", { name: /topluluğuna katıl$/ }).click();
   await pub.getByRole("button", { name: /Katıldın/ }).waitFor();
   assert.equal(calls(db, "join_community", "RPC").length, 1);
+  // "Katıldın ▾" menüsü kartın altbilgisinin ÜSTÜNDE açılır (beğeni/yorum simgeleri menü satırını örtmez) ve düğme sola yaslıdır.
+  const joined = pub.getByRole("button", { name: /Katıldın/ });
+  const jb = await joined.boundingBox();
+  const cb = await pub.boundingBox();
+  assert.ok(jb.x - cb.x < 40, "üyelik düğmesi sola yaslı");
+  await joined.click();
+  const leave = page.getByRole("menuitem").first();
+  await leave.waitFor();
+  const onTop = await leave.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && el.contains(hit); });
+  assert.equal(onTop, true, "menü satırı altbilginin üstünde");
+  await page.keyboard.press("Escape");
   const res = page.locator("main article").filter({ hasText: "Kapalı ama güzel" }).first();
   await res.waitFor();
   assert.match(await res.locator("[data-quote-community-facts]").innerText(), /^Kapalı · /);
@@ -180,6 +191,18 @@ await scenario("8. İngilizce + telefon: menü, pencere ve kart çevrilmiş, yat
   await page.locator("[data-menu-item='community-share-feed']").click();
   await page.getByText("Share to your feed").waitFor();
   await page.getByRole("button", { name: "Share", exact: true }).waitFor();
+  // Kısa telefonda da (alt kart %75 yükseklikle sınırlı) Paylaş düğmesi ve not alanı kartın İÇİNDE, görünür alanda kalır.
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.waitForTimeout(600);
+  const fits = await page.evaluate(() => {
+    const card = document.querySelector("[data-community-quote]").getBoundingClientRect();
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.top >= card.top - 1 && r.bottom <= card.bottom + 1 && r.bottom <= window.innerHeight; };
+    const b = document.querySelector("[data-community-quote-submit]").getBoundingClientRect();
+    return { card: [card.top, card.bottom], btn: [b.top, b.bottom], vh: window.innerHeight, submit: inside(document.querySelector("[data-community-quote-submit]")), cardFits: card.bottom <= window.innerHeight };
+  });
+  assert.equal(fits.submit, true, "Paylaş düğmesi kartın içinde ve görünür " + JSON.stringify(fits));
+  assert.equal(fits.cardFits, true);
+  await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
   await page.goto(`${BASE}/discover`);
   const card = page.locator("main article").filter({ hasText: "Bakmanı öneririm" }).first();

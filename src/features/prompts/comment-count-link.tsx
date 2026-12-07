@@ -35,7 +35,7 @@ export function CommentCountLink({
   skillId,
   spaceId,
   baseCount,
-  size = 16,
+  size = 20,
   className,
 }: {
   promptId?: string;

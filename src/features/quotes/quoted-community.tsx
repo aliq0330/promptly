@@ -12,6 +12,7 @@ import { GroupAvatar } from "@/features/groups/group-avatar";
 import { useToast } from "@/features/groups/use-toast";
 import { ContentTypePill } from "@/features/content/content-type-label";
 import { communityHref, VISIBILITY_LABEL_KEYS } from "@/lib/communities";
+import { cn } from "@/lib/utils";
 import { memberCountText } from "@/lib/group-labels";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchMyJoinStatus } from "@/lib/supabase/communities";
@@ -27,9 +28,9 @@ import type { GroupRole } from "@/types";
 export type CommunityPreview = Pick<CommunityCard, "id" | "name" | "avatarUrl" | "coverUrl" | "coverColor" | "visibility" | "memberCount">;
 
 /** Kartın görseli: topluluğun kapağı + ortada avatarı (Hub kartıyla aynı). */
-export function QuotedCommunityArt({ card }: { card: Pick<CommunityPreview, "name" | "avatarUrl" | "coverUrl" | "coverColor"> }) {
+export function QuotedCommunityArt({ card, compact }: { card: Pick<CommunityPreview, "name" | "avatarUrl" | "coverUrl" | "coverColor">; compact?: boolean }) {
   return (
-    <div data-quote-community-art="" className="relative aspect-[16/9] w-full">
+    <div data-quote-community-art="" className={cn("relative w-full", compact ? "aspect-[3/1]" : "aspect-[16/9]")}>
       <CommunityCover coverUrl={card.coverUrl} coverColor={card.coverColor} avatarUrl={card.avatarUrl} className="absolute inset-0 h-full sm:h-full" />
       <span className="absolute inset-0 grid place-items-center">
         <span className="inline-flex rounded-lg border-[3px] border-surface bg-surface shadow-card">

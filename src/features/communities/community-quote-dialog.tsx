@@ -36,43 +36,34 @@ export function CommunityQuoteDialog({ card, onClose }: { card: CommunityPreview
     }
   }
 
+  const footerClass = "flex shrink-0 justify-end gap-2 border-t border-border-soft px-5 py-3";
   return (
     <Modal onClose={() => !busy && onClose()} labelledBy="community-quote-title">
-      <DialogShell data-community-quote="" className="w-full max-w-sm space-y-4 rounded-lg card-flat p-5 shadow-pop">
-        <div>
+      <DialogShell data-community-quote="" className="flex w-full max-w-sm flex-col overflow-hidden">
+        <div className="shrink-0 px-5 pt-5">
           <h2 id="community-quote-title" className="text-body font-semibold text-text">
             {t("quotes.community.dialogTitle")}
           </h2>
           <p className="mt-1 text-small text-text-muted">{t("quotes.community.dialogHint")}</p>
         </div>
 
-        <div data-community-quote-preview="" className="overflow-hidden rounded-md card-soft">
-          <QuotedCommunityArt card={card} />
-          <div className="space-y-1 p-3">
-            <div className="flex items-center gap-2">
-              <QuotedCommunityKicker />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div data-community-quote-preview="" className="overflow-hidden rounded-md card-soft">
+            <QuotedCommunityArt card={card} compact />
+            <div className="space-y-1 p-3">
+              <div className="flex items-center gap-2">
+                <QuotedCommunityKicker />
+              </div>
+              <p className="text-body font-semibold text-text">{card.name}</p>
+              <p className="text-caption font-semibold text-text-secondary">{communityFactsLine(t, card)}</p>
             </div>
-            <p className="text-body font-semibold text-text">{card.name}</p>
-            <p className="text-caption font-semibold text-text-secondary">{communityFactsLine(t, card)}</p>
           </div>
-        </div>
 
-        {quoteId ? (
-          <div className="space-y-3">
+          {quoteId ? (
             <p role="status" data-community-quote-done="" className="text-small font-medium text-success">
               {t("quotes.community.done")}
             </p>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-                {t("common.close")}
-              </Button>
-              <Link href={quoteHref(quoteId)} className={buttonClassName({ size: "sm" })}>
-                {t("quotes.community.openPost")}
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <>
+          ) : (
             <div>
               <label htmlFor="community-quote-note" className={fieldLabelClassName}>
                 {t("quotes.community.noteLabel")}
@@ -91,17 +82,33 @@ export function CommunityQuoteDialog({ card, onClose }: { card: CommunityPreview
               <p className="mt-1 text-right text-caption text-text-muted">
                 {note.length}/{QUOTE_NOTE_MAX}
               </p>
+              {error && (
+                <div className="mt-2">
+                  <InlineAlert>{error}</InlineAlert>
+                </div>
+              )}
             </div>
-            {error && <InlineAlert>{error}</InlineAlert>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>
-                {t("common.cancel")}
-              </Button>
-              <Button type="button" size="sm" onClick={() => void submit()} disabled={busy} data-community-quote-submit="">
-                {busy ? t("common.loading") : t("quotes.community.submit")}
-              </Button>
-            </div>
-          </>
+          )}
+        </div>
+
+        {quoteId ? (
+          <div className={footerClass}>
+            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+              {t("common.close")}
+            </Button>
+            <Link href={quoteHref(quoteId)} className={buttonClassName({ size: "sm" })}>
+              {t("quotes.community.openPost")}
+            </Link>
+          </div>
+        ) : (
+          <div className={footerClass}>
+            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="button" size="sm" onClick={() => void submit()} disabled={busy} data-community-quote-submit="">
+              {busy ? t("common.loading") : t("quotes.community.submit")}
+            </Button>
+          </div>
         )}
       </DialogShell>
     </Modal>
