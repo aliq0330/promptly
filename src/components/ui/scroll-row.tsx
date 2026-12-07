@@ -47,7 +47,7 @@ export const ScrollRow = forwardRef<HTMLElement, ScrollRowProps>(function Scroll
         data-fade-prev={canPrev ? "" : undefined}
         data-fade-next={canNext ? "" : undefined}
         className={cn(
-          "scroll-row-fade scrollbar-none flex touch-pan-x overflow-x-auto overscroll-x-contain",
+          "scroll-row-fade scrollbar-none flex touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain",
           "pointer-fine:data-scrollable:cursor-grab data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none data-dragging:*:pointer-events-none",
           className,
         )}
