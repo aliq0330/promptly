@@ -29,6 +29,10 @@ test("rol değişikliği cümleleri (docs/history/305-*) topluluk adı çevrilme
   assert.deepEqual(JSON.parse(run('"Neon Kulübü" topluluğunda rolün üye olarak değiştirildi.')), { key: "notifMsg.communityRoleMember", params: { name: "Neon Kulübü", preview: "" } });
 });
 
+test("topluluğu akışta paylaşma bildirimi (docs/history/537-*) topluluk adı korunarak doğru anahtara düşer", () => {
+  assert.deepEqual(JSON.parse(run('"Tasarım Atölyesi" topluluğunu akışında paylaştı.')), { key: "notifMsg.communityQuoted", params: { name: "Tasarım Atölyesi", preview: "" } });
+});
+
 test("an attachment-only comment (empty quoted preview, docs/history/308-*) reads naturally in both languages", () => {
   assert.equal(withoutEmptyPreview('Yorumuna yanıt verdi: ""'), "Yorumuna yanıt verdi.");
   assert.equal(withoutEmptyPreview('Yorumuna yanıt verdi: "selam"'), 'Yorumuna yanıt verdi: "selam"');

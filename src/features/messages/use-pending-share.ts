@@ -17,6 +17,7 @@ import { useRealRequests } from "@/features/requests/real-requests-provider";
 import { useRealWorkflows } from "@/features/workflows/real-workflows-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fetchCommunityPostById } from "@/lib/supabase/communities";
+import { fetchCommunityCards } from "@/lib/supabase/chat-groups";
 import { fetchPresetById } from "@/lib/supabase/presets";
 import { fetchQuoteById } from "@/lib/supabase/quotes";
 import { fetchSpace } from "@/lib/supabase/spaces";
@@ -32,11 +33,12 @@ export interface ShareParams {
   spaceId: string | null;
   skillId: string | null;
   quoteId: string | null;
+  communityId: string | null;
 }
 
 export type PendingShare =
   | { type: "prompt" | "request"; id: string; title: string }
-  | { type: "workflow" | "preset" | "space" | "skill" | "community_post" | "quote"; id: string; title: string; resolved: boolean };
+  | { type: "workflow" | "preset" | "space" | "skill" | "community_post" | "quote" | "community"; id: string; title: string; resolved: boolean };
 
 /** Adres parametrelerini okur (dock'ta sohbet adresten gelmez — `null` verilir, paylaşım yok). */
 export function readShareParams(params: URLSearchParams | null): ShareParams {
@@ -49,6 +51,7 @@ export function readShareParams(params: URLSearchParams | null): ShareParams {
     spaceId: params?.get("shareSpaceId") ?? null,
     skillId: params?.get("shareSkillId") ?? null,
     quoteId: params?.get("shareQuoteId") ?? null,
+    communityId: params?.get("shareCommunityId") ?? null,
   };
 }
 
@@ -60,9 +63,10 @@ interface FetchedTitles {
   space: string | null;
   skill: string | null;
   quote: string | null;
+  community: string | null;
 }
 
-const EMPTY: FetchedTitles = { content: null, workflow: null, preset: null, post: null, space: null, skill: null, quote: null };
+const EMPTY: FetchedTitles = { content: null, workflow: null, preset: null, post: null, space: null, skill: null, quote: null, community: null };
 
 export function usePendingShare(share: ShareParams): { pendingShare: PendingShare | null; dismissShare: () => void } {
   const { t } = useTranslation();
@@ -72,7 +76,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
   const { getCached: getCachedPreset } = useRealPresets();
   const [fetched, setFetched] = useState<FetchedTitles>(EMPTY);
   const [dismissed, setDismissed] = useState(false);
-  const { promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId } = share;
+  const { promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId, communityId } = share;
 
   // Yeni bir paylaşım bağlantısı: başlıklar sıfırlanır; önbellekte yoksa gerçek okuma yapılır.
   useEffect(() => {
@@ -113,11 +117,18 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
           if (result) set({ skill: result.title });
         })
         .catch(() => undefined);
+    } else if (communityId) {
+      // Topluluk (docs/history/537-*): ad topluluk kartından gelir (`chat_groups` satırı üye olmayana okunmaz); görülemeyen/tamamen kapalı topluluğun adı gelmez ve gönderilemez.
+      fetchCommunityCards([communityId])
+        .then((cards) => {
+          if (cards[0]) set({ community: cards[0].name });
+        })
+        .catch(() => undefined);
     } else if (quoteId) {
       // Alıntı (docs/history/501-*): başlık alıntılanan içeriğin başlığıdır; okunamıyorsa (silindi/gizlendi/engel) başlık gelmez ve gönderilemez.
       fetchQuoteById(quoteId)
         .then((result) => {
-          const title = result ? (result.content ? summarizeContent(result.content).title : (result.skill?.title ?? null)) : null;
+          const title = result ? (result.content ? summarizeContent(result.content).title : (result.skill?.title ?? result.community?.name ?? null)) : null;
           if (title) set({ quote: title });
         })
         .catch(() => undefined);
@@ -134,7 +145,7 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId]);
+  }, [promptId, requestId, workflowId, presetId, postId, spaceId, skillId, quoteId, communityId]);
 
   const dismissShare = useCallback(() => setDismissed(true), []);
 
@@ -163,6 +174,8 @@ export function usePendingShare(share: ShareParams): { pendingShare: PendingShar
               ? { type: "space", id: spaceId, title: fetched.space ?? loading, resolved: Boolean(fetched.space) }
               : skillId
                 ? { type: "skill", id: skillId, title: fetched.skill ?? loading, resolved: Boolean(fetched.skill) }
+                : communityId
+                  ? { type: "community", id: communityId, title: fetched.community ?? loading, resolved: Boolean(fetched.community) }
                 : quoteId
                   ? { type: "quote", id: quoteId, title: fetched.quote ?? loading, resolved: Boolean(fetched.quote) }
               : postId

@@ -21,10 +21,11 @@ import { MessageActionSheet } from "./message-action-sheet";
 import { useAnchoredPopover } from "./use-anchored-popover";
 import { useLongPress } from "./use-long-press";
 import { canEditOrDeleteMessage } from "./message-time-limit";
-import { SharedCommunityPostCard, SharedQuoteCard, SharedPromptCard, SharedPresetCard, SharedRequestCard, SharedSkillCard, SharedSpaceCard, SharedWorkflowCard } from "./shared-content-card";
+import { SharedCommunityCard, SharedCommunityPostCard, SharedQuoteCard, SharedPromptCard, SharedPresetCard, SharedRequestCard, SharedSkillCard, SharedSpaceCard, SharedWorkflowCard } from "./shared-content-card";
 import { parseSpaceShareBody } from "./space-share-format";
 import { parseSkillShareBody } from "./skill-share-format";
 import { parseQuoteShareBody } from "./quote-share-format";
+import { parseCommunityShareBody } from "./community-share-format";
 import { parseWorkflowShareBody } from "./workflow-share-format";
 import { parsePresetShareBody } from "./preset-share-format";
 import { parseCommunityPostShareBody } from "./community-post-share-format";
@@ -154,7 +155,9 @@ export function MessageBubble({
     !message.sharedPromptId && !message.sharedRequestId && !workflowShare && !presetShare && !spaceShare && !skillShare ? parseCommunityPostShareBody(message.body) : null;
   const quoteShare =
     !message.sharedPromptId && !message.sharedRequestId && !workflowShare && !presetShare && !spaceShare && !skillShare && !postShare ? parseQuoteShareBody(message.body) : null;
-  const displayBody = workflowShare ? workflowShare.note : presetShare ? presetShare.note : spaceShare ? spaceShare.note : skillShare ? skillShare.note : postShare ? postShare.note : quoteShare ? quoteShare.note : message.body;
+  const communityShare =
+    !message.sharedPromptId && !message.sharedRequestId && !workflowShare && !presetShare && !spaceShare && !skillShare && !postShare && !quoteShare ? parseCommunityShareBody(message.body) : null;
+  const displayBody = communityShare ? communityShare.note : workflowShare ? workflowShare.note : presetShare ? presetShare.note : spaceShare ? spaceShare.note : skillShare ? skillShare.note : postShare ? postShare.note : quoteShare ? quoteShare.note : message.body;
 
   const repliedItem = useRepliedItem(replyPreview);
   const replyPreviewText = replyPreview ? describeReplied(replyPreview, t, repliedItem.title) : null;
@@ -453,6 +456,7 @@ export function MessageBubble({
             {skillShare && <SharedSkillCard skillId={skillShare.id} />}
             {postShare && <SharedCommunityPostCard postId={postShare.id} />}
             {quoteShare && <SharedQuoteCard quoteId={quoteShare.id} />}
+            {communityShare && <SharedCommunityCard communityId={communityShare.id} />}
             {message.attachments.length > 0 && <BubbleImages attachments={message.attachments} isMe={isMe} />}
             {message.announcementId && displayBody && (
               <Link

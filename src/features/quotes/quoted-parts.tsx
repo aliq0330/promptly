@@ -10,6 +10,7 @@ import { OutputPosterPreview, OutputThumbnailStrip } from "@/features/prompts/mu
 import { PlayableCardArt } from "@/features/prompts/playable-card-art";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { CommunityPostContent } from "@/lib/supabase/communities";
+import type { CommunityCard } from "@/lib/supabase/chat-groups";
 import type { Skill } from "@/types";
 
 /**
@@ -25,6 +26,8 @@ export interface QuotedSource {
   id: string;
   content: CommunityPostContent | null;
   skill?: Skill | null;
+  /** Alıntılanan topluluk (docs/history/537-*); yalnız alıntıda gelir, `content` ve `skill` o zaman boştur. */
+  community?: CommunityCard | null;
 }
 
 /** Kartın görseli: içeriğin çıktısı/kapağı/yazısı; Skill'de özet; içerik gittiyse "artık görünmüyor". */
