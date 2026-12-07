@@ -4,6 +4,7 @@ import { fetchRequestsByIds } from "./requests";
 import { fetchWorkflowsByIds } from "./workflows";
 import { fetchPresetsByIds } from "./presets";
 import { fetchSkillsByIds } from "./skills";
+import { fetchCommunityCards, type CommunityCard } from "./chat-groups";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { translateForRuntime } from "@/lib/i18n/runtime";
 import type { CommunityPostContent, CommunityPostType } from "./communities";
@@ -18,7 +19,7 @@ export const QUOTE_NOTE_MAX = 500;
  * silindi) sunucu alıntıyı hiç döndürmez — `content` boş kalması yalnız ikinci istek arasında kaybolan içerik içindir.
  */
 /** Alıntılanabilen içerik türleri: topluluk türleri + Skill (docs/history/394-*; Skill topluluğa duyurulmaz, yalnız akışta alıntılanır). */
-export type QuoteContentType = CommunityPostType | "skill";
+export type QuoteContentType = CommunityPostType | "skill" | "community";
 
 export interface Quote {
   id: string;
@@ -28,6 +29,8 @@ export interface Quote {
   content: CommunityPostContent | null;
   /** Yalnız `contentType === "skill"`: alıntılanan Skill (içerik gittiyse `null`; `content` Skill için hep `null`). */
   skill: Skill | null;
+  /** Yalnız `contentType === "community"`: alıntılanan topluluğun KARTI (docs/history/536-*; `content` ve `skill` hep `null`). */
+  community: CommunityCard | null;
   note: string | null;
   likeCount: number;
   commentCount: number;
@@ -95,14 +98,16 @@ export async function fetchQuotesByIds(ids: string[]): Promise<Quote[]> {
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as QuoteCardRow[];
   const idsOf = (type: QuoteContentType) => [...new Set(rows.filter((row) => row.content_type === type).map((row) => row.target_id))];
-  const [prompts, requests, workflows, presets, skills] = await Promise.all([
+  const [prompts, requests, workflows, presets, skills, communities] = await Promise.all([
     fetchPromptsByIds(idsOf("prompt")),
     fetchRequestsByIds(idsOf("request")),
     fetchWorkflowsByIds(idsOf("workflow")),
     fetchPresetsByIds(idsOf("preset")),
     fetchSkillsByIds(idsOf("skill")),
+    fetchCommunityCards(idsOf("community")),
   ]);
   const skillById = new Map(skills.map((skill) => [skill.id, skill]));
+  const communityById = new Map(communities.map((card) => [card.id, card]));
   const content = new Map<string, CommunityPostContent>();
   for (const data of prompts) content.set(`prompt-${data.id}`, { type: "prompt", data });
   for (const data of requests) content.set(`request-${data.id}`, { type: "request", data });
@@ -112,8 +117,9 @@ export async function fetchQuotesByIds(ids: string[]): Promise<Quote[]> {
   const byId = new Map<string, Quote>();
   for (const row of rows) {
     const skill = row.content_type === "skill" ? (skillById.get(row.target_id) ?? null) : null;
-    const target = row.content_type === "skill" ? null : (content.get(`${row.content_type}-${row.target_id}`) ?? null);
-    if (!target && !skill) continue;
+    const community = row.content_type === "community" ? (communityById.get(row.target_id) ?? null) : null;
+    const target = row.content_type === "skill" || row.content_type === "community" ? null : (content.get(`${row.content_type}-${row.target_id}`) ?? null);
+    if (!target && !skill && !community) continue;
     byId.set(row.id, {
       id: row.id,
       author: mapAuthor(row),
@@ -121,6 +127,7 @@ export async function fetchQuotesByIds(ids: string[]): Promise<Quote[]> {
       targetId: row.target_id,
       content: target,
       skill,
+      community,
       note: row.note,
       likeCount: row.like_count ?? 0,
       commentCount: row.comment_count ?? 0,

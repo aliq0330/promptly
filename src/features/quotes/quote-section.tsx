@@ -98,8 +98,8 @@ export function QuoteSection({
     }
     if (pending.length > 0) {
       const names = new Map(communities.list.map((community) => [community.id, community.name]));
-      // Topluluk başvurusu Skill'i kabul etmez (seçici zaten gizli); tip burada daralır.
-      if (type === "skill") return setBusy(false);
+      // Topluluk başvurusu Skill ve Topluluk alıntısını kabul etmez (seçici zaten gizli); tip burada daralır.
+      if (type === "skill" || type === "community") return setBusy(false);
       const next = await announceToCommunities(type, contentId, { ...selection, communityIds: pending }, names);
       setResults((previous) => [...(previous ?? []).filter((old) => !next.some((result) => result.communityId === old.communityId)), ...next]);
     }

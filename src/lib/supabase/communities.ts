@@ -557,6 +557,19 @@ export async function fetchMyCommunityMembership(groupId: string, userId: string
   };
 }
 
+/**
+ * Bir topluluk kartındaki üyelik düğmesi için KENDİ durumum (docs/history/536-*): üyeysem rol, değilsem bekleyen başvurum var mı.
+ * İki okuma da yalnız kendi satırımdır (RLS); `chat_groups` satırı üye olmayana okunmadığı için başka bir yoldan bakılmaz.
+ */
+export async function fetchMyJoinStatus(groupId: string, userId: string): Promise<{ status: "member" | "requested" | "none"; role: GroupRole | null }> {
+  const member = await supabase.from("conversation_members").select("role").eq("conversation_id", groupId).eq("user_id", userId).maybeSingle();
+  if (member.error) throw toGroupError(member.error);
+  if (member.data) return { status: "member", role: (member.data as { role: GroupRole }).role };
+  const pending = await supabase.from("chat_group_join_requests").select("id").eq("group_id", groupId).eq("user_id", userId).eq("status", "pending").maybeSingle();
+  if (pending.error) throw toGroupError(pending.error);
+  return { status: pending.data ? "requested" : "none", role: null };
+}
+
 /** Yalnız kendi üyelik satırım (RLS); "0 satır" başarı sayılmaz. */
 export async function setCommunityNotifyPrefs(groupId: string, userId: string, level: CommunityNotifyLevel, mutedUntil: string | null): Promise<void> {
   const { data, error } = await supabase

@@ -622,6 +622,7 @@ export const communityTranslations = {
 
   // ---- Bildirim cümleleri (sunucu Türkçe yazar; istemci dile göre çevirir) ----
   "notifMsg.communityAnnouncement": { tr: "“{{name}}” topluluğunda yeni duyuru: “{{preview}}”", en: "New announcement in “{{name}}”: “{{preview}}”" },
+  "notifMsg.communityQuoted": { tr: "“{{name}}” topluluğunu akışında paylaştı.", en: "shared “{{name}}” to their feed." },
   "notifMsg.communityEvent": { tr: "“{{name}}” topluluğunda yeni etkinlik: “{{preview}}”", en: "New event in “{{name}}”: “{{preview}}”" },
   "notifMsg.communityEventUpdated": { tr: "“{{name}}” topluluğundaki “{{preview}}” etkinliği güncellendi.", en: "The event “{{preview}}” in “{{name}}” was updated." },
   "notifMsg.communityEventCancelled": { tr: "“{{name}}” topluluğundaki “{{preview}}” etkinliği iptal edildi.", en: "The event “{{preview}}” in “{{name}}” was cancelled." },

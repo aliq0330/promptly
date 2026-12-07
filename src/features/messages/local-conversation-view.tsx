@@ -773,7 +773,8 @@ export function LocalConversationView({ dock }: { dock?: DockHandlers & { conver
     (pendingShare?.type === "space" && !pendingShare.resolved) ||
     (pendingShare?.type === "skill" && !pendingShare.resolved) ||
     (pendingShare?.type === "community_post" && !pendingShare.resolved) ||
-    (pendingShare?.type === "quote" && !pendingShare.resolved);
+    (pendingShare?.type === "quote" && !pendingShare.resolved) ||
+    (pendingShare?.type === "community" && !pendingShare.resolved);
 
   /** The finished `body` for an outgoing message — workflow/preset shares have no embed column (Bölüm 9.52), so they're composed into the text itself. */
   function composeOutgoingBody(trimmed: string): string | undefined {

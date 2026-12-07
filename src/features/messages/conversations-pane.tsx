@@ -99,7 +99,9 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
   const shareSkillId = searchParams.get("shareSkillId");
   // Alıntı da aynı yolla (düz metin bloğu, docs/history/501-*).
   const shareQuoteId = searchParams.get("shareQuoteId");
-  const isSharing = Boolean(sharePromptId || shareRequestId || shareWorkflowId || sharePresetId || sharePostId || shareSkillId || shareQuoteId);
+  // Topluluk da aynı yolla (düz metin bloğu, docs/history/536-*).
+  const shareCommunityId = searchParams.get("shareCommunityId");
+  const isSharing = Boolean(sharePromptId || shareRequestId || shareWorkflowId || sharePresetId || sharePostId || shareSkillId || shareQuoteId || shareCommunityId);
   const shareQuery = sharePromptId
     ? `sharePromptId=${sharePromptId}`
     : shareRequestId
@@ -114,7 +116,9 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
               ? `shareSkillId=${shareSkillId}`
               : shareQuoteId
                 ? `shareQuoteId=${shareQuoteId}`
-                : undefined;
+                : shareCommunityId
+                  ? `shareCommunityId=${shareCommunityId}`
+                  : undefined;
 
   const activeId = pathname.startsWith("/messages/local") ? searchParams.get("id") : null;
 

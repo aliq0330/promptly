@@ -34,7 +34,10 @@ import { STATUS_LABELS, STATUS_VARIANTS } from "@/features/requests/request-card
 import { presetHref, promptHref, requestHref, skillHref, workflowHref } from "@/lib/utils";
 import { fetchCommunityPostById, type CommunityPost } from "@/lib/supabase/communities";
 import { summarizeContent } from "@/features/communities/content-summary";
-import { postPageHref } from "@/lib/communities";
+import { communityHref, postPageHref } from "@/lib/communities";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
+import { communityFactsLine, QuotedCommunityArt, QuotedCommunityJoin } from "@/features/quotes/quoted-community";
+import { fetchCommunityCard, type CommunityCard } from "@/lib/supabase/communities";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { Preset, Prompt, PromptMedia, PromptRequest, Skill, Workflow } from "@/types";
 import { StorageImage } from "@/components/ui/storage-media";
@@ -65,6 +68,7 @@ function SharedCard({
   hiddenMessage,
   testId,
   save,
+  action,
 }: {
   state: "loading" | "hidden" | "ready";
   href: string;
@@ -82,6 +86,8 @@ function SharedCard({
   hiddenMessage?: string;
   testId?: string;
   save?: SaveTarget;
+  /** A kind-specific primary action (a community's "Katıl"): takes the open button's place; the open link becomes a secondary one. */
+  action?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   if (state === "hidden") {
@@ -127,7 +133,8 @@ function SharedCard({
         </span>
       </Link>
       <div className="flex items-center gap-2 px-0.5 pb-0.5">
-        <Link href={href} className={buttonClassName({ className: "h-11 flex-1 gap-1.5" })} data-shared-open>
+        {action && state === "ready" && <div className="min-w-0 flex-1">{action}</div>}
+        <Link href={href} className={buttonClassName({ variant: action && state === "ready" ? "outline" : "primary", className: cn("h-11 gap-1.5", !(action && state === "ready") && "flex-1") })} data-shared-open>
           {openLabel}
           <ArrowUpRight size={16} aria-hidden />
         </Link>
@@ -287,9 +294,34 @@ export function SharedQuoteCard({ quoteId }: { quoteId: string }) {
       typeLabel={t("quotes.badge")}
       ownerName={quote?.author.displayName}
       thumbnail={summary?.media[0]}
-      title={summary?.title ?? quote?.skill?.title}
-      description={quote?.note ?? summary?.description}
+      title={summary?.title ?? quote?.skill?.title ?? quote?.community?.name}
+      description={quote?.note ?? summary?.description ?? quote?.community?.description}
       openLabel={t("quotes.card.open")}
+    />
+  );
+}
+
+/**
+ * A message's shared-community card (docs/history/536-*) — found by id from the plain-text share block (`community-share-format.ts`). The card is the community's
+ * PUBLIC card (`community_cards`: name, cover picture, visibility, member count — a "Kapalı" community's card is readable by everyone, its content is not); the
+ * recipient can join / request to join right here (`CommunityJoinButton`). A community that is gone or fully private is the "hidden or removed" card.
+ */
+export function SharedCommunityCard({ communityId }: { communityId: string }) {
+  const { t } = useTranslation();
+  const { value: card, settled } = useSharedItem<CommunityCard>(null, () => fetchCommunityCard(communityId), communityId);
+  return (
+    <SharedCard
+      state={settled && !card ? "hidden" : card ? "ready" : "loading"}
+      href={communityHref(communityId)}
+      icon={CommunityGlyph}
+      typeLabel={t("groups.page.eyebrow")}
+      title={card?.name}
+      ownerName={card ? communityFactsLine(t, card) : undefined}
+      cover={card ? <QuotedCommunityArt card={card} /> : undefined}
+      description={card?.description}
+      openLabel={t("quotes.page.openCommunity")}
+      testId="community"
+      action={card && !card.closedAt ? <QuotedCommunityJoin card={card} size="md" className="[&_button]:w-full [&_a]:w-full" /> : undefined}
     />
   );
 }

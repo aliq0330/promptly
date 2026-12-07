@@ -34,6 +34,8 @@ import { fetchPromptForExport } from "@/lib/supabase/prompt-exchange";
 import { summarizeContent } from "@/features/communities/content-summary";
 import { quoteHref } from "@/lib/quotes";
 import type { Quote } from "@/lib/supabase/quotes";
+import type { CommunityCard } from "@/lib/supabase/chat-groups";
+import { communityHref } from "@/lib/communities";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 import type { IconComponent } from "@/components/icons/icon";
 
@@ -48,7 +50,9 @@ export type ShareModalTarget =
   /** Bir topluluk gönderisi (başvuru): önizleme çağıran tarafından hazırlanır; bağlantı gönderinin kendi sayfasıdır. */
   | { contentType: "community_post"; postId: string; title: string; description: string; thumbnailUrl: string | null; badgeLabel: string; href: string }
   /** Bir içeriğin ALINTISI (docs/history/217-*): bağlantı alıntının kendi sayfasıdır. */
-  | { contentType: "quote"; quote: Quote };
+  | { contentType: "quote"; quote: Quote }
+  /** Bir topluluğun kendisi (docs/history/536-*): topluluk sayfasının ⋮ menüsündeki "Kişilere gönder" — yalnız kişiler + bağlantı (hikâye/Space/koleksiyon/dışa aktarma yok). */
+  | { contentType: "community"; community: Pick<CommunityCard, "id" | "name" | "description" | "avatarUrl"> };
 
 interface SharePreview {
   id: string;
@@ -163,14 +167,30 @@ function getSharePreview(target: ShareModalTarget, t: (key: TranslationKey) => s
     const summary = quote.content ? summarizeContent(quote.content) : null;
     return {
       id: quote.id,
-      title: summary?.title ?? t("quotes.badge"),
-      description: quote.note ?? summary?.description ?? "",
-      thumbnailUrl: summary?.media[0]?.url ?? null,
-      badgeLabel: summary ? `${t("quotes.badge")} · ${t(summary.typeLabelKey)}` : t("quotes.badge"),
+      title: summary?.title ?? quote.community?.name ?? t("quotes.badge"),
+      description: quote.note ?? summary?.description ?? quote.community?.description ?? "",
+      thumbnailUrl: summary?.media[0]?.url ?? quote.community?.avatarUrl ?? null,
+      badgeLabel: summary ? `${t("quotes.badge")} · ${t(summary.typeLabelKey)}` : quote.community ? `${t("quotes.badge")} · ${t("groups.page.eyebrow")}` : t("quotes.badge"),
       badgeVariant: "neutral",
       href: quoteHref(quote.id),
       // Alıntının kendisi sohbete gönderilebilir (docs/history/501-*): normal gönderilerdeki gibi önce kişiler.
       messageParam: `shareQuoteId=${quote.id}`,
+      directLink: true,
+      storyLink: null,
+    };
+  }
+  if (target.contentType === "community") {
+    const community = target.community;
+    return {
+      id: community.id,
+      title: community.name,
+      description: community.description ?? "",
+      thumbnailUrl: community.avatarUrl,
+      badgeLabel: t("groups.page.eyebrow"),
+      badgeVariant: "neutral",
+      href: communityHref(community.id),
+      messageParam: `shareCommunityId=${community.id}`,
+      // Topluluğun adresi zaten herkese açık bir sayfadır (kapalı topluluğun KARTI da); statik paylaşım sayfasına çevrilmez.
       directLink: true,
       storyLink: null,
     };

@@ -42,7 +42,11 @@ import { CommunityStrip } from "./community-strip";
 import { OnlineCountText } from "@/features/presence/presence-ui";
 import { useCommunityPresenceCount } from "@/features/presence/community-presence";
 import { CommunityCover } from "./community-cover";
+import { QuoteGlyph } from "@/components/icons/quote-glyph";
+import { Send } from "@/components/icons/send";
 import { MemberInviteDialog } from "./member-invite-dialog";
+import { CommunityQuoteDialog } from "./community-quote-dialog";
+import { ShareModal } from "@/features/prompts/share-modal";
 import { Eyebrow } from "@/features/content/detail-parts";
 import { accessibleTabs, communityChatHref, communityHref, communityTopicLabelKey, resolveCommunityView, type CommunityTab } from "@/lib/communities";
 import { can, canInviteMembers, leaveOutcome } from "@/lib/chat-groups";
@@ -108,6 +112,8 @@ function CommunityPageInner() {
   const { openReport } = useReport();
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  // Topluluğu akışta paylaş / kişilere gönder (docs/history/536-*): iki ayrı pencere, ikisi de yalnız ⋮ menüsünden açılır.
+  const [shareDialog, setShareDialog] = useState<"feed" | "people" | null>(null);
 
   function goTab(next: CommunityTab, section?: string) {
     if (id) router.replace(communityHref(id, next, section));
@@ -224,6 +230,29 @@ function CommunityPageInner() {
             <DropdownMenu label={t("communities.menu.label")} triggerClassName={cn(HUB_BAND_MENU_BUTTON_CLASS, HUB_BAND_MENU_BUTTON_LG_CLASS)}>
               {(close) => (
                 <>
+                  {user && g.visibility !== "private" && (
+                    <>
+                      <MenuItem
+                        icon={<QuoteGlyph size={16} />}
+                        label={t("quotes.community.menuShare")}
+                        testId="community-share-feed"
+                        highlight
+                        onClick={() => {
+                          close();
+                          setShareDialog("feed");
+                        }}
+                      />
+                      <MenuItem
+                        icon={<Send size={16} />}
+                        label={t("quotes.community.menuSend")}
+                        testId="community-share-people"
+                        onClick={() => {
+                          close();
+                          setShareDialog("people");
+                        }}
+                      />
+                    </>
+                  )}
                   <MenuItem
                     icon={<Link2 size={16} />}
                     label={t("common.copyLink")}
@@ -393,6 +422,8 @@ function CommunityPageInner() {
           />
         )}
         {inviteOpen && role && <MemberInviteDialog group={g} onClose={() => setInviteOpen(false)} onToast={show} />}
+        {shareDialog === "feed" && <CommunityQuoteDialog card={g} onClose={() => setShareDialog(null)} />}
+        {shareDialog === "people" && <ShareModal target={{ contentType: "community", community: g }} onClose={() => setShareDialog(null)} />}
         {toastNode}
       </div>
     </div>

@@ -60,6 +60,7 @@ export const quoteTranslations = {
   "quotes.page.back": { tr: "Geri", en: "Back" },
   "quotes.page.titleFor": { tr: "{{name}} alıntıladı", en: "{{name}} quoted" },
   "quotes.page.openOriginal": { tr: "Orijinal içeriği aç", en: "Open the original" },
+  "quotes.page.openCommunity": { tr: "Topluluğu aç", en: "Open the community" },
   "quotes.page.notFoundTitle": { tr: "Alıntı bulunamadı", en: "Quote not found" },
   "quotes.page.notFoundBody": { tr: "Alıntı silinmiş, alıntılanan içerik gizlenmiş ya da bu alıntıyı görme iznin yok.", en: "The quote was deleted, the quoted content is hidden, or you can't see this quote." },
   "quotes.page.loadError": { tr: "Alıntı yüklenemedi.", en: "The quote couldn't be loaded." },
@@ -83,4 +84,15 @@ export const quoteTranslations = {
   "notifMsg.quotedContent": { tr: "İçeriğini alıntıladı: \"{{preview}}\"", en: "Quoted your post: \"{{preview}}\"" },
   "notifMsg.likedQuote": { tr: "Alıntını beğendi: \"{{preview}}\"", en: "Liked your quote: \"{{preview}}\"" },
   "notifMsg.commentedQuote": { tr: "Alıntına yorum yaptı: \"{{preview}}\"", en: "Commented on your quote: \"{{preview}}\"" },
+  // ---- Topluluğu akışta paylaşma (docs/history/536-*): topluluk sayfasının ⋮ menüsü + pencere ----
+  "quotes.community.menuShare": { tr: "Akışta gönderi olarak paylaş", en: "Share to the feed as a post" },
+  "quotes.community.menuSend": { tr: "Kişilere gönder", en: "Send to people" },
+  "quotes.community.dialogTitle": { tr: "Akışta paylaş", en: "Share to your feed" },
+  "quotes.community.dialogHint": { tr: "Gönderide yalnızca notun ve topluluk kartı görünür.", en: "The post shows only your note and the community card." },
+  "quotes.community.noteLabel": { tr: "Not (isteğe bağlı)", en: "Note (optional)" },
+  "quotes.community.notePlaceholder": { tr: "Bu topluluk hakkında bir şey yaz…", en: "Write something about this community…" },
+  "quotes.community.submit": { tr: "Paylaş", en: "Share" },
+  "quotes.community.done": { tr: "Akışta paylaşıldı.", en: "Shared to your feed." },
+  "quotes.community.openPost": { tr: "Gönderiyi aç", en: "Open the post" },
+  "quotes.community.sendTitle": { tr: "Kişilere gönder", en: "Send to people" },
 } as const;

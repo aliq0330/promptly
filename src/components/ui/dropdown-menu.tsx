@@ -75,9 +75,27 @@ export function DropdownMenu({
   );
 }
 
-export function MenuItem({ icon, label, onClick, danger = false, disabled = false }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean; disabled?: boolean }) {
+export function MenuItem({
+  icon,
+  label,
+  onClick,
+  danger = false,
+  disabled = false,
+  highlight = false,
+  testId,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+  /** The row the menu wants noticed (a primary action among plain ones): brand-coloured text. */
+  highlight?: boolean;
+  /** `data-menu-item` marker for tests. */
+  testId?: string;
+}) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} disabled={disabled} className={cn(MENU_ITEM_CLASS, danger && MENU_ITEM_DANGER_CLASS)}>
+    <button type="button" role="menuitem" onClick={onClick} disabled={disabled} data-menu-item={testId} className={cn(MENU_ITEM_CLASS, danger && MENU_ITEM_DANGER_CLASS, highlight && "font-semibold text-primary-text")}>
       <span aria-hidden className="shrink-0">
         {icon}
       </span>

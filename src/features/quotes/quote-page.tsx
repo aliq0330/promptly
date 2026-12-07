@@ -37,7 +37,7 @@ export function QuotePage() {
   const { loading: authLoading } = useAuth();
   const [quote, setQuote] = useState<Quote | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  usePageTitle(quote ? (quote.content ? summarizeContent(quote.content).title : quote.skill?.title) : null);
+  usePageTitle(quote ? (quote.content ? summarizeContent(quote.content).title : (quote.skill?.title ?? quote.community?.name)) : null);
 
   const load = useCallback(async () => {
     if (!quoteId) {
