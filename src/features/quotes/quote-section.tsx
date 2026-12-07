@@ -7,7 +7,7 @@ import { Check } from "@/components/icons/check";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { Loader2 } from "@/components/icons/loader-2";
 import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
-import { Home } from "@/components/icons/home";
+import { HomeGlyph } from "@/components/icons/home-glyph";
 import { X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -133,7 +133,7 @@ export function QuoteSection({
           )}
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-primary-text">
-            <Home size={16} aria-hidden />
+            <HomeGlyph size={16} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-small font-semibold text-text">{t("quotes.section.feed")}</span>

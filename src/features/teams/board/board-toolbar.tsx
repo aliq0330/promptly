@@ -7,7 +7,7 @@ import { Frame } from "@/components/icons/frame";
 import { Hand } from "@/components/icons/hand";
 import { Keyboard } from "@/components/icons/keyboard";
 import { Layers } from "@/components/icons/layers";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { Minus } from "@/components/icons/minus";
 import { MousePointer2 } from "@/components/icons/mouse-pointer-2";
 import { Pencil } from "@/components/icons/pencil";
@@ -105,7 +105,7 @@ export function BoardToolbar(props: BoardToolbarProps) {
     <>
       <PopoverRow icon={<SquareDashedMousePointer size={20} aria-hidden />} label={t("spaces.board.multiSelect")} onClick={() => { props.onMultiSelect(); close(); }} tag={props.multiSelect ? t("tb.toolbar.on") : undefined} testId="board-settings-multiselect" />
       {editable && <PopoverRow icon={<Layers size={20} aria-hidden />} label={t("spaces.groups.manage")} onClick={() => { close(); props.onGroups(); }} testId="board-settings-groups" />}
-      <PopoverRow icon={<MessageCircle size={20} aria-hidden />} label={t("tb.comments.title")} onClick={() => { close(); props.onComments(); }} testId="board-settings-comments" />
+      <PopoverRow icon={<CommentGlyph size={20} aria-hidden />} label={t("tb.comments.title")} onClick={() => { close(); props.onComments(); }} testId="board-settings-comments" />
       <PopoverRow icon={<Keyboard size={20} aria-hidden />} label={t("spaces.board.shortcuts")} onClick={() => { close(); props.onShortcuts(); }} testId="board-settings-shortcuts" />
     </>
   );

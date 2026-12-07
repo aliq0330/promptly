@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { TeamGlyph } from "@/components/icons/team-glyph";
 import { Eye } from "@/components/icons/eye";
 import { EyeOff } from "@/components/icons/eye-off";
@@ -36,7 +36,7 @@ interface TileDef {
 export const TILE_DEFS: Record<TileId, TileDef> = {
   communities: { href: "/communities", icon: CommunityGlyph, label: "nav.communities" },
   teams: { href: "/teams", icon: TeamGlyph, label: "nav.teams" },
-  saved: { href: "/saved", icon: Bookmark, label: "nav.saved" },
+  saved: { href: "/saved", icon: BookmarkGlyph, label: "nav.saved" },
   spaces: { href: "/spaces", icon: SpaceGlyph, label: "nav.spaces" },
   insights: { href: "/insights", icon: BarChart3, label: "nav.insights" },
   following: { href: "/following", icon: UsersRound, label: "nav.followingTile" },
@@ -64,7 +64,7 @@ function SavedThumbs({ thumbs }: { thumbs: (string | null)[] }) {
     <span className="flex items-center" aria-hidden>
       {thumbs.map((src, index) => (
         <span key={index} className={cn("relative grid size-7 place-items-center overflow-hidden rounded-xs border-2 border-surface-soft bg-primary-soft text-primary-text", index > 0 && "-ml-2")}>
-          {src ? <StorageImage src={src} alt="" fill sizes="28px" className="object-cover" /> : <Bookmark size={12} />}
+          {src ? <StorageImage src={src} alt="" fill sizes="28px" className="object-cover" /> : <BookmarkGlyph size={12} />}
         </span>
       ))}
     </span>

@@ -6,7 +6,7 @@ import type { IconComponent } from "@/components/icons/icon";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { Flame } from "@/components/icons/flame";
 import { Hash } from "@/components/icons/hash";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { Sparkle } from "@/components/icons/sparkle";
 import { UserCheck } from "@/components/icons/user-check";
 import { Wrench } from "@/components/icons/wrench";
@@ -189,7 +189,7 @@ const REASON_ICON: Record<ForYouReason["kind"], IconComponent> = {
   tag: Hash,
   tool: Wrench,
   interest: Sparkle,
-  liked_tag: Heart,
+  liked_tag: HeartGlyph,
   popular: Flame,
 };
 

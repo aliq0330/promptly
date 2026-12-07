@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Copy } from "@/components/icons/copy";
-import { Heart } from "@/components/icons/heart";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { X } from "@/components/icons/x";
 import type { IconComponent } from "@/components/icons/icon";
 import { Modal } from "@/components/ui/modal";
@@ -23,9 +23,9 @@ import { useEngagers } from "./use-engagers";
 import { DialogShell } from "@/components/ui/dialog-shell";
 
 const KIND_META: Record<StatisticsKind, { icon: IconComponent; tab: TranslationKey; tile: TranslationKey }> = {
-  likes: { icon: Heart, tab: "statistics.tabLikes", tile: "statistics.tileLikes" },
-  comments: { icon: MessageCircle, tab: "statistics.tabComments", tile: "statistics.tileComments" },
-  saves: { icon: Bookmark, tab: "statistics.tabSaves", tile: "statistics.tileSaves" },
+  likes: { icon: HeartGlyph, tab: "statistics.tabLikes", tile: "statistics.tileLikes" },
+  comments: { icon: CommentGlyph, tab: "statistics.tabComments", tile: "statistics.tileComments" },
+  saves: { icon: BookmarkGlyph, tab: "statistics.tabSaves", tile: "statistics.tileSaves" },
 };
 
 export interface StatisticsTarget {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { Check } from "@/components/icons/check";
 import { Button } from "@/components/ui/button";
 import { SaveToCollectionModal } from "@/features/collections/save-to-collection-modal";
@@ -69,7 +69,7 @@ export function PresetSaveCta({
   if (!canSave) {
     return (
       <Button type="button" size={size} onClick={() => requireAuth("save")} aria-haspopup="dialog" aria-label={iconOnly ? t("preset.save") : undefined} className={iconOnly ? "h-9 w-9 px-0" : undefined}>
-        <Bookmark size={iconSize} aria-hidden />
+        <BookmarkGlyph size={iconSize} aria-hidden />
         {!iconOnly && t("preset.save")}
       </Button>
     );
@@ -88,7 +88,7 @@ export function PresetSaveCta({
         aria-label={iconOnly ? (isSaved ? t("preset.saved") : t("preset.save")) : undefined}
         className={iconOnly ? "h-9 w-9 px-0" : undefined}
       >
-        {isSaved ? <Check size={iconSize} aria-hidden /> : <Bookmark size={iconSize} aria-hidden />}
+        {isSaved ? <Check size={iconSize} aria-hidden /> : <BookmarkGlyph size={iconSize} aria-hidden />}
         {!iconOnly && (isSaved ? t("preset.saved") : t("preset.save"))}
       </Button>
       {modalOpen && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Compass } from "@/components/icons/compass";
+import { CompassGlyph } from "@/components/icons/compass-glyph";
 import { SquareStack } from "@/components/icons/square-stack";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HomeFeedList } from "./home-feed-list";
@@ -42,7 +42,7 @@ export function HomePostsTab({ onToast }: { onToast: (message: string) => void }
         viewerIsMember={() => true}
         empty={
           <EmptyState scene="community"
-            icon={memberOfAny ? SquareStack : Compass}
+            icon={memberOfAny ? SquareStack : CompassGlyph}
             title={memberOfAny ? t("communities.home.posts.emptyMember") : t("communities.home.posts.emptyNone")}
             description={memberOfAny ? t("communities.home.posts.emptyMemberHelp") : t("communities.home.posts.emptyNoneHelp")}
             action={{ label: t("communities.tab.discover"), href: homeHref("discover") }}

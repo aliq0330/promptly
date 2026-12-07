@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check } from "@/components/icons/check";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { Plus } from "@/components/icons/plus";
 import { ShieldAlert } from "@/components/icons/shield-alert";
 import { X } from "@/components/icons/x";
@@ -128,7 +128,7 @@ function ConnectInner() {
         </SwitchRow>
         <SwitchRow checked={interact} onChange={setInteract} disabled={busy} label={t("connect.interactLabel")} className="cursor-pointer p-4">
           <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
-            <Heart size={16} />
+            <HeartGlyph size={16} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-small font-semibold text-text">{t("connect.interactLabel")}</span>

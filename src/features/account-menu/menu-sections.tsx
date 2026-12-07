@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { Code2 } from "@/components/icons/code-2";
@@ -107,7 +107,7 @@ export function AttentionStrip({ overview, onNavigate, className }: { overview: 
       data-menu-attention=""
       className={cn("flex min-h-11 items-center gap-2 rounded-md border border-primary bg-primary-soft px-3 text-small font-semibold text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus", className)}
     >
-      <Bell size={16} className="shrink-0" aria-hidden />
+      <BellGlyph size={16} className="shrink-0" aria-hidden />
       <span className="min-w-0 flex-1 truncate">{text}</span>
       <ChevronRight size={16} className="shrink-0" aria-hidden />
     </Link>
@@ -171,7 +171,7 @@ export function QuickSettings({ controls, compact }: { controls: MenuControls; c
         </SwitchRow>
         <SwitchRow checked={controls.liveToast.on} onChange={() => controls.liveToast.toggle()} label={t("am.live.title")} data-menu-quick-live="" className={cn("hover:bg-surface-soft", compact ? "min-h-11 px-3" : "min-h-14 px-4")}>
           <span className={cn("grid shrink-0 place-items-center rounded-sm bg-surface-soft text-text-secondary", compact ? "size-7" : "size-9")}>
-            <Bell size={compact ? 16 : 20} aria-hidden />
+            <BellGlyph size={compact ? 16 : 20} aria-hidden />
           </span>
           <span className={cn("min-w-0 flex-1 truncate font-semibold text-text", compact ? "text-small" : "text-body")}>{t("am.live.title")}</span>
         </SwitchRow>
@@ -189,7 +189,7 @@ interface SettingsLink {
 const SETTINGS_LINKS: SettingsLink[] = [
   { href: "/settings/account", icon: UserCog, label: "settings.groupAccount" },
   { href: "/settings/privacy", icon: Lock, label: "settings.privacyTitle" },
-  { href: "/settings/notifications", icon: Bell, label: "nc.settings.title" },
+  { href: "/settings/notifications", icon: BellGlyph, label: "nc.settings.title" },
   { href: "/settings/calls", icon: Phone, label: "calls.settings.title" },
   { href: "/settings/preferences", icon: Palette, label: "settings.groupPreferences" },
   { href: "/settings/developer", icon: Code2, label: "settings.groupDeveloper" },

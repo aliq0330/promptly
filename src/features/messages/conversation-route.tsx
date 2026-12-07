@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTeamChannelList } from "@/features/teams/team-chat-data";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -39,7 +39,7 @@ function OpenDefaultChannel({ teamId, projectId }: { teamId: string; projectId: 
   useEffect(() => {
     if (pickId) router.replace(teamHubHref(teamId, projectId, pickId));
   }, [pickId, teamId, projectId, router]);
-  if (loaded && !pickId) return <EmptyState scene="talk" icon={MessagesSquare} title={t("th.noChannels")} className="m-auto" compact />;
+  if (loaded && !pickId) return <EmptyState scene="talk" icon={MessagesGlyph} title={t("th.noChannels")} className="m-auto" compact />;
   return null;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { ConversationsPane } from "@/features/messages/conversations-pane";
 import { useTranslation } from "@/lib/i18n/language-provider";
 
@@ -17,7 +17,7 @@ function MessagesPageInner() {
       </div>
       <div className="hidden h-full flex-col items-center justify-center gap-2 px-6 text-center md:flex">
         <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-lg border border-border-soft bg-primary-soft text-primary-text shadow-xs">
-          <MessagesSquare size={24} />
+          <MessagesGlyph size={24} />
         </span>
         <h2 className="text-h2 text-text">{t("messages.selectConversationTitle")}</h2>
         <p className="max-w-xs text-small text-text-muted">{t("messages.selectConversationBody")}</p>

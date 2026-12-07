@@ -7,7 +7,7 @@ import { Eye } from "@/components/icons/eye";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Plus } from "@/components/icons/plus";
 import { X } from "@/components/icons/x";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -275,7 +275,7 @@ export function OwnerActivitySheet({ story, initialTab, onClose, onLeave }: { st
                       }}
                       className="inline-flex min-h-9 items-center gap-1 rounded-sm px-2 font-semibold text-primary-text hover:bg-primary-soft"
                     >
-                      <Share2 size={12} aria-hidden /> {t("stories.question.shareAnswer")}
+                      <ShareGlyph size={12} aria-hidden /> {t("stories.question.shareAnswer")}
                     </button>
                   </div>
                 </li>

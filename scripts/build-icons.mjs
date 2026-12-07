@@ -318,6 +318,14 @@ export const CUSTOM_ICONS = {
   QuoteGlyph: `<circle cx="7.4" cy="6.6" r="2.5" fill="${ACCENT}" stroke="none"/><path d="M9.9 6.6c0 3.6-1.6 5.2-4 6" stroke="${ACCENT}"/><circle cx="15.6" cy="6.6" r="2.5" fill="${ACCENT}" stroke="none"/><path d="M18.1 6.6c0 3.6-1.6 5.2-4 6" stroke="${ACCENT}"/><path d="M3.8 17h16.4M3.8 21h9.6"/>`,
   FocusGlyph: `<path d="M5 8V6.4A2.4 2.4 0 0 1 7.4 4H9M15 4h1.6A2.4 2.4 0 0 1 19 6.4V8M19 16v1.6a2.4 2.4 0 0 1-2.4 2.4H15M9 20H7.4A2.4 2.4 0 0 1 5 17.6V16"/><rect x="9.2" y="8.4" width="5.6" height="7.2" rx="2.2" fill="${ACCENT}" stroke="none"/>`,
   StudioGlyph: `<path d="M9.4 3.2h5.2M10.4 3.2v5.6L5 18a2.1 2.1 0 0 0 1.8 3.1h10.4A2.1 2.1 0 0 0 19 18l-5.4-9.2V3.2"/><circle cx="12" cy="16.4" r="2" fill="${ACCENT}" stroke="none"/>`,
+  HomeGlyph: `<path d="M3.5 11.2 12 3.8l8.5 7.4"/><path d="M5.6 9.6V18a2 2 0 0 0 2 2h8.8a2 2 0 0 0 2-2V9.6"/><rect x="9.6" y="13.2" width="4.8" height="6.8" rx="2.4" fill="${ACCENT}" stroke="none"/>`,
+  CompassGlyph: `<circle cx="12" cy="12" r="9"/><path d="M15.7 8.3 13.4 13.4 8.3 15.7 10.6 10.6z" fill="${ACCENT}" stroke="${ACCENT}" strokeWidth="1.4"/>`,
+  BellGlyph: `<path d="M12 3.4V5M6 16v-5a6 6 0 0 1 12 0v5l1.8 2H4.2z"/><circle cx="12" cy="21" r="1.5" fill="${ACCENT}" stroke="none"/>`,
+  MessagesGlyph: `<path d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.2 3.6V16A2.8 2.8 0 0 1 4 13.2z"/><circle cx="8.4" cy="10" r="1.35" fill="${ACCENT}" stroke="none"/><circle cx="12" cy="10" r="1.35" fill="${ACCENT}" stroke="none"/><circle cx="15.6" cy="10" r="1.35" fill="${ACCENT}" stroke="none"/>`,
+  CommentGlyph: `<path d="M12 4C7.2 4 3.6 7.2 3.6 11.3c0 2 .9 3.8 2.3 5.1L5.2 20l3.9-1.9c.9.2 1.9.3 2.9.3 4.8 0 8.4-3.2 8.4-7.1S16.8 4 12 4z"/><path d="M8.4 10.2h7.2M8.4 13.4h4.2" stroke="${ACCENT}"/>`,
+  HeartGlyph: `<path d="M12 20.2C6.4 16.4 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 7.2 4.6 4.6 0 0 1 20.5 9.6c0 3.7-2.9 6.8-8.5 10.6z"/><path d="M12 20.2C6.4 16.4 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 7.2 4.6 4.6 0 0 1 20.5 9.6c0 3.7-2.9 6.8-8.5 10.6z" fill="${ACCENT}" stroke="${ACCENT}" strokeWidth="1.3" transform="translate(12 12.5) scale(.4) translate(-12 -12.5)"/>`,
+  BookmarkGlyph: `<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4.2L6 20V5.5a1 1 0 0 1 1-1z"/><path d="M12 7.7l.85 1.75 1.75.85-1.75.85L12 12.9l-.85-1.75-1.75-.85 1.75-.85z" fill="${ACCENT}" stroke="${ACCENT}" strokeWidth="1"/>`,
+  ShareGlyph: `<path d="M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/><path d="M12 15.5V4M8 8l4-4 4 4" stroke="${ACCENT}"/>`,
 };
 
 const camel = (name) => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());

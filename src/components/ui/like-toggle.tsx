@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { Heart } from "@/components/icons/heart";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { cn, formatCount } from "@/lib/utils";
 import { MOTION_MS, usePrefersReducedMotion } from "@/lib/motion";
 
@@ -155,7 +155,7 @@ export function LikeToggle({
           key={`heart-${burstSeq}`}
           className={cn("inline-flex", burstSeq > 0 && liked && "animate-heart-pop motion-reduce:animate-none")}
         >
-          <Heart
+          <HeartGlyph
             size={size}
             className={cn("transition-[fill,color] duration-200 ease-soft", liked ? "fill-current text-danger" : "fill-transparent")}
           />

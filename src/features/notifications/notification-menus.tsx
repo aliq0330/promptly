@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BellOff } from "@/components/icons/bell-off";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { Clock } from "@/components/icons/clock";
-import { Bell } from "@/components/icons/bell";
+import { BellGlyph } from "@/components/icons/bell-glyph";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/features/groups/confirm-dialog";
 import { useAsyncAction } from "@/features/groups/use-async-action";
@@ -89,7 +89,7 @@ export function DetailFooterActions({ card, list, onAfterHide }: { card: Notific
             }}
             data-action={allMuted ? "unmute" : "mute"}
           >
-            {allMuted ? <Bell size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
+            {allMuted ? <BellGlyph size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
             {allMuted ? t("nc.unmute") : t("nc.mute")}
             {!singleChoice && <ChevronDown size={16} aria-hidden className={cn("transition-transform", open === "mute" && "rotate-180")} />}
           </Button>

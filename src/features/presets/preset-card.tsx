@@ -7,8 +7,8 @@ import { taxonomyPathLabel } from "@/lib/content-taxonomy";
 import { presetArtParts, presetParameterEntries } from "@/lib/preset-utils";
 import { resolveToolRefs } from "@/lib/ai-tool-catalog";
 import { ContentCard, ContentCardPost, ContentCardTitle } from "@/features/content/content-card";
-import { Bookmark } from "@/components/icons/bookmark";
-import { Heart } from "@/components/icons/heart";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { ContentTypePill } from "@/features/content/content-type-label";
 import { RowMetrics } from "@/features/content/row-metrics";
 import { CommunityOnlyBadge } from "@/features/content/community-only-badge";
@@ -55,8 +55,8 @@ export function PresetCard({
         ownMetrics={
           <RowMetrics
             items={[
-              { icon: Heart, label: t("card.row.likes"), value: preset.likeCount },
-              { icon: Bookmark, label: t("card.row.saves"), value: preset.saveCount },
+              { icon: HeartGlyph, label: t("card.row.likes"), value: preset.likeCount },
+              { icon: BookmarkGlyph, label: t("card.row.saves"), value: preset.saveCount },
             ]}
           />
         }

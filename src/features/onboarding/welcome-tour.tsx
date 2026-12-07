@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { IconComponent } from "@/components/icons/icon";
-import { Bookmark } from "@/components/icons/bookmark";
-import { Compass } from "@/components/icons/compass";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
+import { CompassGlyph } from "@/components/icons/compass-glyph";
 import { Play } from "@/components/icons/play";
 import { Sparkles } from "@/components/icons/sparkles";
 import { LineArtScene } from "@/components/line-art/line-art-scene";
@@ -26,10 +26,10 @@ interface TourStep {
 }
 
 const STEPS: TourStep[] = [
-  { icon: Compass, title: "tour.step1Title", body: "tour.step1Body" },
+  { icon: CompassGlyph, title: "tour.step1Title", body: "tour.step1Body" },
   { icon: Play, title: "tour.step2Title", body: "tour.step2Body" },
   { icon: Sparkles, title: "tour.step3Title", body: "tour.step3Body" },
-  { icon: Bookmark, title: "tour.step4Title", body: "tour.step4Body" },
+  { icon: BookmarkGlyph, title: "tour.step4Title", body: "tour.step4Body" },
 ];
 
 function readSeen(): boolean {

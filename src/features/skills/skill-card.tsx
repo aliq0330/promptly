@@ -3,8 +3,8 @@
 import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Badge } from "@/components/ui/badge";
 import { ContentCard, ContentCardPost, ContentCardTitle } from "@/features/content/content-card";
-import { Bookmark } from "@/components/icons/bookmark";
-import { Heart } from "@/components/icons/heart";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
+import { HeartGlyph } from "@/components/icons/heart-glyph";
 import { ContentTypePill } from "@/features/content/content-type-label";
 import { RowMetrics } from "@/features/content/row-metrics";
 import { CommentCountLink } from "@/features/prompts/comment-count-link";
@@ -48,8 +48,8 @@ export function SkillCard({ skill, collectionRemoval }: { skill: Skill; collecti
         ownMetrics={
           <RowMetrics
             items={[
-              { icon: Heart, label: t("card.row.likes"), value: skill.likeCount },
-              { icon: Bookmark, label: t("card.row.saves"), value: skill.saveCount },
+              { icon: HeartGlyph, label: t("card.row.likes"), value: skill.likeCount },
+              { icon: BookmarkGlyph, label: t("card.row.saves"), value: skill.saveCount },
             ]}
           />
         }

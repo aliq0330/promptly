@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MessageCircle } from "@/components/icons/message-circle";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
 import { LikeButton } from "@/features/prompts/like-button";
 import { CommentSection } from "@/features/prompts/comment-section";
 import { useCommentCountDelta } from "@/features/prompts/comment-count-store";
@@ -36,7 +36,7 @@ export function QuoteCommentLink({ quote, size = 16 }: { quote: Quote; size?: nu
       aria-label={t("quotes.engage.commentsAria", { count })}
       className={contentActionClassName(false)}
     >
-      <MessageCircle size={size} />
+      <CommentGlyph size={size} />
       <span aria-hidden>{formatCount(count)}</span>
     </Link>
   );
@@ -77,7 +77,7 @@ export function QuoteEngagement({ quote, defaultOpen = true, highlightCommentId 
           aria-label={t("quotes.engage.commentsAria", { count: commentCount })}
           className={contentActionClassName(open)}
         >
-          <MessageCircle size={16} />
+          <CommentGlyph size={16} />
           <span aria-hidden>{formatCount(commentCount)}</span>
         </button>
         <QuoteStatisticsButton quote={quote} />

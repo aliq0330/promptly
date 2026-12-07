@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { FullLoadLink } from "@/components/ui/full-load-link";
 import { FocusGlyph } from "@/components/icons/focus-glyph";
 import { Languages } from "@/components/icons/languages";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Search } from "@/components/icons/search";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -95,7 +95,7 @@ export function Header() {
                 data-header-messages=""
                 className={iconButtonClassName(dock.open, "shrink-0 relative")}
               >
-                <MessagesSquare size={20} />
+                <MessagesGlyph size={20} />
                 {hasUnreadMessages && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />}
               </button>
             ) : (
@@ -106,7 +106,7 @@ export function Header() {
                 data-header-messages=""
                 className={iconButtonClassName(false, "shrink-0 relative")}
               >
-                <MessagesSquare size={20} />
+                <MessagesGlyph size={20} />
                 {hasUnreadMessages && (
                   <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
                 )}

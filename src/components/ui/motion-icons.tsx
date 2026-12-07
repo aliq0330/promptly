@@ -91,9 +91,9 @@ export function CheckDrawIcon({ drawn = true, ...props }: MotionIconProps & { dr
   );
 }
 
-const BOOKMARK_REGULAR =
-  "M184 28H72a20 20 0 0 0-20 20v176a12 12 0 0 0 18.36 10.18l57.63-36l57.65 36A12 12 0 0 0 204 224V48a20 20 0 0 0-20-20m-4 174.35l-45.65-28.53a12 12 0 0 0-12.72 0L76 202.35V52h104Z";
-const BOOKMARK_FILL = "M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z";
+/** Yer imi gövdesi ve kıvılcımı: `BookmarkGlyph` (docs/history/532-*) ile AYNI çizim, 24'lük ızgarada. */
+const BOOKMARK_BODY = "M7 4.5h10a1 1 0 0 1 1 1V20l-6-4.2L6 20V5.5a1 1 0 0 1 1-1z";
+const BOOKMARK_SPARK = "M12 7.7l.85 1.75 1.75.85-1.75.85L12 12.9l-.85-1.75-1.75-.85 1.75-.85z";
 
 /** Yer imi: `filled` olunca alttan yukarı dolar; `popSeq` artınca (yalnız kaydedilirken) sıçrar ve beş kıvılcım çıkar. */
 export function BookmarkIcon({ filled, popSeq = 0, size = 24, className }: Omit<MotionIconProps, "seq"> & { filled: boolean; popSeq?: number }) {
@@ -102,12 +102,14 @@ export function BookmarkIcon({ filled, popSeq = 0, size = 24, className }: Omit<
     // Kök <span> DEĞİL <i>: kartlardaki `CARD_SAVE_CLASS = "[&>span]:hidden"` düğmenin doğrudan <span> çocuklarını (sayıyı) gizler; kök <span> olursa ikonun kendisi de gizlenirdi.
     <i key={popSeq} data-filled={filled} className={cn("mi-bm relative inline-block shrink-0 not-italic", popSeq > 0 && filled && "mi-bm-pop", className)} style={{ width: size, height: size }}>
       {/* `m-auto`: kutuya dolgu verilirse (Odak rayı `box-content p-1.5`) ikon dolgulu kutunun sol-üstüne yapışmasın, ortada kalsın. */}
-      <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden focusable="false" className="absolute inset-0 m-auto">
-        <path d={BOOKMARK_REGULAR} />
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false" className="absolute inset-0 m-auto">
+        <path d={BOOKMARK_BODY} />
+        <path d={BOOKMARK_SPARK} fill="var(--icon-accent, currentColor)" stroke="var(--icon-accent, currentColor)" strokeWidth={1} />
       </svg>
-      {/* Dolu hâl (kaydedildi): Phosphor Fill gövdesi alttan yukarı dolar. */}
-      <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden focusable="false" className="mi-bm-fill absolute inset-0 m-auto">
-        <path d={BOOKMARK_FILL} />
+      {/* Dolu hâl (kaydedildi): gövde alttan yukarı dolar, kıvılcım zemin renginde kalır. */}
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false" className="mi-bm-fill absolute inset-0 m-auto">
+        <path d={BOOKMARK_BODY} />
+        <path d={BOOKMARK_SPARK} fill="var(--color-background)" stroke="var(--color-background)" strokeWidth={1} />
       </svg>
       {popSeq > 0 && filled && (
         <span aria-hidden className="mi-sparks">
@@ -144,17 +146,14 @@ export function PinIcon({ pinned, size = 24, className }: Omit<MotionIconProps, 
 
 /** Zil: `seq` artınca (yeni bildirim) bir kez sallanır; çan dili ters yöne gecikmeyle oynar. */
 export function BellIcon(props: MotionIconProps) {
+  // Zil = `BellGlyph` ile AYNI çizim (docs/history/532-*): gövde sallanır, turuncu çan dili ayrı gecikmeyle.
   return (
     <Svg {...props} kind="bell" line>
       <g className="mi-bb">
-        <Ph line>
-          <path d="M208,192H48a8,8,0,0,1-6.88-12C47.63,168.91,56,144.2,56,104a72,72,0,0,1,144,0c0,40.2,8.37,64.91,14.88,76A8,8,0,0,1,208,192Z" />
-        </Ph>
+        <path d="M12 3.4V5M6 16v-5a6 6 0 0 1 12 0v5l1.8 2H4.2z" />
       </g>
       <g className="mi-clap">
-        <Ph line>
-          <path d="M96,192a32,32,0,0,0,64,0" />
-        </Ph>
+        <circle cx="12" cy="21" r="1.5" fill="var(--icon-accent, currentColor)" stroke="none" />
       </g>
     </Svg>
   );
@@ -197,36 +196,28 @@ export function FollowIcon({ done, size = 16, strokeWidth = 2.25, className }: O
 
 /* ------------------------------------------------------------------ alt menü ikonları */
 
-/** Ana Sayfa: çatı yukarıdan oturur, kapı alttan açılır. */
+/** Ana Sayfa (`HomeGlyph`): çatı yukarıdan oturur, turuncu kapı alttan açılır. */
 export function HomeIcon(props: MotionIconProps) {
   return (
     <Svg {...props} kind="home" line>
       <g className="mi-roof">
-        <Ph line>
-          <path d="M216,216V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120V216" />
-          <path d="M24,216H232" />
-        </Ph>
+        <path d="M3.5 11.2 12 3.8l8.5 7.4" />
       </g>
+      <path d="M5.6 9.6V18a2 2 0 0 0 2 2h8.8a2 2 0 0 0 2-2V9.6" />
       <g className="mi-door">
-        <Ph line>
-          <path d="M96,216V160a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v56" />
-        </Ph>
+        <rect x="9.6" y="13.2" width="4.8" height="6.8" rx="2.4" fill="var(--icon-accent, currentColor)" stroke="none" />
       </g>
     </Svg>
   );
 }
 
-/** Keşfet: pusula iğnesi bir tur dönüp yerine yerleşir. */
+/** Keşfet (`CompassGlyph`): turuncu pusula iğnesi bir tur dönüp yerine yerleşir. */
 export function CompassIcon(props: MotionIconProps) {
   return (
-    <Svg {...props} kind="compass">
-      <Ph>
-        <path d="M128 20a108 108 0 1 0 108 108A108.12 108.12 0 0 0 128 20m0 192a84 84 0 1 1 84-84a84.09 84.09 0 0 1-84 84" />
-      </Ph>
+    <Svg {...props} kind="compass" line>
+      <circle cx="12" cy="12" r="9" />
       <g className="mi-needle">
-        <Ph>
-          <path d="M163.27 77l-56 24a12 12 0 0 0-6.3 6.3l-24 56A12 12 0 0 0 92.73 179l56-24a12 12 0 0 0 6.3-6.3l24-56A12 12 0 0 0 163.27 77m-28.41 57.89l-24 10.29l10.29-24l24-10.29Z" />
-        </Ph>
+        <path d="M15.7 8.3 13.4 13.4 8.3 15.7 10.6 10.6z" fill="var(--icon-accent, currentColor)" stroke="var(--icon-accent, currentColor)" strokeWidth={1.4} />
       </g>
     </Svg>
   );
@@ -251,20 +242,16 @@ export function CommunityIcon(props: MotionIconProps) {
   );
 }
 
-/** Mesajlar: iki konuşma balonu (Phosphor `chats` ile aynı yerleşim) karşılıklı yerine sıçrar — ön balon önce, arkadaki gecikmeyle. */
+/** Mesajlar (`MessagesGlyph`): balon yerine sıçrar, üç turuncu nokta sırayla zıplar. */
 export function MessagesIcon(props: MotionIconProps) {
   return (
     <Svg {...props} kind="messages" line>
       <g className="mi-mb">
-        <Ph line>
-          <path d="M88 140V184a8,8,0,0,0,8,8H192L224,218V96a8,8,0,0,0-8-8H188" />
-        </Ph>
+        <path d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.2 3.6V16A2.8 2.8 0 0 1 4 13.2z" />
       </g>
-      <g className="mi-ma">
-        <Ph line>
-          <path d="M32,168V48a8,8,0,0,1,8-8H168a8,8,0,0,1,8,8V128a8,8,0,0,1-8,8H72Z" />
-        </Ph>
-      </g>
+      <circle className="mi-md mi-md1" cx="8.4" cy="10" r="1.35" fill="var(--icon-accent, currentColor)" stroke="none" />
+      <circle className="mi-md mi-md2" cx="12" cy="10" r="1.35" fill="var(--icon-accent, currentColor)" stroke="none" />
+      <circle className="mi-md mi-md3" cx="15.6" cy="10" r="1.35" fill="var(--icon-accent, currentColor)" stroke="none" />
     </Svg>
   );
 }

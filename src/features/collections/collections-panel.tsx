@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bookmark } from "@/components/icons/bookmark";
+import { BookmarkGlyph } from "@/components/icons/bookmark-glyph";
 import { FolderPlus } from "@/components/icons/folder-plus";
 import { Plus } from "@/components/icons/plus";
 import { CollectionCard } from "./collection-card";
@@ -146,7 +146,7 @@ function SavedShortcutCard() {
     >
       <div className="flex aspect-[4/3] w-full items-center justify-center bg-surface-soft text-primary-text">
         <span className="flex h-12 w-12 items-center justify-center rounded-md bg-primary-soft">
-          <Bookmark size={24} />
+          <BookmarkGlyph size={24} />
         </span>
       </div>
       <div className="min-w-0 space-y-1 p-3">

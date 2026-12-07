@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Share2 } from "@/components/icons/share-2";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { absoluteUrl } from "@/lib/utils";
 import { shareLinkForHref } from "@/lib/share-link";
 import { contentActionClassName } from "@/features/content/action-styles";
@@ -100,7 +100,7 @@ export function ShareButton({
       title={copied ? t("common.linkCopied") : t("common.share")}
       className={contentActionClassName(copied, className)}
     >
-      <Share2 size={16} />
+      <ShareGlyph size={16} />
       {label && <span>{copied ? t("common.copied") : label}</span>}
     </button>
   );

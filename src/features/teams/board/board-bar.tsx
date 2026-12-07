@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ListChecks } from "@/components/icons/list-checks";
 import { ChevronLeft } from "@/components/icons/chevron-left";
 import { Info } from "@/components/icons/info";
-import { MessageCircle } from "@/components/icons/message-circle";
-import { Share2 } from "@/components/icons/share-2";
+import { CommentGlyph } from "@/components/icons/comment-glyph";
+import { ShareGlyph } from "@/components/icons/share-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { ProjectRoleChip } from "@/features/teams/project/project-ui";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -68,11 +68,11 @@ export function TeamBoardBar({
         data-testid="board-comments-toggle"
         className={cn("flex h-10 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-small font-semibold", commentsActive ? "border-warning/40 bg-warning-soft text-text" : "border-border-soft bg-surface text-text hover:bg-surface-soft")}
       >
-        <MessageCircle size={20} aria-hidden />
+        <CommentGlyph size={20} aria-hidden />
         <span className="tabular-nums" data-board-comment-count="">{commentCount}</span>
       </button>
       <button type="button" onClick={onShare} data-testid="board-share-button" className="flex h-10 shrink-0 items-center gap-1.5 rounded-sm bg-primary px-4 text-small font-semibold text-primary-foreground hover:bg-primary-hover max-sm:w-10 max-sm:justify-center max-sm:px-0" aria-label={t("tb.share.button")}>
-        <Share2 size={20} aria-hidden />
+        <ShareGlyph size={20} aria-hidden />
         <span className="max-sm:hidden">{t("tb.share.button")}</span>
       </button>
       {team.role && <ProjectRoleChip role={team.role} className="hidden lg:inline-flex" />}

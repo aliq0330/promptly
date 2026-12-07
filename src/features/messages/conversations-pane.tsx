@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Archive } from "@/components/icons/archive";
 import { Inbox } from "@/components/icons/inbox";
-import { MessagesSquare } from "@/components/icons/messages-square";
+import { MessagesGlyph } from "@/components/icons/messages-glyph";
 import { Phone } from "@/components/icons/phone";
 import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
@@ -238,7 +238,7 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
   }
 
   const menuItems: SectionMenuItem<MessagesView>[] = [
-    { key: "inbox", label: t("messages.chatsHeading"), icon: MessagesSquare },
+    { key: "inbox", label: t("messages.chatsHeading"), icon: MessagesGlyph },
     { key: "requests", label: t("messages.messageRequestsHeading"), icon: Inbox, count: buckets.requests.length || undefined },
     { key: "archived", label: t("messages.archivedHeading"), icon: Archive, meta: buckets.archived.length },
     // Arama geçmişi (docs/history/450-*): bitmiş sesli/görüntülü aramalar; rozet = cevapsız gelen aramalar.
@@ -386,7 +386,7 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
           </>
         ) : nothingAtAll ? (
           <EmptyState
-            icon={MessagesSquare}
+            icon={MessagesGlyph}
             scene="chat"
             title={t("messages.emptyTitle")}
             description={t("messages.emptyDescription")}
