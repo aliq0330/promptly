@@ -8,14 +8,14 @@ import { LoadMoreButton } from "@/features/feed/load-more";
 import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
 import { FileText } from "@/components/icons/file-text";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Play } from "@/components/icons/play";
 import { Send } from "@/components/icons/send";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Trash2 } from "@/components/icons/trash-2";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -52,7 +52,7 @@ export interface DraftItem {
   href: string;
 }
 
-const KIND_ICON: Record<DraftKind, IconComponent> = { prompt: SquareTerminal, request: Sparkles, workflow: WorkflowIcon, preset: SlidersHorizontal, skill: GraduationCap };
+const KIND_ICON: Record<DraftKind, IconComponent> = { prompt: PromptGlyph, request: RequestGlyph, workflow: WorkflowIcon, preset: PresetGlyph, skill: SkillGlyph };
 const MISSING_KEY: Record<DraftMissing, TranslationKey> = {
   title: "cs.drafts.missing.title",
   description: "cs.drafts.missing.description",

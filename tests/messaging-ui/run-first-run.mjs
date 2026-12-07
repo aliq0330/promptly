@@ -349,6 +349,44 @@ await scenario("15. profil adımı İngilizce + masaüstü: iki sütun, taşma y
   assert.equal(await overflowFree(page), true);
 }, { viewport: { width: 1280, height: 800 }, lang: "en" });
 
+await scenario("16. Profili düzenle: kullanıcı adı artık burada da değişir (canlı kontrol; alınmış ad kaydı kapatır; kayıtta önce kullanıcı adı yazılır)", async ({ page, state }) => {
+  await page.goto(`${BASE}/profile/edit`);
+  const input = page.locator("#edit-username");
+  await input.waitFor();
+  await page.waitForFunction(() => document.querySelector("#edit-username")?.value === "kullanici_4821");
+  assert.equal(await input.isDisabled(), false, "alan artık kilitli değil");
+  await input.fill("ali");
+  await page.getByText("@ali alınmış", { exact: false }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Kaydet" }).isDisabled(), true, "alınmış adla kaydedilemez");
+  await input.fill("yeni_ad.9");
+  await page.getByText("@yeni_ad.9 müsait").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Kaydet" }).isDisabled(), false);
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.waitForFunction(() => location.pathname.includes("/profile"));
+  assert.equal(state.username, "yeni_ad.9", "kullanıcı adı yazıldı");
+  assert.ok(state.patches.some((p) => p.username === "yeni_ad.9") && state.patches.some((p) => p.display_name), "kullanıcı adı + profil alanları kaydedildi");
+}, { viewport: { width: 390, height: 844 }, createdAt: OLD_AT, interests: ["a", "b"] });
+
+await scenario("17. Profili düzenle: kullanıcı adı değişmediyse PATCH'te yazılmaz", async ({ page, state }) => {
+  await page.goto(`${BASE}/profile/edit`);
+  await page.waitForFunction(() => document.querySelector("#edit-username")?.value === "kullanici_4821");
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.waitForFunction(() => !location.pathname.includes("/profile/edit"));
+  assert.ok(state.patches.every((p) => !("username" in p)), "ad değişmedi: kullanıcı adı yazılmadı");
+}, { viewport: { width: 390, height: 844 }, createdAt: OLD_AT, interests: ["a", "b"] });
+
+await scenario("18. Profili düzenle: kayıt anında çakışma (başkası araya girdi) hata gösterir, sayfada kalınır", async ({ page, state }) => {
+  state.usernameConflict = true;
+  await page.goto(`${BASE}/profile/edit`);
+  const input = page.locator("#edit-username");
+  await page.waitForFunction(() => document.querySelector("#edit-username")?.value === "kullanici_4821");
+  await input.fill("bos_bir_ad");
+  await page.getByText("@bos_bir_ad müsait").waitFor();
+  await page.getByRole("button", { name: "Kaydet" }).click();
+  await page.getByText("Bu kullanıcı adı alınmış.").waitFor();
+  assert.ok(page.url().includes("/profile/edit"));
+}, { viewport: { width: 390, height: 844 }, createdAt: OLD_AT, interests: ["a", "b"] });
+
 console.log(results.map(([s, n]) => `${s}  ${n}`).join("\n"));
 const failed = results.filter(([s]) => s === "FAIL").length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

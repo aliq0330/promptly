@@ -1,4 +1,4 @@
-# 531 — Yatay şeritte dikey kaydırma takılması
+# 533 — Yatay şeritte dikey kaydırma takılması
 
 **Sorun:** Telefonda Keşfet'te (ve çip/sekme satırı olan her sayfada) parmak bir yatay şeride değdiğinde sayfa dikey kaymıyordu. Şeritler `touch-pan-x` taşıyordu = `touch-action: pan-x`: tarayıcı o parmak için yalnız yatay kaydırmaya izin verir, dikey hareket sayfaya hiç ulaşmaz. Keşfet kartları ekranın neredeyse tamamını kapladığı için parmak hep şeritte başlıyordu. Aynı hata Odak sonuç satırında `528-*` ile düzelmişti; bu kalıp diğer şeritlerde kalmıştı.
 

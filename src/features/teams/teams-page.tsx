@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Briefcase } from "@/components/icons/briefcase";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { Check } from "@/components/icons/check";
 import { Eye } from "@/components/icons/eye";
 import { Mail } from "@/components/icons/mail";
@@ -197,7 +197,7 @@ function TeamsPageInner() {
           }
         >
           {list.items.length === 0 && !list.failed ? (
-            <EmptyState icon={Briefcase} scene="team" title={t("tm.empty.title")} description={t("tm.empty.body")} action={{ label: t("tm.create"), onClick: openCreate }} />
+            <EmptyState icon={TeamGlyph} scene="team" title={t("tm.empty.title")} description={t("tm.empty.body")} action={{ label: t("tm.create"), onClick: openCreate }} />
           ) : (
             <HubGrid data-testid="teams-list">
               {visibleTeams.map((team) => (

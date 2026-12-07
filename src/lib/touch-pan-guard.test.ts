@@ -1,5 +1,5 @@
 /**
- * Guard (docs/history/531-*): a horizontally scrolling strip must not lock the touch gesture to one axis. `touch-pan-x` alone is
+ * Guard (docs/history/533-*): a horizontally scrolling strip must not lock the touch gesture to one axis. `touch-pan-x` alone is
  * `touch-action: pan-x`, so a finger that lands on the strip can never scroll the page vertically (Keşfet: the cards fill the screen,
  * the page "froze" under the finger). Write `touch-pan-x touch-pan-y`, or better, use `ScrollRow` which already does.
  */

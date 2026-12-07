@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Ban } from "@/components/icons/ban";
 import { Lock } from "@/components/icons/lock";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { LikeButton } from "@/features/prompts/like-button";
 import { ResultTypePreview } from "@/features/prompts/result-type-preview";
@@ -49,7 +49,7 @@ export function ResultCard({ result, label = "creator", worksVote }: { result: P
         {label === "prompt" ? (
           result.promptId ? (
             <span className="flex min-w-0 items-center gap-1.5 text-label font-semibold text-on-art" data-result-prompt="">
-              <SquareTerminal size={16} className="shrink-0" aria-hidden />
+              <PromptGlyph size={16} className="shrink-0" aria-hidden />
               <span className="truncate">{result.promptTitle}</span>
             </span>
           ) : (

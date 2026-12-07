@@ -1,18 +1,18 @@
 import type { IconComponent } from "@/components/icons/icon";
 import { BarChart3 } from "@/components/icons/bar-chart-3";
-import { Briefcase } from "@/components/icons/briefcase";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { Bell } from "@/components/icons/bell";
 import { Bookmark } from "@/components/icons/bookmark";
 import { Compass } from "@/components/icons/compass";
-import { Focus } from "@/components/icons/focus";
+import { FocusGlyph } from "@/components/icons/focus-glyph";
 import { Home } from "@/components/icons/home";
 import { LogIn } from "@/components/icons/log-in";
 import { MessagesSquare } from "@/components/icons/messages-square";
-import { Shapes } from "@/components/icons/shapes";
-import { Users } from "@/components/icons/users";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { UsersRound } from "@/components/icons/users-round";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import type { TranslationKey } from "@/lib/i18n/translations";
 
 /** Who may see a nav entry: everyone, or only a signed-in member. */
@@ -57,17 +57,17 @@ export const navGroups: NavGroup[] = [
     items: [
       { href: "/", labelKey: "nav.home", icon: Home, rail: true },
       { href: "/discover", labelKey: "nav.discover", icon: Compass, rail: true, alsoMatch: ["/prompts", "/requests", "/workflows", "/presets", "/skills", "/tags", "/categories", "/tools", "/results", "/quotes"], notMatch: ["/prompts/compare"] },
-      { href: "/communities", labelKey: "nav.communities", icon: Users, rail: true },
+      { href: "/communities", labelKey: "nav.communities", icon: CommunityGlyph, rail: true },
     ],
   },
   {
     labelKey: "nav.groupWork",
     items: [
       // Promptly Spaces (docs/history/213-*): ziyaretçi de herkese açık Space'leri görür.
-      { href: "/spaces", labelKey: "nav.spaces", icon: Shapes, rail: true },
+      { href: "/spaces", labelKey: "nav.spaces", icon: SpaceGlyph, rail: true },
       // Ekipler (docs/history/350-*): tamamen kapalı topluluk = ekip; günlük çalışma alanı, Topluluklar'dan ayrı bir giriş.
-      { href: "/teams", labelKey: "nav.teams", icon: Briefcase, visibility: "authenticated", rail: true },
-      { href: "/studio", labelKey: "nav.studio", icon: WandSparkles },
+      { href: "/teams", labelKey: "nav.teams", icon: TeamGlyph, visibility: "authenticated", rail: true },
+      { href: "/studio", labelKey: "nav.studio", icon: StudioGlyph },
       // Prompt Compare (docs/history/491-*): iki promptu / sürümü karşılaştırma; asıl girişler prompt sayfasındaki ⋮ menüsü ve sürüm geçmişidir.
       { href: "/prompts/compare", labelKey: "cmp.nav", icon: ArrowLeftRight },
     ],
@@ -108,7 +108,7 @@ export const NOTIFICATIONS_HREF = "/notifications";
  */
 export const mobileNavItems: NavItem[] = [
   { href: "/", labelKey: "nav.home", icon: Home },
-  { href: FOCUS_HREF, labelKey: "nav.focus", icon: Focus },
+  { href: FOCUS_HREF, labelKey: "nav.focus", icon: FocusGlyph },
   { href: MESSAGES_HREF, labelKey: "header.messagesAriaLabel", icon: MessagesSquare, visibility: "authenticated" },
   { href: NOTIFICATIONS_HREF, labelKey: "header.notificationsAriaLabel", icon: Bell, visibility: "authenticated" },
   { href: "/discover", labelKey: "nav.discover", icon: Compass },

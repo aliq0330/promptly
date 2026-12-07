@@ -2,8 +2,8 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { buttonClassName } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -44,11 +44,11 @@ function QuickActions() {
   return (
     <div className="flex flex-wrap gap-2">
       <Link href="/create?mode=prompt" className={buttonClassName({ size: "sm" })}>
-        <SquareTerminal size={16} />
+        <PromptGlyph size={16} />
         {t("home.sharePrompt")}
       </Link>
       <Link href="/requests/new" className={buttonClassName({ size: "sm", variant: "ghost" })}>
-        <Sparkles size={16} />
+        <RequestGlyph size={16} />
         {t("home.openRequest")}
       </Link>
     </div>

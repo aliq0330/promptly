@@ -7,7 +7,7 @@ import { Check } from "@/components/icons/check";
 import { EyeOff } from "@/components/icons/eye-off";
 import { ImageOff } from "@/components/icons/image-off";
 import { LayoutDashboard } from "@/components/icons/layout-dashboard";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { Sofa } from "@/components/icons/sofa";
 import { Swords } from "@/components/icons/swords";
 import { UserRound } from "@/components/icons/user-round";
@@ -17,10 +17,10 @@ import { cn } from "@/lib/utils";
 import type { SpaceColor, SpaceKind } from "@/lib/spaces";
 
 /** Spaces'in simgesi (gezinme, bant, boş durum): her yerde aynı. */
-export const SpacesIcon: IconComponent = Shapes;
+export const SpacesIcon: IconComponent = SpaceGlyph;
 
 /** Tür simgesi (oluşturma formu, "Yeni bir Space başlatın" karoları, kart) + yumuşak renk (hex yok, palet token'ları) — docs/history/231-*. */
-export const SPACE_KIND_ICON: Record<SpaceKind, IconComponent> = { moodboard: LayoutDashboard, character: UserRound, brand: BadgeCheck, game_world: Swords, interior: Sofa, free: Shapes, team_area: Shapes };
+export const SPACE_KIND_ICON: Record<SpaceKind, IconComponent> = { moodboard: LayoutDashboard, character: UserRound, brand: BadgeCheck, game_world: Swords, interior: Sofa, free: SpaceGlyph, team_area: SpaceGlyph };
 export const SPACE_KIND_TINT: Record<SpaceKind, string> = {
   moodboard: "bg-primary-soft text-primary-text",
   character: "bg-secondary-soft text-secondary",

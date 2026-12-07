@@ -8,11 +8,11 @@ import { Info } from "@/components/icons/info";
 import { LayoutGrid } from "@/components/icons/layout-grid";
 import { MailOpen } from "@/components/icons/mail-open";
 import { MessagesSquare } from "@/components/icons/messages-square";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { UserPlus } from "@/components/icons/user-plus";
-import { Users } from "@/components/icons/users";
-import { Briefcase } from "@/components/icons/briefcase";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { useNotifications } from "./notifications-provider";
 import type { SectionMenuItem } from "@/features/content/section-menu";
 import type { NotificationCardsQuery } from "@/lib/supabase/notifications";
@@ -36,12 +36,12 @@ const CATEGORY_LABEL: Record<NotificationCategoryName, TranslationKey> = {
 };
 
 const CATEGORY_ICONS: Record<NotificationCategoryName, IconComponent> = {
-  posts: SquareTerminal,
-  requests: Sparkles,
+  posts: PromptGlyph,
+  requests: RequestGlyph,
   follow: UserPlus,
   messages: MessagesSquare,
-  community: Users,
-  teams: Briefcase,
+  community: CommunityGlyph,
+  teams: TeamGlyph,
   system: Info,
 };
 
@@ -55,7 +55,7 @@ export function viewToQuery(view: NotificationView): NotificationCardsQuery {
 /** Menü öğeleri + sayılar: okunmamış kart sayısı sağlayıcıdan, kategori sayıları (tek RPC) menü açıkken/sayaç değişince, ertelenenler sağlayıcıdan. */
 export function useNotificationViewMenu(): SectionMenuItem<NotificationView>[] {
   const { t } = useTranslation();
-  const { unreadCount, snoozedCount, loadCategoryCounts } = useNotifications();
+  const { unreadCount, snoozedCount, loadCategoryCounts, countsEpoch, subscribe } = useNotifications();
   const [byCategory, setByCategory] = useState<Partial<Record<NotificationCategoryName, number>>>({});
 
   useEffect(() => {
@@ -66,7 +66,16 @@ export function useNotificationViewMenu(): SectionMenuItem<NotificationView>[] {
     return () => {
       cancelled = true;
     };
-  }, [loadCategoryCounts, unreadCount]);
+  }, [loadCategoryCounts, unreadCount, countsEpoch]);
+
+  // Hepsi okundu / temizlendi: sayılar sunucu yanıtını beklemeden hemen sıfırlanır (kalan eski sayı yanlış görünürdü).
+  useEffect(
+    () =>
+      subscribe((event) => {
+        if (event.type === "readAll" || event.type === "clear") setByCategory({});
+      }),
+    [subscribe],
+  );
 
   return useMemo(
     () => [

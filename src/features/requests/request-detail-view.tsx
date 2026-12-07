@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageSquareOff } from "@/components/icons/message-square-off";
 import { Reply } from "@/components/icons/reply";
-import { Sparkles } from "@/components/icons/sparkles";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -196,7 +196,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
       <StorageImage src={live.referenceImage.url} alt={live.referenceImage.alt} fill sizes="(min-width: 768px) 520px, 100vw" className="object-cover" />
     </DetailArt>
   ) : (
-    <DetailArtPlaceholder icon={Sparkles} />
+    <DetailArtPlaceholder icon={RequestGlyph} />
   );
 
   // The page's one big action (sits above the replies list, not in the action bar): answer the request (others) or close/reopen it (owner, until a reply is chosen).
@@ -223,7 +223,7 @@ export function RequestDetailView({ request }: { request: PromptRequest }) {
           backdrop={live.referenceImage ? <StorageImage src={live.referenceImage.url} alt="" fill sizes="50vw" className="object-cover" /> : undefined}
           kicker={
             <div className="flex flex-wrap items-center gap-2">
-              <ContentTypeLabel icon={Sparkles} label={t("request.title")} detail={typeMeta ? t(typeMeta.labelKey) : null} />
+              <ContentTypeLabel icon={RequestGlyph} label={t("request.title")} detail={typeMeta ? t(typeMeta.labelKey) : null} />
               <Badge variant={STATUS_VARIANTS[live.status]}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
                 {t(STATUS_LABELS[live.status])}

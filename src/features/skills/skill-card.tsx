@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Badge } from "@/components/ui/badge";
 import { ContentCard, ContentCardPost, ContentCardTitle } from "@/features/content/content-card";
 import { Bookmark } from "@/components/icons/bookmark";
@@ -53,23 +53,23 @@ export function SkillCard({ skill, collectionRemoval }: { skill: Skill; collecti
             ]}
           />
         }
-        typeIcon={GraduationCap}
+        typeIcon={SkillGlyph}
         status={
           skill.status === "draft" ? <Badge variant="warning">{t("skill.draftBadge")}</Badge> : skill.visibility === "private" ? <Badge variant="neutral">{t("skill.privateBadge")}</Badge> : undefined
         }
-        badges={<ContentTypePill icon={GraduationCap} label={t("skill.singular")} detail={category} />}
+        badges={<ContentTypePill icon={SkillGlyph} label={t("skill.singular")} detail={category} />}
         art={
           <SkillPackageArt
             skillId={skill.id}
             cover={skill.coverPath ? <SkillCoverImage path={skill.coverPath} className="absolute inset-0 h-full w-full object-cover" /> : null}
             plain={
           skill.coverPath ? (
-            <SkillCoverCard path={skill.coverPath} fallback={<TextArt seed={skill.id}><span aria-hidden className="grid h-12 w-12 place-items-center rounded-md bg-primary text-primary-foreground"><GraduationCap size={24} /></span></TextArt>} />
+            <SkillCoverCard path={skill.coverPath} fallback={<TextArt seed={skill.id}><span aria-hidden className="grid h-12 w-12 place-items-center rounded-md bg-primary text-primary-foreground"><SkillGlyph size={24} /></span></TextArt>} />
           ) : (
           <TextArt seed={skill.id}>
             {/* Akış 2.1 (docs/history/451-*): paket kimliği — simge karosu başlığın üstünde. */}
             <span aria-hidden className="grid h-12 w-12 place-items-center rounded-md bg-primary text-primary-foreground">
-              <GraduationCap size={24} />
+              <SkillGlyph size={24} />
             </span>
             <p className="truncate text-caption opacity-70">
               {t("skill.cardVersion", { version: skill.version })}

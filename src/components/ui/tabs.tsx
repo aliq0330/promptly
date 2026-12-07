@@ -30,7 +30,7 @@ export interface TabItem<K extends string> {
  *     an orange count bubble only where something waits for the reader.
  * Both scroll horizontally on narrow screens instead of wrapping. The row (`ScrollRow`) keeps `overscroll-x-contain` so the horizontal scroll
  * does not chain into the page at an edge, and leaves both touch axes open (`touch-pan-x touch-pan-y`: a vertical drag that starts on the row
- * scrolls the page; `pan-x` alone froze it, docs/history/531-*). The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
+ * scrolls the page; `pan-x` alone froze it, docs/history/533-*). The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
  * docs/history/219-*), and the chosen tab is brought into view when it changes (a deep link can select a tab past the edge).
  */
 export function Tabs<K extends string>({

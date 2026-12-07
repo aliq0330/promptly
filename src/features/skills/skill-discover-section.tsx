@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { AlertCircle } from "@/components/icons/alert-circle";
 import { Chip } from "@/components/ui/chip";
 import { SheetChips, SheetSection } from "@/features/content/list-toolbar";
@@ -214,7 +214,7 @@ export function SkillDiscoverSection({ search, filters }: { search: InlineSearch
       ) : failed && skills.length === 0 ? (
         <EmptyState scene="fishing" icon={AlertCircle} title={t("feed.loadFailed")} action={{ label: t("common.retry"), onClick: () => setRetry((n) => n + 1) }} />
       ) : skills.length === 0 ? (
-        <EmptyState icon={GraduationCap} scene="search" title={t("skill.discover.noMatchTitle")} description={t("skill.discover.noMatchBody")} />
+        <EmptyState icon={SkillGlyph} scene="search" title={t("skill.discover.noMatchTitle")} description={t("skill.discover.noMatchBody")} />
       ) : (
         <>
           <ContentGrid>

@@ -31,7 +31,7 @@ Chip.displayName = "Chip";
 /**
  * Horizontal chip row: wraps on desktop, scrolls edge-to-edge on mobile.
  * `overscroll-x-contain` keeps a horizontal swipe from chaining into the page at the edge; `touch-pan-x touch-pan-y` leaves both axes to the
- * browser (a vertical drag that starts on the row scrolls the page — `touch-pan-x` alone froze it, docs/history/531-*).
+ * browser (a vertical drag that starts on the row scrolls the page — `touch-pan-x` alone froze it, docs/history/533-*).
  *
  * `scroll` opts a row out of the desktop wrap: it always stays a single,
  * horizontally scrollable line (the `Tabs` component's own behavior) —

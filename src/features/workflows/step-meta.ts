@@ -3,16 +3,16 @@ import { FileText } from "@/components/icons/file-text";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { Music } from "@/components/icons/music";
 import { Video } from "@/components/icons/video";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Sparkles } from "@/components/icons/sparkles";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { taxonomyPathLabel, taxonomyLabel, type ContentTypeId } from "@/lib/content-taxonomy";
 import type { Language } from "@/lib/i18n/translations";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import type { WorkflowStep, WorkflowStepType } from "@/types";
 
 export const STEP_TYPE_META: Record<WorkflowStepType, { icon: IconComponent; labelKey: TranslationKey }> = {
-  prompt: { icon: SquareTerminal, labelKey: "search.kindPrompt" },
-  request: { icon: Sparkles, labelKey: "request.title" },
+  prompt: { icon: PromptGlyph, labelKey: "search.kindPrompt" },
+  request: { icon: RequestGlyph, labelKey: "request.title" },
 };
 
 export const MEDIA_ICON: Record<ContentTypeId, IconComponent> = { image: ImageIcon, text: FileText, audio: Music, video: Video };

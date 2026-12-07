@@ -6,7 +6,7 @@ import { useTeamCreateContext, useTeamReturn } from "@/features/teams/file/team-
 import { ToolPicker } from "@/features/content/tool-picker";
 
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "@/components/icons/sparkles";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RequestCard } from "./request-card";
@@ -651,7 +651,7 @@ export function CreateRequestForm() {
             preview={
               <PublishPreview
                 thumbnail={images[0]?.url ?? null}
-                icon={Sparkles}
+                icon={RequestGlyph}
                 typeLabel={[t("request.title"), resolveToolRefs(tools)[0]?.label].filter(Boolean).join(" · ")}
                 title={title.trim() || t("request.untitledRequest")}
                 meta={[ownProfile ? `@${ownProfile.username}` : "", ...tagPicker.accepted.slice(0, 3).map((entry) => `#${entry.tag.label}`)].filter(Boolean).join(" · ")}

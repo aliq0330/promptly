@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Lock } from "@/components/icons/lock";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { BoardItem } from "@/features/spaces/board/board-item";
 import { BoardConnectors } from "@/features/spaces/board/board-connectors";
@@ -221,7 +221,7 @@ export function WorkflowSpacePreview({ workflowId }: { workflowId: string }) {
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <p className="flex min-w-0 items-center gap-1.5 text-small font-semibold text-text">
-              <Shapes size={16} className="shrink-0 text-primary-text" aria-hidden />
+              <SpaceGlyph size={16} className="shrink-0 text-primary-text" aria-hidden />
               <span className="truncate">{current.spaceTitle}</span>
             </p>
             <span className="inline-flex items-center gap-1 rounded-xs bg-surface px-2 py-0.5 text-caption font-semibold text-text-secondary">

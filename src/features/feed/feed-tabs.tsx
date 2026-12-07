@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { LoadMoreButton } from "@/features/feed/load-more";
 import { Clock } from "@/components/icons/clock";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { UserCheck } from "@/components/icons/user-check";
 import { UserStar } from "@/components/icons/user-star";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Tabs } from "@/components/ui/tabs";
 import { Chip } from "@/components/ui/chip";
 import { SectionNav } from "@/features/content/section-nav";
@@ -76,10 +76,10 @@ const TABS: { key: TabKey; labelKey: TranslationKey; icon: typeof Clock }[] = [
 
 const KIND_FILTERS: { key: KindFilter; labelKey: TranslationKey; icon: typeof LayoutGrid }[] = [
   { key: "all", labelKey: "common.all", icon: LayoutGrid },
-  { key: "prompt", labelKey: "feed.filterPrompts", icon: SquareTerminal },
-  { key: "request", labelKey: "nav.requestsShort", icon: Sparkles },
+  { key: "prompt", labelKey: "feed.filterPrompts", icon: PromptGlyph },
+  { key: "request", labelKey: "nav.requestsShort", icon: RequestGlyph },
   { key: "workflow", labelKey: "nav.workflows", icon: WorkflowIcon },
-  { key: "preset", labelKey: "nav.presets", icon: SlidersHorizontal },
+  { key: "preset", labelKey: "nav.presets", icon: PresetGlyph },
 ];
 
 const TAB_MEMORY_KEY = "promptly-home-tab";

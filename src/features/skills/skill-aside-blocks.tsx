@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { AsideSection } from "@/features/content/detail-parts";
 import { RelatedCards, RelatedCardsSkeleton } from "@/features/content/related-cards";
 import { useRelated } from "@/features/content/use-related";
@@ -20,7 +20,7 @@ export function SkillCards({ items, limit }: { items: Skill[] | null; limit: num
         href: skillHref(skill),
         title: skill.title,
         meta: `v${skill.version} · ${skill.creator.displayName}`,
-        icon: GraduationCap,
+        icon: SkillGlyph,
         image: null,
       }))}
     />

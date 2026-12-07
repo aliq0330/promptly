@@ -17,10 +17,10 @@ import { Send } from "@/components/icons/send";
 import { Trash2 } from "@/components/icons/trash-2";
 import { useLongPress } from "@/features/messages/use-long-press";
 import { GroupAssignDialog } from "./group-assign";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Button } from "@/components/ui/button";
 import { NoteEditorModal, useItemTitle } from "@/features/spaces/space-items";
 import { ALL_GROUPS, FileViewToggle, GroupChipRow, GroupMenuDialog, NewGroupDialog, SelectionBar, useValidFolder, WAITING_FILTER, type GroupNav } from "./team-area-groups";
@@ -312,7 +312,7 @@ function AreaBody({
 }
 
 type RowKind = "image" | "prompt" | "note" | "palette" | "workflow" | "preset" | "request";
-const ROW_ICON: Record<RowKind, IconComponent> = { image: ImageIcon, prompt: SquareTerminal, note: StickyNote, palette: Palette, workflow: WorkflowIcon, preset: SlidersHorizontal, request: LayoutDashboard };
+const ROW_ICON: Record<RowKind, IconComponent> = { image: ImageIcon, prompt: PromptGlyph, note: StickyNote, palette: Palette, workflow: WorkflowIcon, preset: PresetGlyph, request: LayoutDashboard };
 const ROW_KIND_KEY: Record<RowKind, TranslationKey> = {
   image: "tp.kind.image",
   prompt: "tp.kind.prompt",

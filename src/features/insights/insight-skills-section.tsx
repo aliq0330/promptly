@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { InsightTrend } from "@/features/insights/insight-stat-tile";
 import { useSkillInsights } from "@/features/insights/use-creator-insights";
 import { useTranslation } from "@/lib/i18n/language-provider";
@@ -28,7 +28,7 @@ export function InsightSkillsSection({ period }: { period: number }) {
   return (
     <section className="rounded-lg card-flat p-4 sm:p-5" aria-labelledby="insights-skills-title" data-insights-skills="">
       <h2 id="insights-skills-title" className="mb-2 flex items-center gap-2 text-h2 font-bold text-text">
-        <GraduationCap size={20} aria-hidden /> {t("insights.skills.title")}
+        <SkillGlyph size={20} aria-hidden /> {t("insights.skills.title")}
       </h2>
       <ul className="divide-y divide-border-soft">
         {state.data.map((row) => (

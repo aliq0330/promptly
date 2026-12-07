@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Pencil } from "@/components/icons/pencil";
 import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Button } from "@/components/ui/button";
 import { SectionMenu } from "@/features/content/section-menu";
@@ -137,7 +137,7 @@ export function PromptsTab({ onShowOnBoard, autoAdd }: { onShowOnBoard: (id: str
 
       {rows.length === 0 ? (
         <EmptyState scene="spaces"
-          icon={SquareTerminal}
+          icon={PromptGlyph}
           title={t("spaces.prompts.empty")}
           description={caps.edit ? t("spaces.prompts.emptyEditor") : undefined}
           action={caps.edit ? { label: t("spaces.prompts.newDraft"), onClick: () => setEditing("new") } : undefined}

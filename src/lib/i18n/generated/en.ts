@@ -1107,7 +1107,7 @@ const dictionary: Record<string, string> = {
   "profile.profileNotFoundBody": "There's no account with this username, or the account may have been deleted.",
   "profile.you": "You",
   "profile.usernameLabel": "Username",
-  "profile.usernameInSettings": "You can change your username in Settings.",
+  "profile.usernameChangeHint": "You can change your username here. Your profile link changes too; the old link stops working.",
   "profile.displayNameLabel": "Display name",
   "profile.displayNameEmptyError": "The display name can't be left empty.",
   "profile.bioLabel": "Bio",

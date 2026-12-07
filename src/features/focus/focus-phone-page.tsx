@@ -4,8 +4,8 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, use
 import Link from "next/link";
 import { ChevronDown } from "@/components/icons/chevron-down";
 import { Reply } from "@/components/icons/reply";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuth } from "@/features/auth/auth-provider";
 import type { PostFeedItem } from "@/features/feed/types";
@@ -341,7 +341,7 @@ function PeekAction({ item, fill }: { item: PostFeedItem; fill: PromptFill | nul
     case "tryPreset":
       return item.kind === "preset" ? (
         <Link href={`/studio?preset=${encodeURIComponent(item.data.id)}`} className={pill} {...attr}>
-          <SlidersHorizontal size={20} aria-hidden />
+          <PresetGlyph size={20} aria-hidden />
           {t("presetTry.button")}
         </Link>
       ) : null;
@@ -354,7 +354,7 @@ function PeekAction({ item, fill }: { item: PostFeedItem; fill: PromptFill | nul
     case "openSkill":
       return (
         <Link href={itemHref(item)} className={pill} {...attr}>
-          <Sparkles size={20} aria-hidden />
+          <RequestGlyph size={20} aria-hidden />
           {t("focusFeed.openSkill")}
         </Link>
       );

@@ -4,7 +4,7 @@ import { SKILLS_LIST_HREF } from "@/lib/skills/flag";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { ChipRow, Chip } from "@/components/ui/chip";
 import { Select } from "@/components/ui/field";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -631,7 +631,7 @@ export function SkillEditor({ editId }: { editId: string | null }) {
             onVisibilityChange={setVisibility}
             problems={problems}
             showProblems={attempted}
-            preview={<PublishPreview icon={GraduationCap} typeLabel={t("skill.singular")} title={title.trim() || t("skill.untitled")} meta={ownProfile ? `@${ownProfile.username}` : ""} />}
+            preview={<PublishPreview icon={SkillGlyph} typeLabel={t("skill.singular")} title={title.trim() || t("skill.untitled")} meta={ownProfile ? `@${ownProfile.username}` : ""} />}
           >
             {error && (
               <p role="alert" className="text-small text-danger">

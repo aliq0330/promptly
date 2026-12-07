@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Quote } from "@/components/icons/quote";
+import { QuoteGlyph } from "@/components/icons/quote-glyph";
 import { Wrench } from "@/components/icons/wrench";
 import { SectionLabel } from "@/components/ui/section-label";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,7 @@ export function DetailMetaCard({
       {hasChips && children}
       {quoteCount > 0 && (
         <p data-quote-count={quoteCount} className="flex items-center gap-1.5 border-t border-border-soft px-4 py-3 text-caption text-text-muted">
-          <Quote size={12} aria-hidden /> {t("quotes.count", { count: quoteCount })}
+          <QuoteGlyph size={12} aria-hidden /> {t("quotes.count", { count: quoteCount })}
         </p>
       )}
       {footer}

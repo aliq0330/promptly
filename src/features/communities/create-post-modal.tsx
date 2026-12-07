@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { SearchField } from "@/components/ui/search-field";
@@ -23,12 +23,12 @@ type NewType = Exclude<CommunityPostType, "space" | "skill">;
 /** Mevcut oluşturma ekranları — ikinci bir form YOK: topluluk bağlamı yalnızca `?community=` ile taşınır. */
 const CREATE_HREF: Record<NewType, string> = { prompt: "/create?mode=prompt", request: "/requests/new", workflow: "/workflows/create", preset: "/presets/create" };
 const TYPES: { type: NewType; icon: IconComponent; label: TranslationKey; desc: TranslationKey }[] = [
-  { type: "prompt", icon: SquareTerminal, label: "communities.feed.type.prompt", desc: "cs.post.desc.prompt" },
-  { type: "request", icon: Sparkles, label: "communities.feed.type.request", desc: "cs.post.desc.request" },
+  { type: "prompt", icon: PromptGlyph, label: "communities.feed.type.prompt", desc: "cs.post.desc.prompt" },
+  { type: "request", icon: RequestGlyph, label: "communities.feed.type.request", desc: "cs.post.desc.request" },
   { type: "workflow", icon: WorkflowIcon, label: "communities.feed.type.workflow", desc: "cs.post.desc.workflow" },
-  { type: "preset", icon: SlidersHorizontal, label: "communities.feed.type.preset", desc: "cs.post.desc.preset" },
+  { type: "preset", icon: PresetGlyph, label: "communities.feed.type.preset", desc: "cs.post.desc.preset" },
 ];
-const ICON_OF: Record<NewType, IconComponent> = { prompt: SquareTerminal, request: Sparkles, workflow: WorkflowIcon, preset: SlidersHorizontal };
+const ICON_OF: Record<NewType, IconComponent> = { prompt: PromptGlyph, request: RequestGlyph, workflow: WorkflowIcon, preset: PresetGlyph };
 
 type Recent = ShareableContent & { createdAt: string };
 
@@ -144,7 +144,7 @@ export function CreatePostModal({
               ) : (
                 <ul className="divide-y divide-border-soft" data-post-recent="">
                   {items.map((item) => {
-                    const Icon = ICON_OF[item.type as NewType] ?? SquareTerminal;
+                    const Icon = ICON_OF[item.type as NewType] ?? PromptGlyph;
                     return (
                       <li key={`${item.type}:${item.id}`} className="flex items-center gap-3 py-3" data-post-recent-item={item.id}>
                         <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-surface-soft text-text-secondary">

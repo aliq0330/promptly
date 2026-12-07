@@ -15,7 +15,7 @@ import { UserCog } from "@/components/icons/user-cog";
 import { ArrowLeftRight } from "@/components/icons/arrow-left-right";
 import { Languages } from "@/components/icons/languages";
 import { UsersRound } from "@/components/icons/users-round";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { ChoiceGroup } from "@/components/ui/choice-group";
@@ -239,7 +239,7 @@ export function SettingsIndex({ onNavigate, compact }: { onNavigate: () => void;
 const OFF_RAIL: { href: string; icon: IconComponent; label: TranslationKey }[] = [
   { href: "/following", icon: UsersRound, label: "nav.followingTile" },
   { href: "/insights", icon: BarChart3, label: "nav.insightsTile" },
-  { href: "/studio", icon: WandSparkles, label: "nav.studio" },
+  { href: "/studio", icon: StudioGlyph, label: "nav.studio" },
   { href: "/prompts/compare", icon: ArrowLeftRight, label: "am.tile.compare" },
 ];
 

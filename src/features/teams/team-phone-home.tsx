@@ -8,7 +8,7 @@ import { FolderOpen } from "@/components/icons/folder-open";
 import { Check } from "@/components/icons/check";
 import { MessagesSquare } from "@/components/icons/messages-square";
 import { Settings } from "@/components/icons/settings";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { UserPlus } from "@/components/icons/user-plus";
 import { Users } from "@/components/icons/users";
 import { ListChecks } from "@/components/icons/list-checks";
@@ -24,7 +24,7 @@ import { teamHubHref } from "@/lib/team-chat";
 import { cn, formatUnread } from "@/lib/utils";
 import { TeamMark } from "./team-ui";
 
-const TAB_ICON: Record<TeamTab, PhoneSectionItem["icon"]> = { projects: FolderOpen, approvals: ListChecks, spaces: Shapes, library: BookOpen, chat: MessagesSquare, members: Users, panel: BarChart3, admin: Settings };
+const TAB_ICON: Record<TeamTab, PhoneSectionItem["icon"]> = { projects: FolderOpen, approvals: ListChecks, spaces: SpaceGlyph, library: BookOpen, chat: MessagesSquare, members: Users, panel: BarChart3, admin: Settings };
 
 /** Bir "senden bekleyen" satırının başlığı ve alt satırı (`my_team_todos` türleri). */
 export function todoLine(t: ReturnType<typeof useTranslation>["t"], todo: TeamTodo): { title: string; sub: string; action: "review" | "chat" } {

@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { ArrowDown } from "@/components/icons/arrow-down";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContentCard } from "@/features/content/content-card";
@@ -196,7 +196,7 @@ export function FocusPresetCard({ preset }: { preset: Preset }) {
       item={{ kind: "preset", data: preset }}
       href={presetHref(preset)}
       creator={preset.creator}
-      icon={SlidersHorizontal}
+      icon={PresetGlyph}
       badge={t("preset.singular")}
       title={preset.title}
     >
@@ -234,7 +234,7 @@ export function FocusRequestCard({ request }: { request: PromptRequest }) {
       item={{ kind: "request", data: request }}
       href={requestHref(request)}
       creator={request.author}
-      icon={Sparkles}
+      icon={RequestGlyph}
       badge={t("request.title")}
       detail={typeLabel}
       title={request.title}

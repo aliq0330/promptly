@@ -1107,7 +1107,7 @@ const dictionary: Record<string, string> = {
   "profile.profileNotFoundBody": "Bu kullanıcı adına sahip bir hesap yok, ya da hesap silinmiş olabilir.",
   "profile.you": "Sen",
   "profile.usernameLabel": "Kullanıcı adı",
-  "profile.usernameInSettings": "Kullanıcı adını Ayarlar'dan değiştirebilirsin.",
+  "profile.usernameChangeHint": "Kullanıcı adını buradan değiştirebilirsin. Profil bağlantın da değişir; eski bağlantı çalışmaz.",
   "profile.displayNameLabel": "Görünen ad",
   "profile.displayNameEmptyError": "Görünen ad boş bırakılamaz.",
   "profile.bioLabel": "Biyografi",

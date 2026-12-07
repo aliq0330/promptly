@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCommunityContext, useCommunityReturn } from "@/features/communities/community-return";
 import { useTeamCreateContext, useTeamReturn } from "@/features/teams/file/team-return";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { TriangleAlert } from "@/components/icons/triangle-alert";
 import { useAuth } from "@/features/auth/auth-provider";

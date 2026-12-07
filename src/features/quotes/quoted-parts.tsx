@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOff } from "@/components/icons/eye-off";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import type { IconComponent } from "@/components/icons/icon";
 import { ContentTypePill } from "@/features/content/content-type-label";
 import { SummaryTextArt } from "@/features/content/text-art";
@@ -42,7 +42,7 @@ export function QuotedArt({ source, summary, goneLabel }: { source: QuotedSource
   if (skill) {
     return (
       <p data-quote-skill-art="" className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-surface-soft px-4 text-center">
-        <GraduationCap size={32} aria-hidden className="text-text-muted" />
+        <SkillGlyph size={32} aria-hidden className="text-text-muted" />
         <span className="line-clamp-3 break-words text-small text-text-secondary">{skill.summary}</span>
       </p>
     );
@@ -57,12 +57,12 @@ export function QuotedArt({ source, summary, goneLabel }: { source: QuotedSource
 /** Görselin üstündeki tür etiketi ("Görsel Prompt · araç", "Skill"). */
 export function QuotedKicker({ source, summary }: { source: QuotedSource; summary: ContentSummary | null }) {
   const { t } = useTranslation();
-  if (source.skill) return <ContentTypePill icon={GraduationCap} label={t("skill.singular")} detail={null} />;
+  if (source.skill) return <ContentTypePill icon={SkillGlyph} label={t("skill.singular")} detail={null} />;
   if (!summary) return null;
   return <ContentTypePill icon={summary.typeIcon} label={t(summary.typeLabelKey)} detail={summary.tools.length > 0 ? null : summary.detail} />;
 }
 
 /** Köşedeki yuvarlak tür simgesi. */
 export function quotedTypeIcon(source: QuotedSource, summary: ContentSummary | null): IconComponent | undefined {
-  return summary?.typeIcon ?? (source.skill ? GraduationCap : undefined);
+  return summary?.typeIcon ?? (source.skill ? SkillGlyph : undefined);
 }

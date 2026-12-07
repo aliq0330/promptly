@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Code } from "@/components/icons/code";
 import { FileText } from "@/components/icons/file-text";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Plus } from "@/components/icons/plus";
 import { StorageImage } from "@/components/ui/storage-media";
 import { textArtTone } from "@/features/content/text-art";
@@ -184,7 +184,7 @@ export function SkillPackageArt({ skillId, cover, plain }: { skillId: string; co
     <ArtFrame innerRef={ref} className={cn(!cover && textArtTone(skillId), "aspect-[4/3]")}>
       {cover ?? (
         <span aria-hidden className="absolute right-[max(8px,4cqw)] top-[max(8px,4cqw)] grid h-[max(32px,12cqw)] w-[max(32px,12cqw)] place-items-center rounded-md bg-primary text-primary-foreground">
-          <GraduationCap size={24} />
+          <SkillGlyph size={24} />
         </span>
       )}
       <PackageBox pkg={pkg} />
