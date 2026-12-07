@@ -1324,7 +1324,7 @@ export const translations = {
   "profile.profileNotFoundBody": { tr: "Bu kullanıcı adına sahip bir hesap yok, ya da hesap silinmiş olabilir.", en: "There's no account with this username, or the account may have been deleted." },
   "profile.you": { tr: "Sen", en: "You" },
   "profile.usernameLabel": { tr: "Kullanıcı adı", en: "Username" },
-  "profile.usernameInSettings": { tr: "Kullanıcı adını Ayarlar'dan değiştirebilirsin.", en: "You can change your username in Settings." },
+  "profile.usernameChangeHint": { tr: "Kullanıcı adını buradan değiştirebilirsin. Profil bağlantın da değişir; eski bağlantı çalışmaz.", en: "You can change your username here. Your profile link changes too; the old link stops working." },
   "profile.displayNameLabel": { tr: "Görünen ad", en: "Display name" },
   "profile.displayNameEmptyError": { tr: "Görünen ad boş bırakılamaz.", en: "The display name can't be left empty." },
   "profile.bioLabel": { tr: "Biyografi", en: "Bio" },
