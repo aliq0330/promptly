@@ -10,8 +10,8 @@ import { Phone } from "@/components/icons/phone";
 import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
 import { Star } from "@/components/icons/star";
-import { Briefcase } from "@/components/icons/briefcase";
-import { Users } from "@/components/icons/users";
+import { TeamGlyph } from "@/components/icons/team-glyph";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { CallHistoryList } from "@/features/calls/call-history-list";
 import { useMissedCallCount } from "@/features/calls/call-log-store";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -245,9 +245,9 @@ export function ConversationsPane({ embedded = false }: { embedded?: boolean }) 
     { key: "calls", label: t("calls.list.menu"), icon: Phone, count: missedCalls || undefined },
     // Not views but doors: the starred messages screen and the communities (their chats live there).
     { key: "starred", label: t("chat.starred.title"), icon: Star, dividerBefore: true },
-    { key: "communities", label: t("communities.messages.entryAria"), icon: Users },
+    { key: "communities", label: t("communities.messages.entryAria"), icon: CommunityGlyph },
     // Ekip sohbetleri Topluluk sohbetlerinden ayrı bir kapıdır (docs/history/350-*).
-    { key: "teams", label: t("tm.messages.entry"), icon: Briefcase, count: teamUnread || undefined },
+    { key: "teams", label: t("tm.messages.entry"), icon: TeamGlyph, count: teamUnread || undefined },
   ];
   function pickView(next: MessagesView) {
     if (next === "starred") return router.push("/messages/starred");

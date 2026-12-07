@@ -12,7 +12,7 @@ import { MapPin } from "@/components/icons/map-pin";
 import { MessageCircle } from "@/components/icons/message-circle";
 import { AtSign } from "@/components/icons/at-sign";
 import { Send } from "@/components/icons/send";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { X } from "@/components/icons/x";
 import { PopoverMenu } from "@/components/ui/popover-menu";
@@ -320,7 +320,7 @@ export function CommentInput({
 /** Yazma kutusunun başlığı: yazan + hedef (öğe adı ya da "Tuvalde bir nokta"). */
 export function CommentTargetChip({ item, itemTitle }: { item: SpaceItem | null; itemTitle: (item: SpaceItem) => string }) {
   const { t } = useTranslation();
-  const Icon = item ? (item.kind === "image" ? ImageIcon : item.kind === "prompt" ? SquareTerminal : item.kind === "note" ? StickyNote : MapPin) : MapPin;
+  const Icon = item ? (item.kind === "image" ? ImageIcon : item.kind === "prompt" ? PromptGlyph : item.kind === "note" ? StickyNote : MapPin) : MapPin;
   return (
     <Badge variant="neutral" className="max-w-full gap-1.5 self-start" data-comment-target="">
       <Icon size={12} aria-hidden />

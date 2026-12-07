@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FullLoadLink } from "@/components/ui/full-load-link";
-import { Focus } from "@/components/icons/focus";
+import { FocusGlyph } from "@/components/icons/focus-glyph";
 import { Languages } from "@/components/icons/languages";
 import { MessagesSquare } from "@/components/icons/messages-square";
 import { Search } from "@/components/icons/search";
@@ -79,7 +79,7 @@ export function Header() {
           data-header-focus=""
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-sm text-text-muted max-md:hidden transition-colors duration-200 hover:bg-surface-soft hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:mr-1 lg:w-auto lg:border lg:border-border lg:px-4 lg:text-label lg:font-semibold lg:text-text"
         >
-          <Focus size={20} aria-hidden />
+          <FocusGlyph size={20} aria-hidden />
           <span className="max-lg:sr-only">{t("nav.focus")}</span>
         </FullLoadLink>
         {status === "authenticated" && (

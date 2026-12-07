@@ -3,10 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PromptCardSkeletonGrid } from "@/components/ui/prompt-card-skeleton";
 import { StorageImage } from "@/components/ui/storage-media";
@@ -33,10 +33,10 @@ type Section = "all" | FeedKind;
 
 const SECTIONS: { key: Section; labelKey: TranslationKey; icon: IconComponent }[] = [
   { key: "all", labelKey: "common.all", icon: LayoutGrid },
-  { key: "prompt", labelKey: "feed.filterPrompts", icon: SquareTerminal },
+  { key: "prompt", labelKey: "feed.filterPrompts", icon: PromptGlyph },
   { key: "workflow", labelKey: "nav.workflows", icon: WorkflowIcon },
-  { key: "preset", labelKey: "nav.presets", icon: SlidersHorizontal },
-  { key: "request", labelKey: "nav.requestsShort", icon: Sparkles },
+  { key: "preset", labelKey: "nav.presets", icon: PresetGlyph },
+  { key: "request", labelKey: "nav.requestsShort", icon: RequestGlyph },
 ];
 
 /** What a topic page lists: a fixed taxonomy level (category page), a tag, a tool — server-side (`feed_page`), keyset. */

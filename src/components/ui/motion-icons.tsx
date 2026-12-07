@@ -269,25 +269,16 @@ export function MessagesIcon(props: MotionIconProps) {
   );
 }
 
-/** Odak: kart yukarı kayar, üst ve alt çizgiler yerine oturur. */
+/** Odak: vizör köşeleri odaklanır (dışarıdan içeri oturur), ortadaki turuncu nokta yaylanarak belirir. */
 export function FocusIcon(props: MotionIconProps) {
-  // Odak = yatay kaydırmalı akış: ortada uzun kart, yanlarda komşu kartlar (Phosphor çizgi diliyle çizildi).
+  // Odak = `FocusGlyph` (docs/history/532-*) ile AYNI çizim: köşe işaretleri + imza noktası; 24'lük ızgarada doğrudan çizilir.
   return (
     <Svg {...props} kind="focus" line>
       <g className="mi-ftop">
-        <Ph line>
-          <path d="M32,72V184" />
-        </Ph>
-      </g>
-      <g className="mi-fbot">
-        <Ph line>
-          <path d="M224,72V184" />
-        </Ph>
+        <path d="M5 8V6.4A2.4 2.4 0 0 1 7.4 4H9M15 4h1.6A2.4 2.4 0 0 1 19 6.4V8M19 16v1.6a2.4 2.4 0 0 1-2.4 2.4H15M9 20H7.4A2.4 2.4 0 0 1 5 17.6V16" />
       </g>
       <g className="mi-fmid">
-        <Ph line>
-          <rect x="72" y="40" width="112" height="176" rx="16" />
-        </Ph>
+        <rect x="9.2" y="8.4" width="5.6" height="7.2" rx="2.2" fill="var(--icon-accent, currentColor)" stroke="none" />
       </g>
     </Svg>
   );

@@ -3,14 +3,14 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Hash } from "@/components/icons/hash";
 import { Bot } from "@/components/icons/bot";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
@@ -47,11 +47,11 @@ export function entryHref(item: FeedEntry): string {
 }
 
 const KIND_ICON: Record<FeedEntry["kind"], IconComponent> = {
-  prompt: SquareTerminal,
-  request: Sparkles,
+  prompt: PromptGlyph,
+  request: RequestGlyph,
   workflow: WorkflowIcon,
-  preset: SlidersHorizontal,
-  skill: GraduationCap,
+  preset: PresetGlyph,
+  skill: SkillGlyph,
   quote: QuoteIcon,
 };
 

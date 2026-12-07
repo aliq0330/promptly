@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import { buttonClassName } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/language-provider";
 
@@ -30,7 +30,7 @@ export function OpenInStudioButton({
   const href = `/studio?${kind}=${encodeURIComponent(id)}${presetId ? `&preset=${encodeURIComponent(presetId)}` : ""}`;
   return (
     <Link href={href} className={buttonClassName({ ...(primary ? { size: "md" as const } : { variant: quiet ? ("ghost" as const) : ("outline" as const), size: "sm" as const }), className })}>
-      <WandSparkles size={primary ? 16 : 14} aria-hidden /> {label ?? t("studio.openInStudio")}
+      <StudioGlyph size={primary ? 16 : 14} aria-hidden /> {label ?? t("studio.openInStudio")}
     </Link>
   );
 }

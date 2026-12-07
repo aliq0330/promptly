@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles } from "@/components/icons/sparkles";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { RequestCard } from "./request-card";
@@ -13,7 +13,7 @@ export function RequestList({ requests }: { requests: PromptRequest[] }) {
   if (requests.length === 0) {
     return (
       <EmptyState
-        icon={Sparkles}
+        icon={RequestGlyph}
         scene="requests"
         title={t("request.emptyListTitle")}
         description={t("request.emptyListBody")}

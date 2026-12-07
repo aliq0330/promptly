@@ -12,7 +12,7 @@ import { Loader2 } from "@/components/icons/loader-2";
 import { Mail } from "@/components/icons/mail";
 import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { Filter } from "@/components/icons/filter";
 import { Avatar } from "@/components/ui/avatar";
@@ -474,7 +474,7 @@ function FirstSpaceEmpty({ onCreate }: { onCreate: () => void }) {
             <StickyNote size={20} />
           </span>
           <span className="col-span-2 flex items-center gap-2 rounded-md bg-surface px-3 py-2 font-mono text-caption text-text-secondary">
-            <SquareTerminal size={16} />
+            <PromptGlyph size={16} />
             <span className="truncate">…</span>
           </span>
           <span className="flex gap-1 rounded-md bg-surface p-2">

@@ -5,10 +5,10 @@ import type { IconComponent } from "@/components/icons/icon";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Lock } from "@/components/icons/lock";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Badge } from "@/components/ui/badge";
 import { StorageImage } from "@/components/ui/storage-media";
@@ -16,15 +16,15 @@ import { STATUS_LABELS, STATUS_VARIANTS } from "@/features/requests/request-card
 import { useTranslation } from "@/lib/i18n/language-provider";
 import type { AttachmentCard } from "@/lib/supabase/comment-attachments";
 import { presetHref, promptHref, requestHref, skillHref, workflowHref, cn } from "@/lib/utils";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import type { CommentAttachment, CommentAttachmentType } from "@/types";
 
 export const ATTACHMENT_ICONS: Record<CommentAttachmentType, IconComponent> = {
-  prompt: SquareTerminal,
-  request: Sparkles,
+  prompt: PromptGlyph,
+  request: RequestGlyph,
   workflow: WorkflowIcon,
-  preset: SlidersHorizontal,
-  skill: GraduationCap,
+  preset: PresetGlyph,
+  skill: SkillGlyph,
 };
 
 export function attachmentHref(type: CommentAttachmentType, id: string): string {

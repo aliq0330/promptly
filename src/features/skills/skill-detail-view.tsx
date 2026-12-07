@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePageTitle } from "@/components/layout/page-title";
 import { Download } from "@/components/icons/download";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { Button } from "@/components/ui/button";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -209,10 +209,10 @@ export function SkillDetailView({ skillId }: { skillId?: string } = {}) {
       band={
         <DetailBand
           backdrop={skill.coverPath ? <SkillCoverImage path={skill.coverPath} className="h-full w-full object-cover" /> : undefined}
-          art={skill.coverPath ? <SkillDetailCover path={skill.coverPath} fallback={<DetailArtPlaceholder icon={GraduationCap} />} /> : <DetailArtPlaceholder icon={GraduationCap} />}
+          art={skill.coverPath ? <SkillDetailCover path={skill.coverPath} fallback={<DetailArtPlaceholder icon={SkillGlyph} />} /> : <DetailArtPlaceholder icon={SkillGlyph} />}
           kicker={
             <div className="flex flex-wrap items-center gap-2">
-              <ContentTypeLabel icon={GraduationCap} label={t("skill.singular")} detail={category} />
+              <ContentTypeLabel icon={SkillGlyph} label={t("skill.singular")} detail={category} />
               {skill.status === "draft" ? <Badge variant="warning">{t("skill.draftBadge")}</Badge> : skill.visibility === "private" ? <Badge variant="neutral">{t("skill.privateBadge")}</Badge> : null}
             </div>
           }

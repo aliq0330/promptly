@@ -8,7 +8,7 @@ import { ChevronRight } from "@/components/icons/chevron-right";
 import { Globe } from "@/components/icons/globe";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Lock } from "@/components/icons/lock";
-import { Users } from "@/components/icons/users";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { Button } from "@/components/ui/button";
 import { GroupAvatar } from "@/features/groups/group-avatar";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -116,7 +116,7 @@ export const PublishPanel = forwardRef<
   const options: { key: Audience; icon: typeof Globe; label: string }[] = [
     { key: "public", icon: Globe, label: t("publish.public") },
     ...(canChooseVisibility ? [{ key: "private" as const, icon: Lock, label: t("publish.private") }] : []),
-    ...(allowCommunity ? [{ key: "community" as const, icon: Users, label: t("compose.aCommunity") }] : []),
+    ...(allowCommunity ? [{ key: "community" as const, icon: CommunityGlyph, label: t("compose.aCommunity") }] : []),
   ];
 
   function publish() {
@@ -140,7 +140,7 @@ export const PublishPanel = forwardRef<
         <section className="space-y-2" data-team-destination={team?.fileId ?? ""}>
           <div className="flex min-h-14 items-center gap-3 rounded-xl border border-primary bg-primary-soft px-4">
             <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Users size={16} />
+              <CommunityGlyph size={16} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-label font-semibold text-text">{t("tf.create.destination")}</span>

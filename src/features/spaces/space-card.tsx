@@ -8,7 +8,7 @@ import { ArchiveRestore } from "@/components/icons/archive-restore";
 import { ImageIcon } from "@/components/icons/image-icon";
 import { LogOut } from "@/components/icons/log-out";
 import { Pencil } from "@/components/icons/pencil";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { Trash2 } from "@/components/icons/trash-2";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
@@ -91,7 +91,7 @@ export function SpaceCard({
         <span aria-hidden>{formatCount(space.imageCount)}</span>
       </span>
       <span className="inline-flex items-center gap-1" title={t("spaces.count.prompts", { count: space.promptCount })}>
-        <SquareTerminal size={12} aria-hidden />
+        <PromptGlyph size={12} aria-hidden />
         <span className="sr-only">{t("spaces.count.prompts", { count: space.promptCount })}</span>
         <span aria-hidden>{formatCount(space.promptCount)}</span>
       </span>

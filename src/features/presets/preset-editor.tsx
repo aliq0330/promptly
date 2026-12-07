@@ -9,7 +9,7 @@ import { useCommunityContext, useCommunityReturn } from "@/features/communities/
 import { useTeamCreateContext, useTeamReturn, useTeamLeaveHref } from "@/features/teams/file/team-return";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useOwnProfile } from "@/features/auth/own-profile-provider";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
 import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
@@ -472,7 +472,7 @@ export function PresetEditor({ editId }: { editId: string | null }) {
             preview={
               <PublishPreview
                 thumbnail={cover[0]?.url ?? null}
-                icon={SlidersHorizontal}
+                icon={PresetGlyph}
                 typeLabel={t("preset.singular")}
                 title={title.trim() || t("preset.untitled")}
                 meta={ownProfile ? `@${ownProfile.username}` : ""}

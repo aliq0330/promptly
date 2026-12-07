@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { CONTENT_GRID_ITEM_CLASS, ContentGrid } from "@/features/content/content-card";
 import { usePagedList } from "@/features/content/use-paged-list";
 import { PagedListState } from "@/features/feed/paged-list-state";
@@ -24,7 +24,7 @@ export function ProfileSkillsPanel({ ownerId, isOwn }: { ownerId: string; isOwn:
     <PagedListState list={list}>
       {items.length === 0 ? (
         <ProfileEmptyState scene="toolbox"
-          icon={GraduationCap}
+          icon={SkillGlyph}
           title={t("skill.noneYetTitle")}
           description={isOwn ? t("skill.profile.noneOwn") : t("skill.profile.noneOther")}
           action={isOwn ? { label: t("skill.create"), href: "/skills/create" } : undefined}

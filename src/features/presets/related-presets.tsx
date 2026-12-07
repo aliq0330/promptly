@@ -1,7 +1,7 @@
 "use client";
 
 import { DISCOVER_SECTION_HREF } from "@/lib/list-routes";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { AsideSection } from "@/features/content/detail-parts";
 import { RelatedCards, RelatedCardsSkeleton } from "@/features/content/related-cards";
 import { useRelated } from "@/features/content/use-related";
@@ -34,7 +34,7 @@ export function RelatedPresets({ preset, limit = 4 }: { preset: Preset; limit?: 
             href: presetHref(item),
             title: item.title,
             meta: `${t("preset.paramCount", { count: presetParameterCount(item) })} · ${item.creator.displayName}`,
-            icon: SlidersHorizontal,
+            icon: PresetGlyph,
             image: item.coverUrl ? { url: item.coverUrl, alt: item.title } : null,
           }))}
         />

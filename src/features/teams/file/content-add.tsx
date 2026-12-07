@@ -7,10 +7,10 @@ import { Search } from "@/components/icons/search";
 import type { IconComponent } from "@/components/icons/icon";
 import { Modal } from "@/components/ui/modal";
 import { useTranslation } from "@/lib/i18n/language-provider";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { useSpaceContext } from "@/features/spaces/space-provider";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { fetchSpaceItems, fetchSpacePalettes, updateSpaceItem } from "@/lib/supabase/spaces";
@@ -35,10 +35,10 @@ export interface ContentAddRow {
 }
 
 const KINDS: { kind: TeamCreateKind; icon: IconComponent }[] = [
-  { kind: "prompt", icon: SquareTerminal },
-  { kind: "request", icon: Sparkles },
+  { kind: "prompt", icon: PromptGlyph },
+  { kind: "request", icon: RequestGlyph },
   { kind: "workflow", icon: WorkflowIcon },
-  { kind: "preset", icon: SlidersHorizontal },
+  { kind: "preset", icon: PresetGlyph },
 ];
 
 /** Tür başına TEK satır ("Prompt"): dokununca ekranın ortasında "Oluştur" / "Seç" seçimi açılır (`ContentAddChoice`). */

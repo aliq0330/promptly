@@ -5,7 +5,7 @@ import { Braces } from "@/components/icons/braces";
 import { Check } from "@/components/icons/check";
 import { Pencil } from "@/components/icons/pencil";
 import { Redo2 } from "@/components/icons/redo-2";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { Undo2 } from "@/components/icons/undo-2";
 import { X } from "@/components/icons/x";
 import { Button } from "@/components/ui/button";
@@ -331,7 +331,7 @@ export function PromptFullscreenEditor({
               ) : (
                 onOpenPresets && (
                   <Button type="button" size="sm" variant="outline" onClick={onOpenPresets} aria-haspopup="dialog" data-testid="fullscreen-presets">
-                    <SlidersHorizontal size={16} aria-hidden /> {t("fullscreen.presets")}
+                    <PresetGlyph size={16} aria-hidden /> {t("fullscreen.presets")}
                     {presetCount > 0 && (
                       <span className="rounded-sm bg-primary px-1.5 text-caption font-semibold tabular-nums text-primary-foreground">{presetCount}</span>
                     )}

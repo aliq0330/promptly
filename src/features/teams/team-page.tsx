@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePageTitle } from "@/components/layout/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Briefcase } from "@/components/icons/briefcase";
+import { TeamGlyph } from "@/components/icons/team-glyph";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { HUB_PAGE_CLASS } from "@/features/hub/hub-kit";
@@ -162,7 +162,7 @@ function TeamPageInner() {
     return (
       <div className="mx-auto w-full max-w-3xl px-3 py-10 sm:px-5">
         <EmptyState scene={state === "failed" ? "halfBridge" : "files"}
-          icon={Briefcase}
+          icon={TeamGlyph}
           title={t(state === "failed" ? "tm.page.failed" : "tm.page.notFound")}
           description={t(state === "failed" ? "tm.page.failedBody" : "tm.page.notFoundBody")}
           action={{ label: t("tm.page.backToTeams"), href: "/teams" }}

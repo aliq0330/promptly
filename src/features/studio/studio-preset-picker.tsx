@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { Tabs } from "@/components/ui/tabs";
@@ -38,7 +38,7 @@ export function StudioPresetPicker({ contentType, onPick, onClose }: { contentTy
           className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-lg card-flat shadow-pop"
         >
           <div className="flex items-center gap-2 border-b border-border-soft px-4 py-3">
-            <SlidersHorizontal size={20} className="shrink-0 text-primary-text" aria-hidden />
+            <PresetGlyph size={20} className="shrink-0 text-primary-text" aria-hidden />
             <h2 id="generate-preset-picker-title" className="min-w-0 flex-1 text-h3 font-bold text-text">
               {t("generate.presetBrowse")}
             </h2>

@@ -5,12 +5,12 @@ import { Component, memo, type ReactNode } from "react";
 import { EyeOff } from "@/components/icons/eye-off";
 import { Lock } from "@/components/icons/lock";
 import { Palette } from "@/components/icons/palette";
-import { GraduationCap } from "@/components/icons/graduation-cap";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
-import { Workflow } from "@/components/icons/workflow";
+import { WorkflowGlyph } from "@/components/icons/workflow-glyph";
 import { AlertCircle } from "@/components/icons/alert-circle";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
@@ -124,7 +124,7 @@ function ItemBody({ item, resolved, palette, attachedTitle, lowDetail }: { item:
     return (
       <div className="flex h-full w-full flex-col overflow-hidden rounded-lg card-flat p-3 shadow-card">
         <p className="flex items-center gap-1.5 text-caption font-semibold text-primary-text">
-          <SquareTerminal size={12} aria-hidden />
+          <PromptGlyph size={12} aria-hidden />
           {item.isDraft ? t("spaces.prompts.sourceDraft") : t("spaces.item.prompt")}
         </p>
         {!lowDetail && (
@@ -236,7 +236,7 @@ function WorkflowFlowItem({ item, fallback, lowDetail }: { item: SpaceItem; fall
 
 function ContentCard({ item, resolved, reason, lowDetail }: { item: SpaceItem; resolved: ResolvedSource; reason: ReturnType<typeof sourceReasonKey>; lowDetail: boolean }) {
   const { t } = useTranslation();
-  const Icon = item.contentType === "workflow" ? Workflow : item.contentType === "preset" ? SlidersHorizontal : item.contentType === "skill" ? GraduationCap : Sparkles;
+  const Icon = item.contentType === "workflow" ? WorkflowGlyph : item.contentType === "preset" ? PresetGlyph : item.contentType === "skill" ? SkillGlyph : RequestGlyph;
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-lg card-flat p-3 shadow-card">
       <p className="flex items-center gap-1.5 text-caption font-semibold text-primary-text">

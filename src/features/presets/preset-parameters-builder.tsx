@@ -3,7 +3,7 @@
 import { TrashIcon } from "@/components/ui/motion-icons";
 import { useState } from "react";
 import { Plus } from "@/components/icons/plus";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSection } from "@/features/content/form-section";
@@ -92,7 +92,7 @@ export function PresetParametersBuilder({
       className={embedded ? "space-y-3 rounded-none border-0 bg-transparent p-0 shadow-none sm:p-0" : "space-y-3"}
     >
       {rowIds.length === 0 ? (
-        <EmptyState scene="params" compact icon={SlidersHorizontal} title={t("presetBuilder.emptyTitle")} description={t("presetBuilder.emptyBody")} action={{ label: t("presetField.addTitle"), onClick: () => setAdding(true) }} />
+        <EmptyState scene="params" compact icon={PresetGlyph} title={t("presetBuilder.emptyTitle")} description={t("presetBuilder.emptyBody")} action={{ label: t("presetField.addTitle"), onClick: () => setAdding(true) }} />
       ) : (
         <ul className="space-y-3">
           {rowIds.map((id) => {

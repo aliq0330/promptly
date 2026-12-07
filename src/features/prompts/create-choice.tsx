@@ -5,13 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { IconComponent } from "@/components/icons/icon";
 import { ChevronRight } from "@/components/icons/chevron-right";
-import { CircleFadingPlus } from "@/components/icons/circle-fading-plus";
-import { Quote } from "@/components/icons/quote";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { GraduationCap } from "@/components/icons/graduation-cap";
-import { Workflow } from "@/components/icons/workflow";
+import { StoryGlyph } from "@/components/icons/story-glyph";
+import { QuoteGlyph } from "@/components/icons/quote-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
+import { WorkflowGlyph } from "@/components/icons/workflow-glyph";
 import { Modal } from "@/components/ui/modal";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useAuthPrompt } from "@/features/auth/auth-prompt-provider";
@@ -27,18 +27,18 @@ type MenuOption = { key: string; href: string; icon: IconComponent; titleKey: Tr
 
 /** Büyük satırlar: en sık oluşturulanlar. */
 const ROWS: MenuOption[] = [
-  { key: "prompt", href: "/create?mode=prompt", icon: SquareTerminal, titleKey: "createMenu.prompt", hintKey: "create.promptHint" },
-  { key: "request", href: "/requests/new", icon: Sparkles, titleKey: "createMenu.request", hintKey: "createMenu.requestHint" },
+  { key: "prompt", href: "/create?mode=prompt", icon: PromptGlyph, titleKey: "createMenu.prompt", hintKey: "create.promptHint" },
+  { key: "request", href: "/requests/new", icon: RequestGlyph, titleKey: "createMenu.request", hintKey: "createMenu.requestHint" },
   // Hikâye (docs/history/198-*): 24 saatlik paylaşım; topluluk bağlamı kendi hedef kitlesi olarak taşınır.
-  { key: "story", href: "/stories/create", icon: CircleFadingPlus, titleKey: "create.storyTitle", hintKey: "createMenu.storyHint" },
+  { key: "story", href: "/stories/create", icon: StoryGlyph, titleKey: "create.storyTitle", hintKey: "createMenu.storyHint" },
 ];
 
 /** Küçük karolar: kurulumlu türler. Space (docs/history/215-*) Spaces sayfasında oluşturma penceresiyle açılır. */
 const TILES: MenuOption[] = [
-  { key: "workflow", href: "/workflows/create", icon: Workflow, titleKey: "createMenu.workflow" },
-  { key: "preset", href: "/presets/create", icon: SlidersHorizontal, titleKey: "createMenu.preset" },
+  { key: "workflow", href: "/workflows/create", icon: WorkflowGlyph, titleKey: "createMenu.workflow" },
+  { key: "preset", href: "/presets/create", icon: PresetGlyph, titleKey: "createMenu.preset" },
   // Skill (docs/history/388-*): 5. içerik türü; giriş `NEXT_PUBLIC_SKILLS_ENABLED` arkasındadır (çekirdek dilim yarım bir özelliktir).
-  ...(SKILLS_MENU_ENABLED ? [{ key: "skill", href: "/skills/create", icon: GraduationCap, titleKey: "createMenu.skill" } satisfies MenuOption] : []),
+  ...(SKILLS_MENU_ENABLED ? [{ key: "skill", href: "/skills/create", icon: SkillGlyph, titleKey: "createMenu.skill" } satisfies MenuOption] : []),
   { key: "space", href: "/spaces?new=1", icon: SpacesIcon, titleKey: "createMenu.space" },
 ];
 
@@ -100,7 +100,7 @@ export function CreateMenuList({ tag = null, community = null, onPick }: { tag?:
         className="group mt-2 flex min-h-16 w-full items-center gap-3 px-1 py-3 text-left"
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-sm bg-surface-soft text-text-secondary group-hover:text-primary-text">
-          <Quote size={20} />
+          <QuoteGlyph size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-body font-semibold text-text">{t("create.shareExistingTitle")}</span>

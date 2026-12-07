@@ -34,12 +34,12 @@ import { Search } from "@/components/icons/search";
 import { SendToBack } from "@/components/icons/send-to-back";
 import { Spline } from "@/components/icons/spline";
 import { SquareDashedMousePointer } from "@/components/icons/square-dashed-mouse-pointer";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StickyNote } from "@/components/icons/sticky-note";
 import { Trash2 } from "@/components/icons/trash-2";
 import { Undo2 } from "@/components/icons/undo-2";
 import { Ungroup } from "@/components/icons/ungroup";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Lock } from "@/components/icons/lock";
 import { LockOpen } from "@/components/icons/lock-open";
@@ -123,8 +123,8 @@ import { Pencil } from "@/components/icons/pencil";
 import { Square } from "@/components/icons/square";
 import { Minus as MinusLine } from "@/components/icons/minus";
 import { Palette as PaletteIcon } from "@/components/icons/palette";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { useSpaceContext } from "../space-provider";
 import { DraftEditorModal, GroupsManagerModal, ITEM_KIND_LABEL, ItemDetailModal, NoteEditorModal, resolveSource, usePlaceNewItems, useItemTitle, type ResolvedSource } from "../space-items";
 import { SaveIndicator } from "../save-indicator";
@@ -1532,7 +1532,7 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
   const boardPalettes = palettes.filter((palette) => !items.some((item) => item.kind === "palette" && item.paletteId === palette.id));
   const addMenuItems = [
     { key: "note", label: t("spaces.board.addNote"), icon: StickyNote, onSelect: () => setDialog({ kind: "note", near: viewCenter() }) },
-    { key: "draft", label: t("spaces.board.addDraft"), icon: SquareTerminal, onSelect: () => setDialog({ kind: "draft", near: viewCenter() }) },
+    { key: "draft", label: t("spaces.board.addDraft"), icon: PromptGlyph, onSelect: () => setDialog({ kind: "draft", near: viewCenter() }) },
     { key: "image", label: t("spaces.board.addImage"), icon: ImagePlus, onSelect: () => fileRef.current?.click() },
     { key: "workflow", label: t("wfSpace.import.menu"), icon: WorkflowIcon, onSelect: () => setDialog({ kind: "importWorkflow" }) },
     ...boardPalettes.slice(0, 6).map((palette) => ({
@@ -1583,14 +1583,14 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
         ...boardPalettes.slice(0, 4).map((palette) => ({ key: `palette-${palette.id}`, icon: <PaletteIcon size={20} aria-hidden />, label: palette.name, hint: t("tb.add.paletteExisting"), run: () => void addFromBoard([{ spaceId: space.id, kind: "palette" as const, paletteId: palette.id }]) })),
       ]
     : [
-      { key: "draft", icon: <SquareTerminal size={20} aria-hidden />, label: t("tb.add.prompt"), hint: t("tb.add.promptHint"), run: () => setDialog({ kind: "draft", near: viewCenter() }) },
+      { key: "draft", icon: <PromptGlyph size={20} aria-hidden />, label: t("tb.add.prompt"), hint: t("tb.add.promptHint"), run: () => setDialog({ kind: "draft", near: viewCenter() }) },
       { key: "image", icon: <ImagePlus size={20} aria-hidden />, label: t("tb.add.image"), hint: t("tb.add.imageHint"), run: () => fileRef.current?.click() },
       { key: "note", icon: <StickyNote size={20} aria-hidden />, label: t("tb.add.note"), hint: t("tb.add.noteHint"), run: () => setDialog({ kind: "note", near: viewCenter() }) },
       { key: "palette", icon: <PaletteIcon size={20} aria-hidden />, label: t("tb.add.palette"), hint: t("tb.add.paletteHint"), run: () => setDialog({ kind: "palette" }) },
       ...boardPalettes.slice(0, 4).map((palette) => ({ key: `palette-${palette.id}`, icon: <PaletteIcon size={20} aria-hidden />, label: palette.name, hint: t("tb.add.paletteExisting"), run: () => void addFromBoard([{ spaceId: space.id, kind: "palette" as const, paletteId: palette.id }]) })),
       { key: "workflow", icon: <WorkflowIcon size={20} aria-hidden />, label: t("tb.add.workflow"), hint: t("tb.add.workflowHint"), run: () => setDialog({ kind: "importWorkflow" }) },
-      { key: "preset", icon: <SlidersHorizontal size={20} aria-hidden />, label: t("tb.add.preset"), hint: t("tb.add.presetHint"), run: () => setDialog({ kind: "content", type: "preset" }) },
-      { key: "request", icon: <Sparkles size={20} aria-hidden />, label: t("tb.add.request"), hint: t("tb.add.requestHint"), run: () => setDialog({ kind: "content", type: "request" }) },
+      { key: "preset", icon: <PresetGlyph size={20} aria-hidden />, label: t("tb.add.preset"), hint: t("tb.add.presetHint"), run: () => setDialog({ kind: "content", type: "preset" }) },
+      { key: "request", icon: <RequestGlyph size={20} aria-hidden />, label: t("tb.add.request"), hint: t("tb.add.requestHint"), run: () => setDialog({ kind: "content", type: "request" }) },
     ];
   const drawingRows: AddRow[] = [
     { key: "text", icon: <Type size={20} aria-hidden />, label: t("tb.kind.text"), hint: t("tb.add.textHint"), tag: t("tb.add.new"), run: () => setToolMode("text"), hidden: !canDraw },
@@ -1664,7 +1664,7 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
   const exportMenuItems = [
     { key: "export-png", label: t("tb.share.png"), icon: ImageIcon, onSelect: () => void exportBoard("png") },
     { key: "export-pdf", label: t("tb.share.pdf"), icon: FileText, onSelect: () => void exportBoard("pdf") },
-    { key: "export-json", label: t("tb.share.json"), icon: SquareTerminal, onSelect: () => void exportBoard("json") },
+    { key: "export-json", label: t("tb.share.json"), icon: PromptGlyph, onSelect: () => void exportBoard("json") },
   ];
   const composerBody = draftPin && (
     <div className="space-y-3" data-testid="board-comment-composer">

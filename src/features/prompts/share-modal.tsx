@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Bookmark } from "@/components/icons/bookmark";
-import { CircleFadingPlus } from "@/components/icons/circle-fading-plus";
+import { StoryGlyph } from "@/components/icons/story-glyph";
 import { Check } from "@/components/icons/check";
-import { Shapes } from "@/components/icons/shapes";
+import { SpaceGlyph } from "@/components/icons/space-glyph";
 import { Download } from "@/components/icons/download";
 import { Link2 } from "@/components/icons/link-2";
 import { Share2 } from "@/components/icons/share-2";
@@ -297,8 +297,8 @@ export function ShareModal({ target, onClose }: { target: ShareModalTarget; onCl
     <div className="flex flex-wrap items-start justify-around gap-x-1 gap-y-3" data-share-actions="">
       <ShareAction icon={copied ? Check : Link2} label={copied ? t("share.action.copied") : t("share.action.copyLink")} onClick={handleCopyLink} data-share-copy="" />
       {canUseNativeShare() && <ShareAction icon={Share2} label={t("share.action.system")} onClick={handleNativeShare} data-share-link="" />}
-      {user && preview.storyLink && <ShareAction icon={CircleFadingPlus} label={t("share.action.story")} href={preview.storyLink} onClick={onClose} data-share-to-story="" />}
-      {selfOptions.space && <ShareAction icon={Shapes} label={t("share.action.space")} onClick={() => setSelf("space")} data-share-add-to-space="" />}
+      {user && preview.storyLink && <ShareAction icon={StoryGlyph} label={t("share.action.story")} href={preview.storyLink} onClick={onClose} data-share-to-story="" />}
+      {selfOptions.space && <ShareAction icon={SpaceGlyph} label={t("share.action.space")} onClick={() => setSelf("space")} data-share-add-to-space="" />}
       {selfOptions.save && <ShareAction icon={Bookmark} label={t("share.action.collection")} onClick={() => setSelf("save")} data-share-save="" />}
       {canExport && <ShareAction icon={Download} label={t("share.action.export")} onClick={() => setSelf("export")} data-share-export="" />}
     </div>

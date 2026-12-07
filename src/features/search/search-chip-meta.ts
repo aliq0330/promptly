@@ -1,24 +1,24 @@
 import type { IconComponent } from "@/components/icons/icon";
 import { Hash } from "@/components/icons/hash";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { User as UserIcon } from "@/components/icons/user";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Wrench } from "@/components/icons/wrench";
 import { CONTENT_TYPE_META } from "@/features/prompts/content-type-meta";
 import { findTool } from "@/lib/ai-tool-catalog";
 import type { TranslationKey } from "@/lib/i18n/translations";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import type { ContentKind, SearchToken } from "./search-tokens";
 
 /** The post-type icons are the site-wide ones (Prompt · İstek · Workflow · Hazır ayar). */
 export const KIND_ICON: Record<ContentKind, IconComponent> = {
-  prompt: SquareTerminal,
-  request: Sparkles,
+  prompt: PromptGlyph,
+  request: RequestGlyph,
   workflow: WorkflowIcon,
-  preset: SlidersHorizontal,
-  skill: GraduationCap,
+  preset: PresetGlyph,
+  skill: SkillGlyph,
 };
 export const KIND_LABEL: Record<ContentKind, TranslationKey> = {
   prompt: "search.kindPrompt",

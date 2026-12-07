@@ -1,6 +1,6 @@
 "use client";
 
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { PromptCard } from "./prompt-card";
@@ -27,7 +27,7 @@ export function PromptGrid(props: PromptGridProps) {
 
   if (items.length === 0) {
     return (
-      <EmptyState scene="shelf" icon={SquareTerminal} title={t("prompt.noPromptsToShow")} compact />
+      <EmptyState scene="shelf" icon={PromptGlyph} title={t("prompt.noPromptsToShow")} compact />
     );
   }
 

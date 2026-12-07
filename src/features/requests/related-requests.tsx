@@ -1,7 +1,7 @@
 "use client";
 
 import { DISCOVER_SECTION_HREF } from "@/lib/list-routes";
-import { Sparkles } from "@/components/icons/sparkles";
+import { RequestGlyph } from "@/components/icons/request-glyph";
 import { AsideSection } from "@/features/content/detail-parts";
 import { RelatedCards, RelatedCardsSkeleton } from "@/features/content/related-cards";
 import { useRelated } from "@/features/content/use-related";
@@ -35,7 +35,7 @@ export function RelatedRequests({ request, limit = 4 }: { request: PromptRequest
               href: requestHref(item),
               title: item.title,
               meta: item.author.displayName,
-              icon: Sparkles,
+              icon: RequestGlyph,
               image: cover ? { url: cover.url, alt: cover.alt } : null,
             };
           })}

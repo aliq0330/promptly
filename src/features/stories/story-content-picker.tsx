@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Search } from "@/components/icons/search";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { GraduationCap } from "@/components/icons/graduation-cap";
-import { Workflow } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
+import { WorkflowGlyph } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Modal } from "@/components/ui/modal";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -18,12 +18,12 @@ import type { StoryLinkedType } from "@/types";
 import { DialogShell } from "@/components/ui/dialog-shell";
 import { iconButtonClassName } from "@/components/ui/icon-button";
 
-export const LINKED_TYPE_META: Record<StoryLinkedType, { icon: typeof SquareTerminal; label: TranslationKey }> = {
-  prompt: { icon: SquareTerminal, label: "communities.feed.type.prompt" },
-  workflow: { icon: Workflow, label: "communities.feed.type.workflow" },
-  preset: { icon: SlidersHorizontal, label: "communities.feed.type.preset" },
-  request: { icon: Sparkles, label: "communities.feed.type.request" },
-  skill: { icon: GraduationCap, label: "communities.feed.type.skill" },
+export const LINKED_TYPE_META: Record<StoryLinkedType, { icon: typeof PromptGlyph; label: TranslationKey }> = {
+  prompt: { icon: PromptGlyph, label: "communities.feed.type.prompt" },
+  workflow: { icon: WorkflowGlyph, label: "communities.feed.type.workflow" },
+  preset: { icon: PresetGlyph, label: "communities.feed.type.preset" },
+  request: { icon: RequestGlyph, label: "communities.feed.type.request" },
+  skill: { icon: SkillGlyph, label: "communities.feed.type.skill" },
 };
 
 /**

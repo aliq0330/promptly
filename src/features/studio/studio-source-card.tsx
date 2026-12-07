@@ -3,8 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { IconComponent } from "@/components/icons/icon";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { StorageImg } from "@/components/ui/storage-media";
 import { findTool } from "@/lib/ai-tool-catalog";
@@ -18,8 +18,8 @@ import type { Preset, Prompt } from "@/types";
 type Source = { kind: "prompt"; item: Prompt } | { kind: "preset"; item: Preset };
 
 const KIND: Record<Source["kind"], { icon: IconComponent; label: TranslationKey }> = {
-  prompt: { icon: SquareTerminal, label: "studio.source.prompt" },
-  preset: { icon: SlidersHorizontal, label: "studio.source.preset" },
+  prompt: { icon: PromptGlyph, label: "studio.source.prompt" },
+  preset: { icon: PresetGlyph, label: "studio.source.preset" },
 };
 
 /**

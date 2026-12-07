@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { StorageImg } from "@/components/ui/storage-media";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { fitScale } from "@/lib/workflow-flow-layout";
@@ -86,7 +86,7 @@ export function WorkflowPlanPreview({ plan, steps }: { plan: WorkflowImportPlan;
           return (
             <div key={item.id} data-plan-prompt="" className={cn("absolute overflow-hidden rounded-lg card-flat p-3")} style={{ ...style, zIndex: 10 }}>
               <p className="flex items-center gap-1.5 text-caption font-semibold text-primary-text">
-                <SquareTerminal size={12} aria-hidden />
+                <PromptGlyph size={12} aria-hidden />
                 {t("spaces.item.prompt")}
               </p>
               <p className="mt-1 line-clamp-3 break-words text-label font-semibold leading-[1.25] text-text">{(item.promptId ? promptTitle.get(item.promptId) : item.contentId ? promptTitle.get(item.contentId) : "") ?? ""}</p>

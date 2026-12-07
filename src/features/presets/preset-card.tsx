@@ -1,7 +1,7 @@
 "use client";
 
 import { usePinnedHere } from "@/features/profile/profile-pins";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { formatRelativeTime, presetHref } from "@/lib/utils";
 import { taxonomyPathLabel } from "@/lib/content-taxonomy";
 import { presetArtParts, presetParameterEntries } from "@/lib/preset-utils";
@@ -60,7 +60,7 @@ export function PresetCard({
             ]}
           />
         }
-        typeIcon={SlidersHorizontal}
+        typeIcon={PresetGlyph}
         status={
           preset.status === "draft" ? (
             <Badge variant="warning">{t("preset.draftBadge")}</Badge>
@@ -70,7 +70,7 @@ export function PresetCard({
         }
         badges={
           <>
-            <ContentTypePill icon={SlidersHorizontal} label={t("preset.singular")} detail={category} />
+            <ContentTypePill icon={PresetGlyph} label={t("preset.singular")} detail={category} />
             <CommunityOnlyBadge communityId={preset.communityId} />
           </>
         }

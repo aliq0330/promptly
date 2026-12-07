@@ -6,10 +6,10 @@ import { FolderOpen } from "@/components/icons/folder-open";
 import { LayoutGrid } from "@/components/icons/layout-grid";
 import { Search } from "@/components/icons/search";
 import { SearchX } from "@/components/icons/search-x";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Users } from "@/components/icons/users";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +20,7 @@ import { PromptCard } from "@/features/prompts/prompt-card";
 import { WorkflowCard } from "@/features/workflows/workflow-card";
 import { PresetCard } from "@/features/presets/preset-card";
 import { SkillCard } from "@/features/skills/skill-card";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SavedPostCard } from "@/features/communities/saved-post-card";
 import { summarizeContent } from "@/features/communities/content-summary";
 import { useEngagementEntry } from "@/features/content/engagement-store";
@@ -159,7 +159,7 @@ export function CollectionEntryList({
 }
 
 const ENTRY_TYPES: CollectionEntry["type"][] = ["prompt", "workflow", "preset", "skill", "community_post"];
-const ENTRY_TYPE_ICONS: Record<CollectionEntry["type"], IconComponent> = { prompt: SquareTerminal, workflow: WorkflowIcon, preset: SlidersHorizontal, skill: GraduationCap, community_post: Users };
+const ENTRY_TYPE_ICONS: Record<CollectionEntry["type"], IconComponent> = { prompt: PromptGlyph, workflow: WorkflowIcon, preset: PresetGlyph, skill: SkillGlyph, community_post: Users };
 const ENTRY_TYPE_LABELS: Record<CollectionEntry["type"], TranslationKey> = {
   prompt: "feed.filterPrompts",
   workflow: "nav.workflows",

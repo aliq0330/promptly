@@ -5,13 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { Bot } from "@/components/icons/bot";
 import { Hash } from "@/components/icons/hash";
 import { LayoutGrid } from "@/components/icons/layout-grid";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Users } from "@/components/icons/users";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { CommunityGlyph } from "@/components/icons/community-glyph";
 import { UsersRound } from "@/components/icons/users-round";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { AlertCircle } from "@/components/icons/alert-circle";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -37,7 +37,7 @@ import { TagsSection } from "@/features/tags/tags-section";
 import { ToolsSection } from "@/features/tools/tools-section";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { SkillDiscoverSection, SkillFilterSections, useSkillDiscoverFilters } from "@/features/skills/skill-discover-section";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import dynamic from "next/dynamic";
@@ -73,19 +73,19 @@ type Section = FeedSection | EntitySection;
 const SECTIONS: { key: Section; labelKey: TranslationKey; icon: typeof LayoutGrid; dividerBefore?: boolean }[] = [
   { key: "all", labelKey: "common.all", icon: LayoutGrid },
   // The four content categories …
-  { key: "prompts", labelKey: "feed.filterPrompts", icon: SquareTerminal },
-  { key: "requests", labelKey: "nav.requestsShort", icon: Sparkles },
+  { key: "prompts", labelKey: "feed.filterPrompts", icon: PromptGlyph },
+  { key: "requests", labelKey: "nav.requestsShort", icon: RequestGlyph },
   { key: "workflows", labelKey: "nav.workflows", icon: WorkflowIcon },
-  { key: "presets", labelKey: "nav.presets", icon: SlidersHorizontal },
+  { key: "presets", labelKey: "nav.presets", icon: PresetGlyph },
   // Alıntılar (docs/history/217-*). Space bölümü docs/history/459-* ile kalktı (Space'ler özel).
   // Skill'ler (docs/history/392-*): karma akışa girmez, kendi sunucu sorgusu (`skill_feed_page`); menü girişi bayrak arkasındadır.
-  ...(SKILLS_MENU_ENABLED ? [{ key: "skills" as const, labelKey: "skill.pageTitle" as const, icon: GraduationCap }] : []),
+  ...(SKILLS_MENU_ENABLED ? [{ key: "skills" as const, labelKey: "skill.pageTitle" as const, icon: SkillGlyph }] : []),
   { key: "quotes", labelKey: "quotes.discover.section", icon: QuoteIcon },
   // … and the things to find and follow (docs/history/221-*).
   { key: "tools", labelKey: "discover.sectionTools", icon: Bot, dividerBefore: true },
   { key: "tags", labelKey: "discover.sectionTags", icon: Hash },
   { key: "creators", labelKey: "discover.creators", icon: UsersRound },
-  { key: "communities", labelKey: "discover.sectionCommunities", icon: Users },
+  { key: "communities", labelKey: "discover.sectionCommunities", icon: CommunityGlyph },
 ];
 
 /** Section → `p_kinds` of `public.feed_page` (`all` = no kind filter). The entity sections are not feeds. */

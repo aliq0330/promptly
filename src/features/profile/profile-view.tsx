@@ -6,15 +6,15 @@ import { Heart } from "@/components/icons/heart";
 import { Images } from "@/components/icons/images";
 import { Info } from "@/components/icons/info";
 import { Plus } from "@/components/icons/plus";
-import { Quote as QuoteIcon } from "@/components/icons/quote";
+import { QuoteGlyph as QuoteIcon } from "@/components/icons/quote-glyph";
 import { Bookmark } from "@/components/icons/bookmark";
 import { Search } from "@/components/icons/search";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { SearchX } from "@/components/icons/search-x";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Folder } from "@/components/icons/folder";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { X } from "@/components/icons/x";
 import { FileText } from "@/components/icons/file-text";
 import { ProfileHeader } from "./profile-header";
@@ -47,7 +47,7 @@ import { fetchRequestsByAuthorPage, fetchRequestsByIds } from "@/lib/supabase/re
 import { WorkflowCard } from "@/features/workflows/workflow-card";
 import { ProfilePresetsPanel } from "@/features/presets/profile-presets-panel";
 import { ProfileSkillsPanel } from "@/features/skills/profile-skills-panel";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
 import { fetchProfileSkillCount } from "@/lib/supabase/skills";
 import type { Collection, Prompt, PromptContentType, UserProfile } from "@/types";
@@ -191,12 +191,12 @@ export function ProfileView({
     // Taslaklar/Kaydedilenler/Beğeniler are owner-only (RLS already hides draft rows from others; the entries are never offered to a visitor — Bölüm 9.65/9.66).
     // "Kaydedilenler" has no single flat count — it's a list of collections (Bölüm 9.22 §1).
     const base: SectionMenuItem<ProfileTabKey>[] = [
-      { key: "prompts", label: t("feed.filterPrompts"), icon: SquareTerminal, meta: postCounts.prompts },
-      { key: "requests", label: t("nav.requests"), icon: Sparkles, meta: postCounts.requests },
+      { key: "prompts", label: t("feed.filterPrompts"), icon: PromptGlyph, meta: postCounts.prompts },
+      { key: "requests", label: t("nav.requests"), icon: RequestGlyph, meta: postCounts.requests },
       { key: "workflows", label: t("nav.workflows"), icon: WorkflowIcon, meta: postCounts.workflows },
-      { key: "presets", label: t("nav.presets"), icon: SlidersHorizontal, meta: postCounts.presets },
+      { key: "presets", label: t("nav.presets"), icon: PresetGlyph, meta: postCounts.presets },
     ];
-    if (SKILLS_MENU_ENABLED && (skillCount > 0 || isOwnProfile)) base.push({ key: "skills", label: t("skill.pageTitle"), icon: GraduationCap, meta: skillCount });
+    if (SKILLS_MENU_ENABLED && (skillCount > 0 || isOwnProfile)) base.push({ key: "skills", label: t("skill.pageTitle"), icon: SkillGlyph, meta: skillCount });
     if (quoteCount > 0 || isOwnProfile) base.push({ key: "quotes", label: t("quotes.profile.tab"), icon: QuoteIcon, meta: quoteCount });
     if (resultCount > 0 || isOwnProfile) base.push({ key: "results", label: t("results.profile.tab"), icon: Images, meta: resultCount });
     let firstOfGroup = true;
@@ -344,7 +344,7 @@ export function ProfileView({
               <PagedListState list={requests}>
                 {requests.items.length === 0 ? (
                   <ProfileEmptyState scene="bottle"
-                    icon={Sparkles}
+                    icon={RequestGlyph}
                     title={t("profile.noRequestsYetTitle")}
                     description={isOwnProfile ? t("profile.noRequestsYetOwnBody") : t("profile.noRequestsYetOtherBody")}
                     action={isOwnProfile ? { label: t("create.requestTitle"), href: "/requests/new" } : undefined}
@@ -456,7 +456,7 @@ function TabEmptyState({ tab, isOwnProfile }: { tab: ProfileTabKey; isOwnProfile
   }
   return (
     <ProfileEmptyState scene="notebook"
-      icon={Sparkles}
+      icon={RequestGlyph}
       title={t("profile.creativeJourneyStartsHereTitle")}
       description={t("profile.creativeJourneyStartsHereBody")}
       action={isOwnProfile ? { label: t("create.promptTitle"), href: "/create" } : undefined}

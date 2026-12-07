@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download } from "@/components/icons/download";
 import { FileText } from "@/components/icons/file-text";
 import { Search } from "@/components/icons/search";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Upload } from "@/components/icons/upload";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-header";
 import { Chip } from "@/components/ui/chip";
@@ -37,7 +37,7 @@ import { fetchWorkflowsByCreatorPage } from "@/lib/supabase/workflows";
 import { fetchPresetsByCreatorPage } from "@/lib/supabase/presets";
 import { fetchProfileSkillCount, fetchSkillsByAuthorPage } from "@/lib/supabase/skills";
 import { SkillCard } from "@/features/skills/skill-card";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import { SKILLS_MENU_ENABLED } from "@/lib/skills/flag";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { CONTENT_GRID_ITEM_CLASS, ContentGrid, ContentRowsScope } from "@/features/content/content-card";
@@ -207,13 +207,13 @@ export function MyContentView() {
         key: "prompts" as const,
         label: t("feed.filterPrompts"),
         count: stats?.prompts ?? promptPages.total ?? undefined,
-        icon: SquareTerminal,
+        icon: PromptGlyph,
       },
       {
         key: "requests" as const,
         label: t("nav.requests"),
         count: stats?.requests ?? requestPages.total ?? undefined,
-        icon: Sparkles,
+        icon: RequestGlyph,
       },
       {
         key: "workflows" as const,
@@ -225,9 +225,9 @@ export function MyContentView() {
         key: "presets" as const,
         label: t("nav.presets"),
         count: stats?.presets ?? presetPages.total ?? undefined,
-        icon: SlidersHorizontal,
+        icon: PresetGlyph,
       },
-      ...(SKILLS_MENU_ENABLED ? [{ key: "skills" as const, label: t("skill.pageTitle"), count: skillTotal ?? skillPages.total ?? undefined, icon: GraduationCap }] : []),
+      ...(SKILLS_MENU_ENABLED ? [{ key: "skills" as const, label: t("skill.pageTitle"), count: skillTotal ?? skillPages.total ?? undefined, icon: SkillGlyph }] : []),
       { key: "drafts" as const, label: t("profile.tabDrafts"), icon: FileText },
     ],
     [

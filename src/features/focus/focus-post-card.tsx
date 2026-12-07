@@ -6,9 +6,9 @@ import { ArrowUpRight } from "@/components/icons/arrow-up-right";
 import { ChevronRight } from "@/components/icons/chevron-right";
 import { Check } from "@/components/icons/check";
 import { Reply } from "@/components/icons/reply";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import { Avatar } from "@/components/ui/avatar";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -246,7 +246,7 @@ function ActionBar({ item, fill, side }: { item: PostFeedItem; fill: PromptFill 
           title={t("focusSheet.tryInStudio")}
           className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-border text-text transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:w-auto md:gap-2 md:px-5"
         >
-          <WandSparkles size={20} aria-hidden />
+          <StudioGlyph size={20} aria-hidden />
           <span className="max-md:sr-only text-label font-semibold">{t("focusSheet.tryInStudio")}</span>
         </Link>
       </>
@@ -261,7 +261,7 @@ function ActionBar({ item, fill, side }: { item: PostFeedItem; fill: PromptFill 
   } else if (item.kind === "preset") {
     main = (
       <Link href={`/studio?preset=${encodeURIComponent(item.data.id)}`} className={big}>
-        <SlidersHorizontal size={20} aria-hidden />
+        <PresetGlyph size={20} aria-hidden />
         {t("presetTry.button")}
       </Link>
     );
@@ -275,7 +275,7 @@ function ActionBar({ item, fill, side }: { item: PostFeedItem; fill: PromptFill 
   } else if (item.kind === "skill") {
     main = (
       <Link href={model.href} className={big}>
-        <Sparkles size={20} aria-hidden />
+        <RequestGlyph size={20} aria-hidden />
         {t("focusFeed.openSkill")}
       </Link>
     );

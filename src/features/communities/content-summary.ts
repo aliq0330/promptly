@@ -1,11 +1,11 @@
 import type { IconComponent } from "@/components/icons/icon";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { Sparkles } from "@/components/icons/sparkles";
-import { SquareTerminal } from "@/components/icons/square-terminal";
-import { Workflow as WorkflowIcon } from "@/components/icons/workflow";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { RequestGlyph } from "@/components/icons/request-glyph";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
+import { WorkflowGlyph as WorkflowIcon } from "@/components/icons/workflow-glyph";
 import { CONTENT_TYPE_META } from "@/features/prompts/content-type-meta";
 import { presetHref, promptHref, requestHref, skillHref, workflowHref } from "@/lib/utils";
-import { GraduationCap } from "@/components/icons/graduation-cap";
+import { SkillGlyph } from "@/components/icons/skill-glyph";
 import type { CommunityPostContent, CommunityPostType } from "@/lib/supabase/communities";
 import type { TranslationKey } from "@/lib/i18n/translations";
 import type { PromptMedia, Tag, UserProfile } from "@/types";
@@ -57,7 +57,7 @@ export function summarizeContent(content: CommunityPostContent): ContentSummary 
       playable,
       tags: x.tags,
       tools: x.tools,
-      typeIcon: CONTENT_TYPE_META[x.contentType]?.icon ?? SquareTerminal,
+      typeIcon: CONTENT_TYPE_META[x.contentType]?.icon ?? PromptGlyph,
       typeLabelKey: TYPE_LABEL.prompt,
       detail: x.tool,
       promptText: x.promptText,
@@ -75,7 +75,7 @@ export function summarizeContent(content: CommunityPostContent): ContentSummary 
       playable: false,
       tags: x.tags,
       tools: x.tools,
-      typeIcon: Sparkles,
+      typeIcon: RequestGlyph,
       typeLabelKey: TYPE_LABEL.request,
       detail: x.preferredTool,
       creativeDirection: x.creativeDirection,
@@ -111,7 +111,7 @@ export function summarizeContent(content: CommunityPostContent): ContentSummary 
       playable: false,
       tags: [],
       tools: [],
-      typeIcon: GraduationCap,
+      typeIcon: SkillGlyph,
       typeLabelKey: TYPE_LABEL.skill,
       detail: null,
     };
@@ -127,7 +127,7 @@ export function summarizeContent(content: CommunityPostContent): ContentSummary 
     playable: false,
     tags: x.tags,
     tools: x.tools,
-    typeIcon: SlidersHorizontal,
+    typeIcon: PresetGlyph,
     typeLabelKey: TYPE_LABEL.preset,
     detail: null,
     fieldCount: x.fields.length,

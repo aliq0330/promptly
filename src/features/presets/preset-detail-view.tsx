@@ -7,8 +7,8 @@ import { usePageTitle } from "@/components/layout/page-title";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { SlidersHorizontal } from "@/components/icons/sliders-horizontal";
-import { WandSparkles } from "@/components/icons/wand-sparkles";
+import { PresetGlyph } from "@/components/icons/preset-glyph";
+import { StudioGlyph } from "@/components/icons/studio-glyph";
 import { buttonClassName } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DetailSkeleton, NotFoundBlock } from "@/components/ui/detail-skeleton";
@@ -141,7 +141,7 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
       <img src={preset.coverUrl} alt="" className="h-full w-full object-cover" />
     </DetailArt>
   ) : (
-    <DetailArtPlaceholder icon={SlidersHorizontal} />
+    <DetailArtPlaceholder icon={PresetGlyph} />
   );
 
   return (
@@ -154,7 +154,7 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
           backdrop={preset.coverUrl ? <img src={preset.coverUrl} alt="" className="h-full w-full object-cover" /> : undefined}
           kicker={
             <div className="flex flex-wrap items-center gap-2">
-              <ContentTypeLabel icon={SlidersHorizontal} label={t("preset.singular")} detail={category} />
+              <ContentTypeLabel icon={PresetGlyph} label={t("preset.singular")} detail={category} />
               {preset.status === "draft" ? (
                 <Badge variant="warning">{t("preset.draftBadge")}</Badge>
               ) : preset.visibility === "private" ? (
@@ -228,7 +228,7 @@ export function PresetDetailView({ presetId }: { presetId?: string } = {}) {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/studio?preset=${preset.id}`} className={buttonClassName({ size: "lg", className: "h-12 flex-1 rounded-sm px-6 shadow-md sm:flex-none" })}>
-            <WandSparkles size={20} aria-hidden /> {t("studio.openInStudio")}
+            <StudioGlyph size={20} aria-hidden /> {t("studio.openInStudio")}
           </Link>
           {/* "Bir promptla dene" (docs/history/228-*): pick a prompt that fits this preset, Studio opens with both. */}
           <button

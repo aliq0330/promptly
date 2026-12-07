@@ -16,7 +16,7 @@ import { MessageCircleQuestion } from "@/components/icons/message-circle-questio
 import { Minimize2 } from "@/components/icons/minimize-2";
 import { Plus } from "@/components/icons/plus";
 import { Save } from "@/components/icons/save";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { Type } from "@/components/icons/type";
 import { X } from "@/components/icons/x";
 import { ImageIcon } from "@/components/icons/image-icon";
@@ -464,7 +464,7 @@ export function StoryCreator() {
           <ChoiceTile icon={ImageIcon} label={t("stories.create.photo")} hint={t("stories.create.photoHint")} onClick={() => photoInput.current?.click()} />
           <ChoiceTile icon={Video} label={t("stories.create.video")} hint={t("stories.create.videoHint", { seconds: STORY_LIMITS.videoMaxMs / 1000 })} onClick={() => videoInput.current?.click()} />
           <ChoiceTile icon={Type} label={t("stories.create.text")} hint={t("stories.create.textHint")} onClick={() => { startText("cobalt"); setSelected(null); }} />
-          <ChoiceTile icon={SquareTerminal} label={t("stories.create.content")} hint={t("stories.create.contentHint")} onClick={() => setPickerOpen(true)} />
+          <ChoiceTile icon={PromptGlyph} label={t("stories.create.content")} hint={t("stories.create.contentHint")} onClick={() => setPickerOpen(true)} />
         </div>
         <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void onFileChosen(e.target.files?.[0]); e.target.value = ""; }} />
         <input ref={videoInput} type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void onFileChosen(e.target.files?.[0]); e.target.value = ""; }} />

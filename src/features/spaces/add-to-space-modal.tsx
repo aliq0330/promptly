@@ -7,7 +7,7 @@ import { ImageIcon } from "@/components/icons/image-icon";
 import { Loader2 } from "@/components/icons/loader-2";
 import { Plus } from "@/components/icons/plus";
 import { Search } from "@/components/icons/search";
-import { SquareTerminal } from "@/components/icons/square-terminal";
+import { PromptGlyph } from "@/components/icons/prompt-glyph";
 import { CircleCheck } from "@/components/icons/circle-check";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { fieldInputClassName } from "@/components/ui/field";
@@ -248,7 +248,7 @@ export function AddToSpaceModal({
             )}
             <label className="flex items-center gap-2 text-small text-text">
               <input type="checkbox" checked={includePrompt} onChange={(event) => setIncludePrompt(event.target.checked)} className="accent-primary" />
-              <SquareTerminal size={16} className="text-primary-text" aria-hidden />
+              <PromptGlyph size={16} className="text-primary-text" aria-hidden />
               {t("spaces.add.promptCard")}
             </label>
             <p className="text-caption text-text-muted">{t("spaces.add.referenceNote")}</p>
