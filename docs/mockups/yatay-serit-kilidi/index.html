@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yatay şerit dikey kilit çözümleri</title>
+<meta name="claude:search" content="Promptly'deki yatay kaydırmalı sekme ve çip şeritlerinde dikey kaymayı kilitleme çözümlerinin canlı mockup'ı. Telefonda parmakla denenebilen dört gerçek şerit (mevcut hata, şerit içi dikey kilit, tam eksen kilidi, ince çubuk kilitli + geniş şerit serbest) ve her birinin neyi değiştirdiği anlatılır. Koyu temalı arayüz şeritleri, sayfa kaydırma sayacı ve kod değişikliği özeti içerir.">
+<style>
+  /* Düzen: üstte sorun özeti, altında dört CANLI şerit (gerçek CSS; telefonda parmakla denenir), en altta uygulama planı. */
+  :root {
+    --bg:#f6f5f3; --surface:#fff; --fg:#232323; --muted:#666460; --line:#e3e0db;
+    --accent:#b23b00; --accent-soft:#fff0e8; --good:#14703f; --good-soft:#e4f4ea; --bad:#b3261e; --bad-soft:#fbe9e7;
+    --ph-bg:#121212; --ph-surface:#1c1c1c; --ph-raised:#262626; --ph-line:#343434; --ph-fg:#f2f2f2; --ph-muted:#a3a3a3; --ph-primary:#ff7a38; --ph-primary-soft:#3a2316;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151515; --surface:#1f1f1f; --fg:#ededed; --muted:#a3a09a; --line:#333; --accent:#ff8a4f; --accent-soft:#3a2316; --good:#5fcf8e; --good-soft:#17301f; --bad:#ff8a80; --bad-soft:#3a1b18; color-scheme:dark; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"SF Pro Text",sans-serif; padding:20px 16px calc(80px + env(safe-area-inset-bottom)); }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:26px; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:19px; margin:0 0 4px; }
+  p { margin:0 0 10px; }
+  .lead { color:var(--muted); }
+  .box { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; margin:16px 0; }
+  .why { border-left:4px solid var(--accent); }
+  code { font:13px ui-monospace,Menlo,monospace; background:var(--accent-soft); color:var(--accent); padding:1px 5px; border-radius:5px; }
+  pre { font:12.5px/1.5 ui-monospace,Menlo,monospace; background:#161616; color:#e8e8e8; border-radius:10px; padding:12px; overflow-x:auto; margin:10px 0 0; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:8px; margin-right:6px; }
+  .tag.bad { background:var(--bad-soft); color:var(--bad); }
+  .tag.good { background:var(--good-soft); color:var(--good); }
+  .tag.rec { background:var(--accent); color:#fff; }
+  ul.pc { list-style:none; padding:0; margin:10px 0 0; font-size:14px; }
+  ul.pc li { padding-left:22px; position:relative; margin-bottom:4px; }
+  ul.pc li::before { position:absolute; left:0; font-weight:700; }
+  ul.pc .p::before { content:"+"; color:var(--good); }
+  ul.pc .m::before { content:"–"; color:var(--bad); }
+
+  /* ——— Canlı telefon yüzeyi (Promptly koyu teması) ——— */
+  .ph { background:var(--ph-bg); color:var(--ph-fg); border-radius:18px; padding:12px 0 0; overflow:hidden; margin:12px 0; border:1px solid var(--ph-line); }
+  .ph .band { margin:0 12px 10px; padding:12px; border-radius:14px; background:#241a14; font-weight:700; font-size:17px; }
+  .ph .band small { display:block; font-weight:400; color:var(--ph-muted); font-size:13px; }
+  .ph .body { padding:12px; color:var(--ph-muted); font-size:13px; border-top:1px solid var(--ph-line); }
+  .readout { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; font:12px ui-monospace,Menlo,monospace; color:var(--ph-muted); border-top:1px solid var(--ph-line); }
+  .readout b { color:var(--ph-fg); } .readout b.warn { color:#ff8a80; } .readout b.ok { color:#5fcf8e; }
+
+  /* ——— Şeritler ——— */
+  .strip { display:flex; gap:4px; padding:0 12px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; border-bottom:1px solid var(--ph-line); }
+  .strip::-webkit-scrollbar { display:none; }
+  .tab { flex:none; position:relative; padding:10px 14px; font-size:15px; font-weight:500; color:var(--ph-muted); white-space:nowrap; }
+  .tab.on { color:var(--ph-fg); }
+  .tab.on::after { content:""; position:absolute; left:12px; right:12px; bottom:0; height:2px; border-radius:2px; background:var(--ph-primary); }
+  .strip.leaky .tab { padding-bottom:26px; } /* içerik kutudan 16 px taşar: gerçek şeritlerde alt çizgi/odak halkası/kesirli yükseklik aynı etkiyi yapar */
+  .strip.leaky { height:40px; align-items:flex-start; }
+
+  /* Seçenekler: yalnız aşağıdaki iki satır fark yaratır */
+  .touch-both { touch-action:pan-x pan-y; }   /* mevcut: tarayıcı ilk hareketin yönüne bakar */
+  .touch-x    { touch-action:pan-x; }         /* tam kilit: bu şeritte başlayan parmak sayfayı kaydıramaz */
+  .y-hidden   { overflow-y:hidden; }          /* şeridin KENDİ içeriği dikeyde hiç kaymaz */
+
+  /* Kart şeridi (geniş) */
+  .cards { display:flex; gap:10px; padding:12px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .cards::-webkit-scrollbar { display:none; }
+  .card { flex:none; width:210px; height:170px; border-radius:14px; background:var(--ph-raised); padding:12px; font-size:13px; color:var(--ph-muted); }
+  .card b { display:block; color:var(--ph-fg); font-size:15px; margin-bottom:4px; }
+  .lbl { font-size:12px; color:var(--ph-muted); padding:6px 12px 0; }
+
+  .fill { height:140px; border-radius:12px; margin:12px 0 0; background:repeating-linear-gradient(135deg,var(--line) 0 10px,transparent 10px 20px); opacity:.5; }
+  .pill { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); background:#000c; color:#fff; font:12px ui-monospace,Menlo,monospace; padding:7px 14px; border-radius:999px; z-index:9; backdrop-filter:blur(6px); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  td,th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yatay şeritte dikey kilit</h1>
+  <p class="lead">Aşağıdaki şeritler gerçek CSS'tir. <b>Telefonda parmağınla dene</b>: şeride dokunup hem yana hem yukarı/aşağı sür. Her kartın altındaki sayaç şeridin kendi içinde ne kadar dikey kaydığını gösterir; ekranın altındaki sayaç sayfa konumudur.</p>
+
+  <div class="box why">
+    <h2>Neden oluyor?</h2>
+    <p>CSS'te <code>overflow-x: auto</code> verilince <code>overflow-y</code> kendiliğinden <code>auto</code> olur. Şeridin içeriği kutusundan birkaç piksel bile uzunsa şerit kendi içinde <b>dikey kaydırılabilir</b> olur ve parmak yukarı gidince sekmeler kutudan yukarı çıkıp kırpılır — ekran görüntüsündeki "Akış / Etkinlikler / Üyeler" yazılarının üstten kesilmesi bu.</p>
+    <p>Şeritler 533'te <code>touch-pan-x touch-pan-y</code> aldığı için (sayfa dikey kaysın diye) şeridin kendi dikey kaydırması da açık kaldı. <span style="color:var(--muted)">Taşmanın tam kaynağını (alt çizgi göstergesi mi, odak halkası mı) cihazda doğrulamadım; kural gereği bu koşuldaki her şerit etkilenir.</span></p>
+  </div>
+
+  <!-- 0 — MEVCUT -->
+  <section class="box">
+    <span class="tag bad">Şimdi · hata</span>
+    <h2>Dikey de kayıyor</h2>
+    <p class="lead">Şeridi aşağı/yukarı sür: sekmeler kendi kutusunda kayar ve kırpılır.</p>
+    <div class="ph">
+      <div class="band">Oyun Sanatı ve Konsept<small>Kapalı · 11 üye</small></div>
+      <div class="strip leaky touch-both" data-readout="r0"><span class="tab">Akış</span><span class="tab on">Etkinlikler</span><span class="tab">Üyeler</span><span class="tab">Hakkında ve kurallar</span><span class="tab">Yönetim</span></div>
+      <div class="readout"><span>şerit içi dikey kayma</span><b id="r0">0 px</b></div>
+      <div class="body">Sayfa gövdesi</div>
+    </div>
+    <pre>overflow-x: auto;   /* overflow-y de auto olur */
+touch-action: pan-x pan-y;</pre>
+  </section>
+
+  <!-- A -->
+  <section class="box">
+    <span class="tag good">A</span>
+    <h2>Şerit içi dikey kilit</h2>
+    <p class="lead">Şeridin içeriği dikeyde <b>hiç</b> kaymaz. Parmak şeritteyken dikey sürülürse sayfa kayar (533'teki davranış korunur).</p>
+    <div class="ph">
+      <div class="band">Oyun Sanatı ve Konsept<small>Kapalı · 11 üye</small></div>
+      <div class="strip leaky touch-both y-hidden" data-readout="r1"><span class="tab">Akış</span><span class="tab on">Etkinlikler</span><span class="tab">Üyeler</span><span class="tab">Hakkında ve kurallar</span><span class="tab">Yönetim</span></div>
+      <div class="readout"><span>şerit içi dikey kayma</span><b id="r1">0 px</b></div>
+      <div class="body">Sayfa gövdesi</div>
+    </div>
+    <pre>overflow-x: auto;
+overflow-y: hidden;          /* tek satır eklenir */
+touch-action: pan-x pan-y;</pre>
+    <ul class="pc"><li class="p">Tek satırlık, risksiz; her şerit için geçerli</li><li class="p">Sayfa kaydırma takılması geri gelmez</li><li class="m">Parmak çubuğun üstündeyken dikey sürmek yine sayfayı oynatır (kilit "şeridin kendisi" için, parmak için değil)</li></ul>
+  </section>
+
+  <!-- B -->
+  <section class="box">
+    <span class="tag good">B</span>
+    <h2>Tam eksen kilidi</h2>
+    <p class="lead">Şeritte başlayan parmak <b>yalnız yatay</b> hareket eder. Dikey sürmek ne şeridi ne sayfayı oynatır.</p>
+    <div class="ph">
+      <div class="band">Oyun Sanatı ve Konsept<small>Kapalı · 11 üye</small></div>
+      <div class="strip leaky touch-x y-hidden" data-readout="r2"><span class="tab">Akış</span><span class="tab on">Etkinlikler</span><span class="tab">Üyeler</span><span class="tab">Hakkında ve kurallar</span><span class="tab">Yönetim</span></div>
+      <div class="readout"><span>şerit içi dikey kayma</span><b id="r2">0 px</b></div>
+      <div class="body">Sayfa gövdesi</div>
+    </div>
+    <pre>overflow-x: auto;
+overflow-y: hidden;
+touch-action: pan-x;         /* 533'ün kaldırdığı kilit */</pre>
+    <ul class="pc"><li class="p">İstediğin tam kilit: dikey hareket yok</li><li class="m"><b>Büyük şeritte tehlikeli</b>: Keşfet kartları ekranı kaplıyor, parmak hep şeritte başlıyor → sayfa dikey hiç kaymıyor (533'te çözülen hata)</li></ul>
+  </section>
+
+  <!-- C -->
+  <section class="box" style="border-color:var(--accent)">
+    <span class="tag rec">Önerilen</span><span class="tag good">C</span>
+    <h2>İnce çubuk kilitli, geniş şerit serbest</h2>
+    <p class="lead">Sekme/çip gibi <b>ince çubuklar B gibi tam kilitli</b> (parmak dikey sürse bile kıpırdamaz), kart şeritleri A gibi (içerik kilitli, sayfa kayabilir). Aşağıda ikisi alt alta; kart şeridinin üstünde dikey sürüp sayfayı kaydırmayı da dene.</p>
+    <div class="ph">
+      <div class="band">Oyun Sanatı ve Konsept<small>Kapalı · 11 üye</small></div>
+      <div class="strip leaky touch-x y-hidden" data-readout="r3"><span class="tab">Akış</span><span class="tab on">Etkinlikler</span><span class="tab">Üyeler</span><span class="tab">Hakkında ve kurallar</span><span class="tab">Yönetim</span></div>
+      <div class="lbl">↑ ince çubuk: tam kilit · ↓ kart şeridi: sayfa kayabilir</div>
+      <div class="cards touch-both y-hidden" data-readout="r3b">
+        <div class="card"><b>Prompt kartı</b>Yatay sür, sayfayı da dikey kaydır.</div>
+        <div class="card"><b>Workflow</b>Kart şeridi.</div>
+        <div class="card"><b>Skill</b>Kart şeridi.</div>
+        <div class="card"><b>Ayar paketi</b>Kart şeridi.</div>
+      </div>
+      <div class="readout"><span>çubuk / kart dikey kayma</span><b><span id="r3">0</span> / <span id="r3b">0</span> px</b></div>
+    </div>
+    <pre>/* ScrollRow: tek yeni özellik */
+&lt;ScrollRow axis="x"&gt;   // Tabs, ChipRow, SectionNav, alt kategori satırı
+                      //   → overflow-y-hidden + touch-pan-x
+&lt;ScrollRow&gt;           // varsayılan (kart/hikâye/Keşfet şeritleri)
+                      //   → overflow-y-hidden + touch-pan-x touch-pan-y</pre>
+    <ul class="pc"><li class="p">İstediğin kilit tam olarak sekme/çip çubuklarında olur — sorunun görüldüğü yerde</li><li class="p">Ekranı kaplayan kart şeritlerinde sayfa kaydırma korunur</li><li class="p">Yeni şerit <code>ScrollRow</code>'u kullandığı için kural kendiliğinden gelir; <code>touch-pan-guard.test.ts</code> "pan-x yalnız <code>axis="x"</code> ile" olacak şekilde güncellenir, <code>overflow-y-hidden</code> için yeni bir test eklenir</li><li class="m">İnce çubukta başlayan dikey kaydırma o hareket boyunca sayfayı oynatmaz (çubuk ~40 px, parmak nadiren orada başlar)</li></ul>
+  </section>
+
+  <div class="box">
+    <h2>Etkilenen yerler</h2>
+    <table>
+      <tr><th>Yer</th><th>C'de</th></tr>
+      <tr><td><code>Tabs</code> (topluluk, ekip, profil, Hub…)</td><td>axis="x"</td></tr>
+      <tr><td><code>ChipRow scroll</code>, arama çipleri</td><td>axis="x"</td></tr>
+      <tr><td><code>SectionNav</code>, alt kategori satırı</td><td>axis="x"</td></tr>
+      <tr><td>Keşfet şeritleri, hikâye/profil/topluluk şeritleri, öneri şeridi</td><td>serbest + <code>overflow-y-hidden</code></td></tr>
+      <tr><td>Pano araç çubukları, emoji kategori şeridi, fotoğraf listesi, lightbox küçük resimleri</td><td>yalnız <code>overflow-y-hidden</code></td></tr>
+    </table>
+    <p style="margin-top:10px;color:var(--muted)">Beğendiğin seçeneği (A, B ya da C) söyle; ona göre uygularım. Gerçek iPhone/Safari'de dokunmatik doğrulama burada yapılamıyor — bu sayfa tam da onu senin telefonunda denemen için.</p>
+  </div>
+</main>
+<div class="pill" id="pill">sayfa: 0 px</div>
+<script>
+  // Her şeridin kendi dikey kaymasını göster; masaüstünde fareyle yatay sürükleme (dokunmatik zaten yerel).
+  document.querySelectorAll('[data-readout]').forEach(function (el) {
+    var out = document.getElementById(el.getAttribute('data-readout'));
+    function show() {
+      var y = Math.round(el.scrollTop);
+      out.textContent = out.tagName === 'B' ? y + ' px' : String(y);
+      if (out.tagName === 'B') out.className = y > 0 ? 'warn' : 'ok';
+    }
+    el.addEventListener('scroll', show, { passive: true });
+    show();
+    var down = null;
+    el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') down = { x: e.clientX, s: el.scrollLeft }; });
+    window.addEventListener('pointermove', function (e) { if (down) el.scrollLeft = down.s - (e.clientX - down.x); });
+    window.addEventListener('pointerup', function () { down = null; });
+  });
+  var pill = document.getElementById('pill');
+  window.addEventListener('scroll', function () { pill.textContent = 'sayfa: ' + Math.round(window.scrollY) + ' px'; }, { passive: true });
+</script>
+</body>
+</html>
