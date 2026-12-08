@@ -33,6 +33,7 @@ import { EMPTY_META, WorkflowMetaForm, type WorkflowMeta } from "./workflow-meta
 import type { TranslationKey } from "@/lib/i18n/translations";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave } from "@/features/content/compose";
+import { useComposeBusy } from "@/features/content/compose-busy";
 import { ComposeAudienceLine, FormDisclosure } from "@/features/content/compose-form";
 import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { Globe } from "@/components/icons/globe";
@@ -83,6 +84,7 @@ export function WorkflowEditor({ editId }: { editId: string | null }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const composeBusy = useComposeBusy();
   const [saveError, setSaveError] = useState<string | null>(null);
   const [issues, setIssues] = useState<WorkflowIssue[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -239,6 +241,12 @@ export function WorkflowEditor({ editId }: { editId: string | null }) {
     }
     setSaveState("saving");
     setSaveError(null);
+    if (target === "published") {
+      composeBusy.begin(editId ? "save" : "share", [
+        { key: "save", label: t(editId ? "compose.busy.step.saveEdit" : "compose.busy.step.saveWorkflow") },
+        { key: "open", label: t("compose.busy.step.open") },
+      ]);
+    }
     try {
       // content_types = the main type plus the types of the content the steps link to (what the workflow "chains").
       const contentTypes = Array.from(new Set([meta.contentType, ...steps.map((step) => step.content?.contentType).filter((type): type is NonNullable<typeof type> => Boolean(type))]));
@@ -258,15 +266,18 @@ export function WorkflowEditor({ editId }: { editId: string | null }) {
         } catch {
           setSaveState("error");
           setSaveError(t("wfSpace.field.applyFailed"));
+          composeBusy.end();
           return false;
         }
       }
       if (target === "published" && !editId) announcePublished();
+      if (target === "published") composeBusy.advance("open");
       if (target === "published") router.push((await returnToTeam("workflow", id)) ?? (await returnToCommunity("workflow", id)) ?? `/workflows/local?id=${id}`);
       return true;
     } catch {
       setSaveState("error");
       setSaveError(t("workflow.errorSave"));
+      composeBusy.end();
       return false;
     }
   }
@@ -426,6 +437,7 @@ export function WorkflowEditor({ editId }: { editId: string | null }) {
       onPublish={() => panelRef.current?.publish()}
       publishLabel={isSaveMode ? t("common.save") : t("common.share")}
       publishDisabled={saveState === "saving"}
+      busy={composeBusy.busy}
       publishDimmed={problems.length > 0}
       onSaveDraft={status === "published" || communityId ? undefined : () => void handleSave("draft")}
       steps={composeSteps}

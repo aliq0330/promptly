@@ -1,5 +1,5 @@
 /**
- * Guard (docs/history/533-*, 534-*): horizontal strips and the touch axes.
+ * Guard (docs/history/533-*, 540-*): horizontal strips and the touch axes.
  * 1. A tall strip (cards, stories) must leave both axes open — `touch-action: pan-x` alone froze the page under a finger that landed on it (533).
  *    Only a THIN bar (tabs, chips, filters) may be locked to sideways panning, and it says so by pairing `touch-pan-x` with `overflow-y-hidden`
  *    (or by being a `ScrollRow axis="x"`).

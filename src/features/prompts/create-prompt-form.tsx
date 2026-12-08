@@ -47,6 +47,7 @@ import {
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
+import { useComposeBusy } from "@/features/content/compose-busy";
 import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
 import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { Globe } from "@/components/icons/globe";
@@ -361,6 +362,7 @@ export function CreatePromptForm() {
     if (publishError) revealComposeField("compose-publish");
   }, [publishError]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const composeBusy = useComposeBusy();
   const [draftNotice, setDraftNotice] = useState(false);
   const isEditingDraft = isEditMode && editingPrompt?.status === "draft";
   const outputFailedParam = isEditMode ? searchParams.get("outputFailed") : null;
@@ -567,6 +569,16 @@ export function CreatePromptForm() {
 
     setPublishError(null);
     setIsSubmitting(true);
+    composeBusy.begin(isEditMode ? "save" : "share", [
+      {
+        key: "save",
+        label: t(isEditMode ? "compose.busy.step.saveEdit" : "compose.busy.step.save"),
+        detail: contentType === "image" && images.length > 0 ? t("compose.busy.step.imageCount", { count: images.length }) : undefined,
+      },
+      { key: "details", label: t("compose.busy.step.details") },
+      ...(outputFile ? [{ key: "output", label: t("compose.busy.step.output") }] : []),
+      { key: "open", label: t("compose.busy.step.open") },
+    ]);
     const variableDrafts = variables.map((variable) => ({
       name: variable.name,
       defaultValue: variable.defaultValue,
@@ -599,18 +611,23 @@ export function CreatePromptForm() {
         // Soft-fail, same precedent as tags (createRealPrompt) — the edit
         // itself already succeeded and is already live; a variable-save
         // hiccup shouldn't be reported as "the edit failed".
+        composeBusy.advance("details");
         const variablesSaved = await saveVariables(updated.id, variableDrafts);
         await saveDna(updated.id);
+        composeBusy.advance("output");
         if (!(await uploadOutputIfAny(updated.id))) {
+          composeBusy.end();
           setIsSubmitting(false);
           return;
         }
         if (!variablesSaved) {
           // Değişiklik yayında, ama değişkenler yazılamadı: sayfada kal, kullanıcı tekrar kaydetsin (aynı düzenleme yeniden uygulanır).
           setPublishError(t("variable.savePartialFailed"));
+          composeBusy.end();
           setIsSubmitting(false);
           return;
         }
+        composeBusy.advance("open");
         router.push(promptHref(updated));
         return;
       }
@@ -639,12 +656,16 @@ export function CreatePromptForm() {
         },
         ownProfile,
       );
+      composeBusy.advance("details");
       const variablesSaved = await saveVariables(published.id, variableDrafts);
       await saveDna(published.id);
+      composeBusy.advance("output");
       if (!(await uploadOutputIfAny(published.id))) {
+        composeBusy.end();
         setIsSubmitting(false);
         return;
       }
+      composeBusy.advance("open");
       announcePublished();
       if (!variablesSaved) {
         // Prompt yayında ama değişkenleri yazılamadı: düzenleme ekranında uyarıyla aç (metindeki jetonlar "Tümünü tanımla" ile tek dokunuşta tanımlanır).
@@ -654,6 +675,7 @@ export function CreatePromptForm() {
       router.push((await returnToTeam("prompt", published.id)) ?? (await returnToCommunity("prompt", published.id)) ?? promptHref(published));
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : t("prompt.publishFailed"));
+      composeBusy.end();
       setIsSubmitting(false);
     }
   }
@@ -886,6 +908,7 @@ export function CreatePromptForm() {
       onPublish={() => panelRef.current?.publish()}
       publishLabel={isSaveMode ? t("common.save") : t("common.share")}
       publishDisabled={isSubmitting}
+      busy={composeBusy.busy}
       publishDimmed={problems.length > 0}
       onSaveDraft={canSaveDraft && !communityId ? () => void handleSaveDraft() : undefined}
       steps={steps}

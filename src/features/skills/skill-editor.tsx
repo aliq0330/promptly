@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/field";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
+import { useComposeBusy } from "@/features/content/compose-busy";
 import { FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
 import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { Globe } from "@/components/icons/globe";
@@ -91,6 +92,7 @@ export function SkillEditor({ editId }: { editId: string | null }) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "notfound" | "forbidden">(editId ? "loading" : "ready");
   const [attempted, setAttempted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const composeBusy = useComposeBusy();
   const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<PublishPanelHandle>(null);
 
@@ -266,6 +268,12 @@ export function SkillEditor({ editId }: { editId: string | null }) {
       return false;
     }
     setIsSaving(true);
+    if (!asDraft) {
+      composeBusy.begin(skillIdRef.current ? "save" : "share", [
+        { key: "save", label: t(skillIdRef.current ? "compose.busy.step.saveEdit" : "compose.busy.step.saveSkill") },
+        { key: "open", label: t("compose.busy.step.open") },
+      ]);
+    }
     try {
       const wasNew = !skillIdRef.current;
       // Gelişmiş modda "yayında" olmayı yayın penceresi (Edge Function) verir: burada durum korunur. Yayınlanmış sürümü olan Skill taslak diye gizlenmez.
@@ -276,17 +284,20 @@ export function SkillEditor({ editId }: { editId: string | null }) {
       skillIdRef.current = id;
       setSkillId(id);
       if (advanced && !asDraft) {
+        composeBusy.end();
         setIsSaving(false);
         setPublishOpen(true);
         return true;
       }
       if (asDraft && leaving) return true;
+      composeBusy.advance("open");
       if (!asDraft && wasNew) announcePublished();
       router.push(skillHref({ id }));
       return true;
     } catch (err) {
       console.error("saveSkill", err);
       setError(err instanceof Error && err.message ? err.message : t("skill.error.save"));
+      composeBusy.end();
       setIsSaving(false);
       return false;
     }
@@ -422,6 +433,7 @@ export function SkillEditor({ editId }: { editId: string | null }) {
       onPublish={() => panelRef.current?.publish()}
       publishLabel={editId ? t("common.save") : t("common.share")}
       publishDisabled={isSaving}
+      busy={composeBusy.busy}
       publishDimmed={problems.length > 0}
       onSaveDraft={() => void save(true)}
       steps={composeSteps}

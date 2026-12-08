@@ -22,7 +22,7 @@ interface ScrollRowProps extends HTMLAttributes<HTMLElement> {
   /**
    * Which touch axes the row owns. `both` (default): the browser reads the first move — sideways scrolls the row, vertical scrolls the page (a tall card strip fills the
    * screen, so a finger lands on it all the time and must still scroll the page, docs/history/533-*). `x`: a thin bar (tabs, chips, filters) is locked to sideways
-   * panning — a finger that starts on it never moves anything vertically (docs/history/534-*).
+   * panning — a finger that starts on it never moves anything vertically (docs/history/540-*).
    */
   axis?: "x" | "both";
 }
@@ -53,7 +53,7 @@ export const ScrollRow = forwardRef<HTMLElement, ScrollRowProps>(function Scroll
         data-fade-prev={canPrev ? "" : undefined}
         data-fade-next={canNext ? "" : undefined}
         className={cn(
-          // `overflow-x-auto` alone makes `overflow-y` auto too: content a few px taller than the box then scrolls INSIDE the row and the labels get clipped (docs/history/534-*).
+          // `overflow-x-auto` alone makes `overflow-y` auto too: content a few px taller than the box then scrolls INSIDE the row and the labels get clipped (docs/history/540-*).
           "scroll-row-fade scrollbar-none flex overflow-x-auto overflow-y-hidden overscroll-x-contain",
           axis === "x" ? "touch-pan-x" : "touch-pan-x touch-pan-y",
           "pointer-fine:data-scrollable:cursor-grab data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none data-dragging:*:pointer-events-none",

@@ -1,4 +1,4 @@
-# 534 — Yatay şeritte dikey kilit
+# 540 — Yatay şeritte dikey kilit
 
 **Sorun:** Telefonda topluluk sayfasındaki sekme şeridini (Akış · Etkinlikler · Üyeler · …) dikey sürünce sekmeler kendi kutusunda yukarı kayıyor, yazıların üstü kırpılıyordu; sitedeki öteki yatay şeritlerde de aynıydı. Neden: CSS'te `overflow-x: auto` verilince `overflow-y` de `auto` olur; şeridin içeriği kutusundan birkaç piksel uzunsa şerit kendi içinde dikey kaydırılabilir olur. 533 şeritlere `touch-pan-y` verdiği için bu kaydırma parmakla da tetikleniyordu. (Taşmayı yaratan tam öğe cihazda doğrulanmadı; kural gereği o koşuldaki her şerit etkilenirdi.)
 
