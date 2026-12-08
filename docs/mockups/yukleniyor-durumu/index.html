@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oluşturma sayfası — paylaşırken / kaydederken yükleme durumu</title>
+<style>
+/* Mockup: oluşturma formunda "Paylaş" / "Kaydet"e basınca bekleme sırasında ne görünsün?
+   Şimdi: düğme yalnız soluklaşır (publishDisabled), hiçbir yükleme işareti yok.
+   Renkler/yarıçaplar Promptly tokenlarıyla aynı (primary #ff6719, kontrol 10 px, kart 12/16 px). */
+:root {
+  --bg:#fff; --surface:#f5f5f5; --text:#363737; --text2:#5a5b5b; --muted:#77797a;
+  --border:#e6e6e6; --border-strong:#cfcfcf; --primary:#ff6719; --primary-text:#b23b00; --primary-soft:#fff0e8;
+  --success:#14703f; --success-soft:#e4f4ea; --desk:#ebebeb; --bezel:#1b1b1b;
+  --font:system-ui,-apple-system,"SF Pro Display","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.page{max-width:1500px;margin:0 auto;padding:24px 16px 80px}
+h1.t{font-size:28px;line-height:1.15;margin:0 0 6px;font-weight:700}
+.lead{margin:0 0 16px;color:var(--text2);max-width:80ch;font-size:15px;line-height:1.5}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 6px}
+.bar b{font-size:13px;color:var(--text2);font-weight:600}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button,.replay{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--text2);padding:7px 12px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--primary-soft);color:var(--primary-text)}
+.replay{background:#fff;border:1px solid var(--border)}
+.row{display:flex;flex-wrap:wrap;gap:34px 28px;align-items:flex-start;margin-top:22px}
+.stage{flex:0 0 auto;width:390px}
+.stage.wide{width:100%;max-width:980px}
+.tag{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0 0 4px}
+.tag i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:#e4e4e4;color:#555}
+.tag i.rec{background:var(--primary-soft);color:var(--primary-text)}
+.cap{margin:0 0 10px;font-size:13px;color:var(--text2);line-height:1.45;min-height:56px}
+.notes{margin:34px 0 0;max-width:86ch;font-size:14px;line-height:1.55;color:var(--text2)}
+.notes h2{font-size:18px;color:var(--text);margin:0 0 6px}
+.notes code{background:#fff;border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12.5px}
+.notes li{margin:3px 0}
+
+/* ───── telefon çerçevesi ───── */
+.phone{width:390px;height:760px;background:var(--bg);border-radius:28px;box-shadow:0 0 0 8px var(--bezel),0 18px 50px rgba(0,0,0,.18);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.wideframe{height:560px;background:var(--bg);border-radius:12px;box-shadow:0 0 0 5px var(--bezel),0 18px 50px rgba(0,0,0,.16);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.cbar{height:56px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;border-bottom:1px solid var(--border);background:var(--bg);position:relative}
+.cbar .x{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:22px;color:var(--text)}
+.cbar h3{margin:0;font-size:16px;font-weight:700;flex:1}
+.cbar .ready{font-size:13px;color:var(--muted)}
+.cbar .stat{font-size:12.5px;color:var(--text2);font-weight:500;display:none}
+.on-stat .cbar .stat{display:block}
+.btn{font:inherit;font-size:15px;font-weight:600;height:40px;padding:0 18px;border-radius:10px;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.out{background:#fff;border-color:var(--border-strong);color:var(--text)}
+.btn.gh{background:transparent;color:var(--text2)}
+.btn.lg{height:48px}
+.body{flex:1;overflow:hidden;padding:16px 14px;display:flex;flex-direction:column;gap:14px;position:relative}
+.lbl{font-size:12px;font-weight:600;color:var(--text2);margin:0 0 6px;display:flex;gap:6px}
+.lbl s{text-decoration:none;color:var(--muted);font-weight:500}
+.field{border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px;font-size:15px;background:#fff}
+.field.ta{min-height:112px;font-family:ui-monospace,"JetBrains Mono",monospace;font-size:13px;line-height:1.55}
+.ta .v{background:var(--primary-soft);color:var(--primary-text);border-radius:4px;padding:0 4px}
+.thumbs{display:flex;gap:8px}
+.th{width:76px;height:76px;border-radius:12px;position:relative;overflow:hidden}
+.th.a{background:linear-gradient(135deg,#f6b17a,#e0527a)}
+.th.b{background:linear-gradient(135deg,#7ab6f6,#5a52e0)}
+.th.c{background:linear-gradient(135deg,#9bd9a0,#2f8f7a)}
+.th .up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.55)}
+.th .up svg{width:22px;height:22px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.12)}
+.pbar i{display:block;height:100%;background:var(--primary)}
+.abar{flex:none;border-top:1px solid var(--border);padding:10px 12px;display:flex;gap:8px;background:var(--bg)}
+.abar .btn{height:48px}
+.abar .btn.pri{flex:1}
+
+/* ───── yükleme durumu parçaları ───── */
+.spin{width:16px;height:16px;border-radius:50%;border:2.25px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.busy-fade .field,.busy-fade .thumbs,.busy-fade .lbl{opacity:.55;transition:opacity .2s}
+.btn.pri.loading{background:var(--primary);color:#fff;opacity:1}
+.btn.dis{opacity:.55}
+/* ince, belirsiz ilerleme çizgisi (üst çubuğun altı) */
+.topline{position:absolute;left:0;right:0;bottom:-1px;height:3px;overflow:hidden;background:transparent}
+.topline::before{content:"";position:absolute;inset:0 auto 0 -40%;width:40%;background:var(--primary);border-radius:3px;animation:slide 1.15s ease-in-out infinite}
+@keyframes slide{0%{left:-40%}100%{left:100%}}
+/* örtü + aşamalı kart */
+.veil{position:absolute;inset:0;background:rgba(255,255,255,.7);display:grid;place-items:center;padding:20px;z-index:5;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{width:100%;max-width:330px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.16);padding:18px 18px 16px;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.card h4{margin:0 0 2px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+.card h4 .spin{color:var(--primary);width:20px;height:20px}
+.card p.sub{margin:0 0 14px;font-size:13px;color:var(--text2)}
+.steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:9px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.steps li .ic{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid var(--border-strong)}
+.steps li.done{color:var(--text2)}
+.steps li.done .ic{background:var(--success);border-color:var(--success)}
+.steps li.done .ic svg{display:block}
+.steps li .ic svg{display:none;width:12px;height:12px}
+.steps li.now{color:var(--text);font-weight:600}
+.steps li.now .ic{border:2px solid var(--primary);border-right-color:transparent;animation:spin .8s linear infinite}
+.steps li .n{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:500}
+.track{height:6px;border-radius:6px;background:var(--surface);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--primary);border-radius:6px;transition:width .5s ease}
+.hint{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.card.ok h4 .spin{display:none}
+.card.ok h4 .tick{display:grid}
+.tick{display:none;width:22px;height:22px;border-radius:50%;background:var(--success);place-items:center}
+.tick svg{width:13px;height:13px}
+/* masaüstü: iki sütun */
+.wide .body{flex-direction:row;gap:20px;padding:18px 22px}
+.wide .col{flex:1;display:flex;flex-direction:column;gap:14px;min-width:0}
+.wide .prev{width:300px;flex:none;border-left:1px solid var(--border);padding-left:20px}
+.pv{border-radius:12px;height:170px;background:linear-gradient(135deg,#f6b17a,#e0527a)}
+.pvt{font-weight:700;font-size:17px;margin:10px 0 2px}
+.pvs{font-size:13px;color:var(--text2)}
+@media (prefers-reduced-motion:reduce){
+  .spin,.steps li.now .ic,.topline::before{animation:none}
+  .topline::before{left:0;width:100%;opacity:.5}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="t">Paylaşırken / kaydederken yükleme durumu</h1>
+  <p class="lead">Şimdi “Paylaş”a basınca düğme yalnızca soluklaşıp kilitleniyor; görsel yüklemesi, kayıt ve değişken/etiket adımları bitene kadar kullanıcı bir şey olup olmadığını anlayamıyor. Aşağıda üç yön var — hepsi gerçek akıştaki adımlara (görsel yükle → kaydet → değişken/etiket → sayfayı aç) bağlı. Animasyonlar canlı; telefon kareleri 390 px.</p>
+  <div class="bar">
+    <b>Durum</b>
+    <div class="seg" id="mode"><button aria-pressed="true" data-m="share">Yeni paylaşım</button><button aria-pressed="false" data-m="edit">Düzenleme (Kaydet)</button></div>
+    <button class="replay" id="replay">↻ Aşamaları yeniden oynat</button>
+  </div>
+
+  <div class="row">
+    <!-- Şimdi -->
+    <div class="stage">
+      <p class="tag">Şimdi <i>mevcut</i></p>
+      <p class="cap">Düğme soluklaşır, başka hiçbir şey değişmez. Yükleme 3–8 sn sürünce “takıldı mı?” hissi.</p>
+      <div class="phone">
+        <div class="cbar"><span class="x">✕</span><h3 class="t-title">Prompt paylaş</h3><span class="ready">4/4 hazır</span></div>
+        <div class="body">
+          <div><p class="lbl">Başlık</p><div class="field">Sahilde gün batımı, sinematik</div></div>
+          <div><p class="lbl">Prompt <s>Zorunlu</s></p><div class="field ta">Ultra detaylı bir sahil, <span class="v">{saat}</span> ışığı, <span class="v">{renk}</span> tonlar, 35 mm film…</div></div>
+          <div><p class="lbl">Çıktı görselleri</p><div class="thumbs"><div class="th a"></div><div class="th b"></div><div class="th c"></div></div></div>
+        </div>
+        <div class="abar"><span class="btn out">Önizle</span><span class="btn out">Taslak</span><span class="btn pri dis lbl-now">Paylaş</span></div>
+      </div>
+    </div>
+
+    <!-- A -->
+    <div class="stage">
+      <p class="tag">A · Düğmede halka <i>en az değişiklik</i></p>
+      <p class="cap">Paylaş düğmesi dönen halka + “Paylaşılıyor…” olur, form soluklaşır, Taslak/Önizle kilitlenir. Tek bileşende (<code>ComposeShell</code>) çözülür, tüm formlara birden gelir.</p>
+      <div class="phone busy-fade">
+        <div class="cbar"><span class="x" style="opacity:.4">✕</span><h3 class="t-title">Prompt paylaş</h3><span class="ready">4/4 hazır</span></div>
+        <div class="body">
+          <div><p class="lbl">Başlık</p><div class="field">Sahilde gün batımı, sinematik</div></div>
+          <div><p class="lbl">Prompt <s>Zorunlu</s></p><div class="field ta">Ultra detaylı bir sahil, <span class="v">{saat}</span> ışığı, <span class="v">{renk}</span> tonlar, 35 mm film…</div></div>
+          <div><p class="lbl">Çıktı görselleri</p><div class="thumbs"><div class="th a"></div><div class="th b"></div><div class="th c"></div></div></div>
+        </div>
+        <div class="abar"><span class="btn out dis">Önizle</span><span class="btn out dis">Taslak</span><span class="btn pri loading"><i class="spin"></i><span class="lbl-ing">Paylaşılıyor…</span></span></div>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="stage">
+      <p class="tag">B · Üst çizgi + durum metni <i>sakin</i></p>
+      <p class="cap">Üst çubuğun altında ince, belirsiz ilerleme çizgisi; çubukta o anki adım yazar; görsellerin üstünde tek tek yükleme halkası. Sayfa kilitlenmez gibi hissettirir ama alanlar salt okunur.</p>
+      <div class="phone busy-fade on-stat">
+        <div class="cbar"><span class="x" style="opacity:.4">✕</span><h3 class="t-title">Prompt paylaş</h3><span class="stat" id="statB">Görseller yükleniyor (2/3)</span><div class="topline"></div></div>
+        <div class="body">
+          <div><p class="lbl">Başlık</p><div class="field">Sahilde gün batımı, sinematik</div></div>
+          <div><p class="lbl">Prompt <s>Zorunlu</s></p><div class="field ta">Ultra detaylı bir sahil, <span class="v">{saat}</span> ışığı, <span class="v">{renk}</span> tonlar, 35 mm film…</div></div>
+          <div><p class="lbl">Çıktı görselleri</p>
+            <div class="thumbs" style="opacity:1">
+              <div class="th a"><div class="pbar"><i style="width:100%"></i></div></div>
+              <div class="th b"><div class="up"><i class="spin" style="color:var(--primary);width:22px;height:22px"></i></div><div class="pbar"><i style="width:55%"></i></div></div>
+              <div class="th c"><div class="up" style="background:rgba(255,255,255,.7)"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="abar"><span class="btn out dis">Önizle</span><span class="btn out dis">Taslak</span><span class="btn pri loading"><i class="spin"></i><span class="lbl-ing">Paylaşılıyor…</span></span></div>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="stage">
+      <p class="tag">C · Aşamalı kart <i class="rec">önerilen</i></p>
+      <p class="cap">Form üstüne hafif örtü, ortada küçük kart: adımlar tek tek tamamlanır (✓), o anki dönüyor, altta ilerleme. Görsel yükleyen uzun paylaşımlarda en net geri bildirim; bitince “Hazır” ile sayfa açılır.</p>
+      <div class="phone busy-fade" id="phoneC">
+        <div class="cbar"><span class="x" style="opacity:.4">✕</span><h3 class="t-title">Prompt paylaş</h3><span class="ready">4/4 hazır</span></div>
+        <div class="body">
+          <div><p class="lbl">Başlık</p><div class="field">Sahilde gün batımı, sinematik</div></div>
+          <div><p class="lbl">Prompt <s>Zorunlu</s></p><div class="field ta">Ultra detaylı bir sahil, <span class="v">{saat}</span> ışığı, <span class="v">{renk}</span> tonlar, 35 mm film…</div></div>
+          <div><p class="lbl">Çıktı görselleri</p><div class="thumbs"><div class="th a"></div><div class="th b"></div><div class="th c"></div></div></div>
+          <div class="veil">
+            <div class="card" id="cardC" role="status" aria-live="polite">
+              <h4><i class="spin"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="h-ing">Paylaşılıyor…</span></h4>
+              <p class="sub" id="subC">Sayfadan ayrılma, birkaç saniye sürer.</p>
+              <ul class="steps" id="stepsC"></ul>
+              <div class="track"><i id="trackC"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="abar"><span class="btn out dis">Önizle</span><span class="btn out dis">Taslak</span><span class="btn pri loading"><i class="spin"></i><span class="lbl-ing">Paylaşılıyor…</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="stage wide">
+      <p class="tag">Masaüstünde C <i class="rec">önerilen</i></p>
+      <p class="cap" style="min-height:0">Aynı kart, sağdaki önizleme ve sol bölüm listesi de örtünün altında kalır; üst çubuktaki Paylaş düğmesi telefondaki gibi halkalı.</p>
+      <div class="wideframe wide busy-fade">
+        <div class="cbar" style="height:64px;padding:0 16px"><span class="x" style="opacity:.4">✕</span><h3 class="t-title" style="font-size:17px">Prompt paylaş</h3><span class="ready" style="margin-right:10px">4/4 hazır</span><span class="btn out dis">Taslağa kaydet</span><span class="btn pri loading"><i class="spin"></i><span class="lbl-ing">Paylaşılıyor…</span></span></div>
+        <div class="body">
+          <div class="col">
+            <div><p class="lbl">Başlık</p><div class="field">Sahilde gün batımı, sinematik</div></div>
+            <div><p class="lbl">Prompt <s>Zorunlu</s></p><div class="field ta" style="min-height:130px">Ultra detaylı bir sahil, <span class="v">{saat}</span> ışığı, <span class="v">{renk}</span> tonlar, 35 mm film…</div></div>
+            <div><p class="lbl">Çıktı görselleri</p><div class="thumbs"><div class="th a"></div><div class="th b"></div><div class="th c"></div></div></div>
+          </div>
+          <div class="prev"><p class="lbl">Önizleme</p><div class="pv"></div><p class="pvt">Sahilde gün batımı, sinematik</p><p class="pvs">Görsel Prompt · Midjourney</p></div>
+          <div class="veil" style="background:rgba(255,255,255,.72)">
+            <div class="card" id="cardD">
+              <h4><i class="spin"></i><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="h-ing">Paylaşılıyor…</span></h4>
+              <p class="sub" class="subD">Sayfadan ayrılma, birkaç saniye sürer.</p>
+              <ul class="steps" id="stepsD"></ul>
+              <div class="track"><i id="trackD"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>Uygulama notları</h2>
+    <ul>
+      <li><b>Tek yer:</b> bekleme durumu <code>ComposeShell</code>'e (<code>publishBusy</code> + isteğe bağlı <code>busySteps</code>) eklenir; Prompt · İstek · Ayar paketi · Workflow · Beceri formları zaten <code>publishDisabled</code> veriyor, yeni alan aynı bağdan beslenir.</li>
+      <li><b>Dürüst adımlar:</b> kart yalnız gerçekten olan adımları yazar (görsel yükle, kaydet, değişken/etiket, sayfayı aç); yüzde uydurulmaz — ilerleme çubuğu tamamlanan adım sayısındandır. Görsel yoksa o adım listede çıkmaz.</li>
+      <li><b>Hata olursa:</b> kart kapanır, form kilidi açılır, mevcut hata bandı gösterilir (veri kaybı yok).</li>
+      <li><b>Erişilebilirlik:</b> <code>role="status"</code> + <code>aria-live</code>, form <code>aria-busy</code>; hareketi azalt açıkken halka dönmez (statik halka + metin).</li>
+      <li><b>i18n:</b> “Paylaşılıyor…/Kaydediliyor…” ve adım metinleri TR+EN eklenecek (var olan <code>cs.drafts.publishing</code>, <code>createActions.savingDraft</code> anahtarları yeniden kullanılır).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const T = {
+  share: { title:"Prompt paylaş", btn:"Paylaş", ing:"Paylaşılıyor…", done:"Paylaşıldı", sub:"Birkaç saniye sürer, sayfadan ayrılma.",
+    steps:[["Görseller yükleniyor","2/3"],["Prompt kaydediliyor",""],["Değişkenler ve etiketler",""],["Sayfa açılıyor",""]] },
+  edit:  { title:"Promptu düzenle", btn:"Kaydet", ing:"Kaydediliyor…", done:"Kaydedildi", sub:"Değişikliklerin kaydediliyor.",
+    steps:[["Yeni görseller yükleniyor","1/2"],["Değişiklikler kaydediliyor",""],["Değişkenler ve etiketler",""],["Sayfa açılıyor",""]] }
+};
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let mode="share", timers=[];
+function paint(listId,trackId,idx,finished){
+  const t=T[mode], ul=document.getElementById(listId);
+  ul.innerHTML=t.steps.map((s,i)=>{
+    const cls=finished||i<idx?"done":i===idx?"now":"";
+    const n=(i===idx&&!finished&&s[1])?`<span class="n">${s[1]}</span>`:"";
+    return `<li class="${cls}"><span class="ic">${CHECK}</span>${s[0]}${n}</li>`;
+  }).join("");
+  const done=finished?t.steps.length:idx;
+  document.getElementById(trackId).style.width=(finished?100:Math.max(8,(done+.5)/t.steps.length*100))+"%";
+}
+function run(){
+  timers.forEach(clearTimeout); timers=[];
+  const t=T[mode];
+  document.querySelectorAll(".t-title").forEach(e=>e.textContent=t.title);
+  document.querySelectorAll(".lbl-now").forEach(e=>e.textContent=t.btn);
+  document.querySelectorAll(".lbl-ing").forEach(e=>e.textContent=t.ing);
+  document.querySelectorAll(".h-ing").forEach(e=>e.textContent=t.ing);
+  document.querySelectorAll(".sub").forEach(e=>e.textContent=t.sub);
+  document.getElementById("statB").textContent=t.steps[0][0]+" ("+t.steps[0][1]+")";
+  ["cardC","cardD"].forEach(id=>document.getElementById(id).classList.remove("ok"));
+  const pairs=[["stepsC","trackC"],["stepsD","trackD"]];
+  pairs.forEach(p=>paint(p[0],p[1],0,false));
+  let i=0;
+  (function next(){
+    i++;
+    if(i<t.steps.length){ timers.push(setTimeout(()=>{pairs.forEach(p=>paint(p[0],p[1],i,false));next();},1500)); }
+    else timers.push(setTimeout(()=>{
+      pairs.forEach(p=>paint(p[0],p[1],i,true));
+      ["cardC","cardD"].forEach(id=>{const c=document.getElementById(id);c.classList.add("ok");c.querySelector(".h-ing").textContent=t.done;});
+      timers.push(setTimeout(run,2600));
+    },1500));
+  })();
+}
+document.getElementById("replay").onclick=run;
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{
+  mode=b.dataset.m;
+  document.querySelectorAll("#mode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  run();
+});
+run();
+</script>
+</body>
+</html>
