@@ -105,7 +105,7 @@ export function SuggestionStrip({ onToast, onGoInvites }: { onToast: (message: s
           </button>
         </div>
       </div>
-      <ul ref={scroller} className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto scroll-smooth px-3 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0" data-testid="suggestion-list">
+      <ul ref={scroller} className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto overflow-y-hidden scroll-smooth px-3 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0" data-testid="suggestion-list">
         {items.map((community) => (
           <li
             key={community.id}

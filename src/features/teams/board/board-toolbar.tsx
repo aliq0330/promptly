@@ -118,7 +118,7 @@ export function BoardToolbar(props: BoardToolbarProps) {
 
   return (
     <div className="pointer-events-none flex items-start justify-between gap-2" data-testid="board-floating-toolbar" data-board-toolbar-size={size}>
-      <div className={cn(PILL, "min-w-0 max-w-full overflow-x-auto scrollbar-none")} role="toolbar" aria-label={t("spaces.board.toolbar")}>
+      <div className={cn(PILL, "min-w-0 max-w-full overflow-x-auto overflow-y-hidden scrollbar-none")} role="toolbar" aria-label={t("spaces.board.toolbar")}>
         {props.pagesSlot}
         <Sep />
         <TbButton icon={<MousePointer2 size={20} aria-hidden />} label={t("spaces.board.toolSelect")} active={tool === "select" && !props.multiSelect} onClick={() => onTool("select")} testId="board-tool-select" />

@@ -29,8 +29,8 @@ export interface TabItem<K extends string> {
  *   - `hub` — the three hub homes (Topluluklar · Ekipler · Spaces, docs/history/474-*): 44 px text tabs, a dark 2 px underline under the selected one,
  *     an orange count bubble only where something waits for the reader.
  * Both scroll horizontally on narrow screens instead of wrapping. The row (`ScrollRow`) keeps `overscroll-x-contain` so the horizontal scroll
- * does not chain into the page at an edge, and leaves both touch axes open (`touch-pan-x touch-pan-y`: a vertical drag that starts on the row
- * scrolls the page; `pan-x` alone froze it, docs/history/533-*). The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
+ * does not chain into the page at an edge, and is a thin bar, so it is locked to sideways panning (`axis="x"` → `touch-pan-x overflow-y-hidden`: a vertical drag that starts on
+ * the row moves neither the tabs nor the page, docs/history/534-*; tall card strips keep both axes, 533-*). The row is a `ScrollRow`, so a desktop mouse reaches the hidden tabs too (wheel, drag, arrows;
  * docs/history/219-*), and the chosen tab is brought into view when it changes (a deep link can select a tab past the edge).
  */
 export function Tabs<K extends string>({
@@ -87,6 +87,7 @@ export function Tabs<K extends string>({
   return (
     <ScrollRow
       ref={listRef}
+      axis="x"
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={(event) => {

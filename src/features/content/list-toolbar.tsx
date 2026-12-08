@@ -239,7 +239,7 @@ export function ListToolbar({
       <div className={cn("flex min-w-0 flex-col gap-2 md:flex-row md:items-center", tabsBelow && "md:grid md:grid-cols-[minmax(0,1fr)_auto]")}>
         {leading && <div className={cn("min-w-0", tabsBelow ? "md:col-start-1 md:row-start-1" : "md:flex-1")}>{leading}</div>}
         {tabs && (
-          <ScrollRow
+          <ScrollRow axis="x"
             role="group"
             aria-label={tabsLabel}
             wrapperClassName={cn(tabsBelow ? "md:col-span-2 md:row-start-2" : "md:flex-1", (hasMobileTabs || hideTabsOnMobile) && "max-md:hidden")}
@@ -249,7 +249,7 @@ export function ListToolbar({
           </ScrollRow>
         )}
         {hasMobileTabs && (
-          <ScrollRow role="group" aria-label={tabsLabel} wrapperClassName="md:hidden" className={cn(scroller, MOBILE_TABS)}>
+          <ScrollRow axis="x" role="group" aria-label={tabsLabel} wrapperClassName="md:hidden" className={cn(scroller, MOBILE_TABS)}>
             {mobileTabs}
           </ScrollRow>
         )}

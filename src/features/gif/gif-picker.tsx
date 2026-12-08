@@ -125,7 +125,7 @@ export function GifPicker({ onPick, onClose }: { onPick: (gif: GifItem) => void;
               </button>
             )}
           </label>
-          <ScrollRow className="gap-2" aria-label={t("gif.topicsAria")}>
+          <ScrollRow axis="x" className="gap-2" aria-label={t("gif.topicsAria")}>
             {GIF_TOPICS.map((topic) => (
               <Chip
                 key={topic}

@@ -55,7 +55,7 @@ export function ConnectionBar({
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center px-3">
-      <div role="toolbar" aria-label={t("spaces.connect.selected")} data-board-connection-bar={connection.id} className="scrollbar-none pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-sm border border-border-soft bg-surface px-2 py-1 shadow-md">
+      <div role="toolbar" aria-label={t("spaces.connect.selected")} data-board-connection-bar={connection.id} className="scrollbar-none pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto overflow-y-hidden rounded-sm border border-border-soft bg-surface px-2 py-1 shadow-md">
         {editable ? (
           <>
             <input
