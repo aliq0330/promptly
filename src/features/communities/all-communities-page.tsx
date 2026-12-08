@@ -144,7 +144,7 @@ function BrowseView({ onToast, hideSearch }: { onToast: (message: string) => voi
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <ScrollRow className="flex gap-1.5 pb-1 md:flex-wrap md:overflow-visible" role="group" aria-label={t("communities.filter.categoryAria")}>
+        <ScrollRow axis="x" className="flex gap-1.5 pb-1 md:flex-wrap md:overflow-visible" role="group" aria-label={t("communities.filter.categoryAria")}>
           {[null, ...DOMAIN_IDS].map((value) => (
             <Chip key={value ?? "all"} selected={category === value} onClick={() => setCategory(value)}>
               {value ? t(DOMAIN_LABEL_KEYS[value]) : t("communities.filter.all")}

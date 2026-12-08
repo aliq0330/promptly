@@ -139,7 +139,7 @@ export function FocusCommentsBody({ item }: { item: PostFeedItem }) {
         </div>
 
         <div className="shrink-0 border-t border-border-soft bg-surface pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 md:pb-4">
-          <ScrollRow role="group" aria-label={t("focusComments.emojiRow")} className="flex justify-between gap-1 px-3 pb-2">
+          <ScrollRow axis="x" role="group" aria-label={t("focusComments.emojiRow")} className="flex justify-between gap-1 px-3 pb-2">
             {QUICK_EMOJI.map((emoji) => (
               <button
                 key={emoji}

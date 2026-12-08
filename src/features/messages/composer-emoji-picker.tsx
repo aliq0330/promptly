@@ -58,7 +58,7 @@ function PickerBody({
   return (
     <div className="flex min-h-0 flex-col">
       <div className="flex shrink-0 items-center border-b border-border-soft">
-        <div role="tablist" aria-label={t("emoji.categories")} className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1.5 py-1.5 scrollbar-fine">
+        <div role="tablist" aria-label={t("emoji.categories")} className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto overflow-y-hidden px-1.5 py-1.5 scrollbar-fine">
           {tabs.map((tab) => (
             <button
               key={tab.id}

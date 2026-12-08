@@ -81,7 +81,7 @@ export function MembersSearchRow({
 /** Rol / çevrimiçi süzgeç çipleri: telefonda yatay kayar, `md`+ satır kırar. Yalnız çoklu seçim DEĞİL — tek seçili süzgeç (`aria-pressed`). */
 export function MembersFilterChips<K extends string>({ chips, active, onChange, ariaLabel }: { chips: MemberFilterChip<K>[]; active: K; onChange: (key: K) => void; ariaLabel: string }) {
   return (
-    <ScrollRow className="flex gap-2 pb-1 md:flex-wrap md:overflow-visible" role="group" aria-label={ariaLabel} data-members-chips="">
+    <ScrollRow axis="x" className="flex gap-2 pb-1 md:flex-wrap md:overflow-visible" role="group" aria-label={ariaLabel} data-members-chips="">
       {chips.map((chip) => (
         <Chip key={chip.key} selected={active === chip.key} onClick={() => onChange(chip.key)} data-members-chip={chip.key}>
           {chip.online ? (

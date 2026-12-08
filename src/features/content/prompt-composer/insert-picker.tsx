@@ -137,7 +137,7 @@ export function InsertPicker({
       </div>
 
       {filters.length > 1 && (
-        <ScrollRow className="flex gap-1.5 px-4 pb-2" role="group" aria-label={t("composer.filtersAria")}>
+        <ScrollRow axis="x" className="flex gap-1.5 px-4 pb-2" role="group" aria-label={t("composer.filtersAria")}>
           {filters.map((entry) => (
             <Chip key={entry.id} selected={filter === entry.id} onClick={() => setFilter(entry.id)} className="h-7 px-2.5 text-caption">
               {entry.label}

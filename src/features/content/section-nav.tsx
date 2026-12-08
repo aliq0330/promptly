@@ -190,7 +190,7 @@ export function SectionNav<K extends string>({
             role="tablist"
             aria-label={ariaLabel}
             className={cn(
-              "scrollbar-none flex touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain pb-1",
+              "scrollbar-none flex touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1",
               items.some((item) => item.count) && "pr-1.5 pt-1.5",
               spread ? "justify-between gap-1 sm:justify-start sm:gap-5" : "gap-2 sm:flex-wrap sm:overflow-visible",
             )}
@@ -209,7 +209,7 @@ export function SectionNav<K extends string>({
               </div>
             )}
             {chips && (
-              <ScrollRow
+              <ScrollRow axis="x"
                 role="group"
                 aria-label={chipsLabel}
                 wrapperClassName={cn("order-2 flex-1 md:order-1", !chipsOnMobile && "hidden md:block")}
@@ -311,7 +311,7 @@ function SectionTabs<K extends string>({
   return (
     // On a phone the row is a white strip edge to edge (the page behind it is the soft grey), from `sm` it sits on the page.
     <div className="flex items-center border-b border-border-soft max-sm:-mx-3 max-sm:border-t max-sm:bg-surface max-sm:px-3">
-      <ScrollRow role="tablist" aria-label={ariaLabel} wrapperClassName="min-w-0 flex-1" className={cn("gap-1", spread && "[&>button]:flex-1")}>
+      <ScrollRow axis="x" role="tablist" aria-label={ariaLabel} wrapperClassName="min-w-0 flex-1" className={cn("gap-1", spread && "[&>button]:flex-1")}>
         {items.map((item) => {
           const selected = item.key === active;
           return (

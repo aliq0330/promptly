@@ -19,16 +19,22 @@ interface ScrollRowProps extends HTMLAttributes<HTMLElement> {
   wrapperClassName?: string;
   /** Hover arrows (mouse only). Off where the row has arrows of its own. */
   arrows?: boolean;
+  /**
+   * Which touch axes the row owns. `both` (default): the browser reads the first move — sideways scrolls the row, vertical scrolls the page (a tall card strip fills the
+   * screen, so a finger lands on it all the time and must still scroll the page, docs/history/533-*). `x`: a thin bar (tabs, chips, filters) is locked to sideways
+   * panning — a finger that starts on it never moves anything vertically (docs/history/540-*).
+   */
+  axis?: "x" | "both";
 }
 
 /**
  * The one horizontal strip (docs/history/219-*): scrolls with a finger on a phone and, on a desktop, with the wheel, a mouse drag or
  * arrow buttons that appear on hover — `scrollbar-none` rows alone left their overflow unreachable with a mouse. A soft fade marks
  * the side that still has content. Write a strip as `<ScrollRow className="gap-3 -mx-3 px-3 sm:mx-0 sm:px-0">…</ScrollRow>`;
- * a ref reaches the scrolling element (`scrollLeft`, `querySelector`).
+ * a ref reaches the scrolling element (`scrollLeft`, `querySelector`). Thin bars (tabs, chips, filters) pass `axis="x"`.
  */
 export const ScrollRow = forwardRef<HTMLElement, ScrollRowProps>(function ScrollRow(
-  { as, wrapperClassName, arrows = true, className, children, ...rest },
+  { as, wrapperClassName, arrows = true, axis = "both", className, children, ...rest },
   forwardedRef,
 ) {
   const { t } = useTranslation();
@@ -47,7 +53,9 @@ export const ScrollRow = forwardRef<HTMLElement, ScrollRowProps>(function Scroll
         data-fade-prev={canPrev ? "" : undefined}
         data-fade-next={canNext ? "" : undefined}
         className={cn(
-          "scroll-row-fade scrollbar-none flex touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain",
+          // `overflow-x-auto` alone makes `overflow-y` auto too: content a few px taller than the box then scrolls INSIDE the row and the labels get clipped (docs/history/540-*).
+          "scroll-row-fade scrollbar-none flex overflow-x-auto overflow-y-hidden overscroll-x-contain",
+          axis === "x" ? "touch-pan-x" : "touch-pan-x touch-pan-y",
           "pointer-fine:data-scrollable:cursor-grab data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none data-dragging:*:pointer-events-none",
           className,
         )}

@@ -137,7 +137,7 @@ export function ReactionSheet({
           </button>
         </div>
 
-        <ScrollRow className="shrink-0 border-b border-border-soft px-3 pb-2.5" aria-label={t("reaction.sheet.tabsAria")}>
+        <ScrollRow axis="x" className="shrink-0 border-b border-border-soft px-3 pb-2.5" aria-label={t("reaction.sheet.tabsAria")}>
           <div role="tablist" aria-label={t("reaction.sheet.tabsAria")} className="flex gap-1.5">
             {(["all", ...tabs] as ("all" | ReactionKey)[]).map((key) => (
               <button

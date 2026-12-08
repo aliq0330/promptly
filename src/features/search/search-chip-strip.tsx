@@ -27,7 +27,7 @@ export function SearchChipStrip({
   const { t } = useTranslation();
   if (tokens.length === 0) return null;
   return (
-    <ScrollRow role="group" aria-label={t("search.chipsAria")} wrapperClassName={className} className="-mx-3 items-center gap-2 px-3 sm:mx-0 sm:px-0">
+    <ScrollRow axis="x" role="group" aria-label={t("search.chipsAria")} wrapperClassName={className} className="-mx-3 items-center gap-2 px-3 sm:mx-0 sm:px-0">
       {tokens.map((token) => {
         const { icon: Icon, label } = tokenChip(token, t);
         const key = tokenKey(token);

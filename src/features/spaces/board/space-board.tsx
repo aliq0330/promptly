@@ -2043,7 +2043,7 @@ export function SpaceBoard({ focusId, team, openComment }: { focusId: string | n
               : undefined
           }
         >
-          <div role="toolbar" aria-label={t("spaces.board.selectionToolbar")} data-board-selection={selectedItems.length} className="scrollbar-none pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-sm border border-border-soft bg-surface px-1.5 py-1 shadow-md">
+          <div role="toolbar" aria-label={t("spaces.board.selectionToolbar")} data-board-selection={selectedItems.length} className="scrollbar-none pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-sm border border-border-soft bg-surface px-1.5 py-1 shadow-md">
             <span className="shrink-0 px-2 text-caption font-semibold text-text-secondary">{t("spaces.board.selected", { count: selectedItems.length })}</span>
             <ToolButton icon={Send} label={t("spaces.copy.selection")} onClick={() => setDialog({ kind: "copy" })} />
             {single && single.kind !== "palette" && single.kind !== "shape" && <ToolButton icon={ArrowUpRight} label={t("spaces.board.open")} onClick={() => openItem(single.id)} />}

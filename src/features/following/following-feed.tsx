@@ -115,7 +115,7 @@ export function FollowingFeed({
         </div>
       )}
 
-      <ScrollRow className="gap-2" aria-label={t("follow.source.aria")}>
+      <ScrollRow axis="x" className="gap-2" aria-label={t("follow.source.aria")}>
         {sourceChips
           .filter((chip) => !chip.hidden)
           .map((chip) => (
@@ -127,7 +127,7 @@ export function FollowingFeed({
       </ScrollRow>
 
       {actors.length > 0 && (source === "all" || source === "people") && (
-        <ScrollRow className="gap-2" aria-label={t("follow.people.aria")}>
+        <ScrollRow axis="x" className="gap-2" aria-label={t("follow.people.aria")}>
           <Chip selected={person === null} onClick={() => setPerson(null)}>
             {t("follow.people.everyone")}
           </Chip>
