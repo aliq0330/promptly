@@ -4,7 +4,7 @@
  *    Only a THIN bar (tabs, chips, filters) may be locked to sideways panning, and it says so by pairing `touch-pan-x` with `overflow-y-hidden`
  *    (or by being a `ScrollRow axis="x"`).
  * 2. Every `overflow-x-auto` strip also carries `overflow-y-hidden`: `overflow-x: auto` makes `overflow-y` auto, so content a few px taller than the
- *    box scrolled inside the strip and its labels were clipped (534). Scrollable boxes that are meant to scroll both ways are listed below.
+ *    box scrolled inside the strip and its labels were clipped (540). Scrollable boxes that are meant to scroll both ways are listed below.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
