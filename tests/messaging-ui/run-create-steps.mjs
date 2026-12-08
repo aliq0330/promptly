@@ -159,6 +159,67 @@ await scenario("6. İngilizce: adım başlıkları ve önizleme sekmeleri çevri
   await page.locator("[data-compose-nav-item=instructions]").getByText("Instructions").waitFor();
 }, { lang: "en" });
 
+/** İstek oluşturma POST'unu geciktirir ya da başarısız yapar (sonraki kayıtlı yol önceliklidir; `fallback` taklide düşer). */
+const slowRequestsPost = (page, { delay = 1800, fail = false } = {}) =>
+  page.context().route("**/rest/v1/prompt_requests*", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (fail) return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "boom" }) });
+    return route.fallback();
+  });
+const fillRequest = async (page) => {
+  await page.locator("#request-title").fill("Yağmurlu İstanbul sokağında neon tabelalı kafe");
+  await page.locator("#request-description").fill("Akşam saati, ıslak kaldırımda yansımalar ve içeriden sıcak bir ışık istiyorum.");
+};
+
+await scenario("7. Paylaş beklerken (docs/history/539-*): halkalı düğme + aşamalı kart (kaydediliyor → sayfa açılıyor), hızlı işlemde kart yok", async ({ page }) => {
+  await slowRequestsPost(page);
+  await open(page, "/requests/new");
+  await fillRequest(page);
+  assert.equal(await page.locator("[data-compose-busy]").count(), 0, "bekleme yokken kart yok");
+  await page.locator("[data-compose-publish]").click();
+  const card = page.locator("[data-compose-busy]");
+  await card.waitFor();
+  const states = () => card.locator("[data-compose-busy-steps] li").evaluateAll((els) => els.map((el) => el.getAttribute("data-step-state")));
+  assert.deepEqual(await states(), ["now", "todo"], "ilk adım dönüyor, sayfa açılıyor bekliyor");
+  assert.match(await card.innerText(), /Paylaşılıyor…/);
+  assert.match(await card.innerText(), /İstek kaydediliyor/);
+  const publish = page.locator("[data-compose-publish]");
+  assert.equal(await publish.getAttribute("aria-busy"), "true");
+  assert.equal(await publish.isDisabled(), true);
+  assert.match(await publish.innerText(), /Paylaşılıyor…/);
+  await page.waitForFunction(() => document.querySelector("[data-compose-busy]")?.querySelector("[data-step-state=done]"), null, { timeout: 6000 });
+  assert.deepEqual(await states(), ["done", "now"], "kayıt bitince sayfa açılıyor adımına geçer");
+  await page.waitForURL(/requests\/local/);
+});
+
+await scenario("7b. Paylaş hata verirse kart kapanır, form yeniden açılır (yazılanlar kaybolmaz)", async ({ page }) => {
+  await slowRequestsPost(page, { delay: 900, fail: true });
+  await open(page, "/requests/new");
+  await fillRequest(page);
+  await page.locator("[data-compose-publish]").click();
+  await page.locator("[data-compose-busy]").waitFor();
+  await page.locator("[data-compose-busy]").waitFor({ state: "detached", timeout: 6000 });
+  assert.equal(await page.locator("[data-compose-publish]").isDisabled(), false, "düğme yeniden basılabilir");
+  assert.equal(await page.locator("[data-compose-publish]").getAttribute("aria-busy"), null);
+  assert.equal(await page.locator("#request-title").inputValue(), "Yağmurlu İstanbul sokağında neon tabelalı kafe", "yazılanlar durur");
+});
+
+await scenario("7c. İngilizce ve telefon: 'Sharing…' kartı taşmaz, alt çubuktaki düğme halkalı", async ({ page }) => {
+  await slowRequestsPost(page);
+  await open(page, "/requests/new");
+  await fillRequest(page);
+  await page.locator("[data-compose-publish]").click();
+  const card = page.locator("[data-compose-busy]");
+  await card.waitFor();
+  assert.match(await card.innerText(), /Sharing…/);
+  assert.match(await card.innerText(), /Saving the request/);
+  assert.match(await page.locator("[data-compose-publish]").innerText(), /Sharing…/);
+  assert.equal(await overflowFree(page), true);
+  const box = await card.locator("> div").boundingBox();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= 390, "kart ekrana sığar");
+}, { lang: "en", viewport: { width: 390, height: 844 } });
+
 await browser.close();
 server.close();
 for (const [s, n] of results) console.log(`${s === "PASS" ? "✓" : "✗"} ${n}`);

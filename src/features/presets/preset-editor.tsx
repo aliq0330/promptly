@@ -12,6 +12,7 @@ import { useOwnProfile } from "@/features/auth/own-profile-provider";
 import { PresetGlyph } from "@/components/icons/preset-glyph";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
+import { useComposeBusy } from "@/features/content/compose-busy";
 import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
 import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { PresetTryPanel } from "./preset-try-panel";
@@ -81,6 +82,7 @@ export function PresetEditor({ editId }: { editId: string | null }) {
   const [titleTouched, setTitleTouched] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const composeBusy = useComposeBusy();
   const [error, setError] = useState<string | null>(null);
 
   const effectiveSelection = useMemo(() => sanitizeSelection(selection, resolvePresetFields({ fields, selection })), [selection, fields]);
@@ -143,6 +145,12 @@ export function PresetEditor({ editId }: { editId: string | null }) {
     const savedFields = fields.filter((f) => f.name.trim() && effectiveSelection[f.id] !== undefined);
     const savedSelection = sanitizeSelection(effectiveSelection, resolvePresetFields({ fields: savedFields, selection: effectiveSelection }));
     setIsSaving(true);
+    if (!asDraft) {
+      composeBusy.begin(editId ? "save" : "share", [
+        { key: "save", label: t(editId ? "compose.busy.step.saveEdit" : "compose.busy.step.savePreset") },
+        { key: "open", label: t("compose.busy.step.open") },
+      ]);
+    }
     try {
       const id = await savePreset(
         {
@@ -165,12 +173,14 @@ export function PresetEditor({ editId }: { editId: string | null }) {
         user.id,
       );
       if (asDraft && leaving) return true;
+      composeBusy.advance("open");
       if (!asDraft && !editId) announcePublished();
       router.push(asDraft ? (teamLeaveHref ?? DISCOVER_SECTION_HREF.presets) : ((await returnToTeam("preset", id)) ?? (await returnToCommunity("preset", id)) ?? presetHref({ id })));
       return true;
     } catch (err) {
       console.error("savePreset", err);
       setError(err instanceof Error && err.message ? err.message : t("preset.errorSave"));
+      composeBusy.end();
       setIsSaving(false);
       return false;
     }
@@ -313,6 +323,7 @@ export function PresetEditor({ editId }: { editId: string | null }) {
       onPublish={() => panelRef.current?.publish()}
       publishLabel={editId ? t("common.save") : t("common.share")}
       publishDisabled={isSaving}
+      busy={composeBusy.busy}
       publishDimmed={problems.length > 0}
       onSaveDraft={communityId ? undefined : () => void save(true)}
       steps={steps}

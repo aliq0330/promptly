@@ -24,6 +24,7 @@ import { requestHref } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/language-provider";
 import { KindDraftsButton } from "@/features/drafts/kind-drafts-button";
 import { ComposeShell, PublishPreview, useComposeLeave, useDirty } from "@/features/content/compose";
+import { useComposeBusy } from "@/features/content/compose-busy";
 import { ComposeAudienceLine, FormDisclosure, FormField, formTextInputClassName, formTextareaClassName } from "@/features/content/compose-form";
 import { ComposeDetailPreview, ComposeStep, revealComposeField, type ComposeChecklistItem, type ComposeStepMeta } from "@/features/content/compose-steps";
 import { Globe } from "@/components/icons/globe";
@@ -93,6 +94,7 @@ export function CreateRequestForm() {
   const [titleTouched, setTitleTouched] = useState(false);
   const [descriptionTouched, setDescriptionTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const composeBusy = useComposeBusy();
   const [publishError, setPublishError] = useState<string | null>(null);
 
   const [editingRequest, setEditingRequest] = useState<PromptRequest | null>(null);
@@ -244,6 +246,14 @@ export function CreateRequestForm() {
 
     setPublishError(null);
     setIsSubmitting(true);
+    composeBusy.begin(isEditMode ? "save" : "share", [
+      {
+        key: "save",
+        label: t(isEditMode ? "compose.busy.step.saveEdit" : "compose.busy.step.saveRequest"),
+        detail: images.length > 0 ? t("compose.busy.step.imageCount", { count: images.length }) : undefined,
+      },
+      { key: "open", label: t("compose.busy.step.open") },
+    ]);
     try {
       if (isEditMode && editingRequest) {
         const updated = await updateRequest(editingRequest.id, {
@@ -260,6 +270,7 @@ export function CreateRequestForm() {
           visibility,
           publish: isEditingDraft,
         });
+        composeBusy.advance("open");
         router.push(requestHref(updated));
         return;
       }
@@ -283,10 +294,12 @@ export function CreateRequestForm() {
         },
         ownProfile,
       );
+      composeBusy.advance("open");
       announcePublished();
       router.push((await returnToTeam("request", request.id)) ?? (await returnToCommunity("request", request.id)) ?? requestHref(request));
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : t("request.publishFailed"));
+      composeBusy.end();
       setIsSubmitting(false);
     }
   }
@@ -473,6 +486,7 @@ export function CreateRequestForm() {
       onPublish={() => panelRef.current?.publish()}
       publishLabel={isSaveMode ? t("common.save") : t("cs.request.share")}
       publishDisabled={isSubmitting}
+      busy={composeBusy.busy}
       publishDimmed={problems.length > 0}
       onSaveDraft={canSaveDraft && !communityId ? () => void handleSaveDraft() : undefined}
       steps={steps}

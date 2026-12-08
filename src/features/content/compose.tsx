@@ -7,6 +7,7 @@ import type { IconComponent } from "@/components/icons/icon";
 import { X } from "@/components/icons/x";
 import { Eye } from "@/components/icons/eye";
 import { ArrowRight } from "@/components/icons/arrow-right";
+import { Loader2 } from "@/components/icons/loader-2";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { StorageImg } from "@/components/ui/storage-media";
@@ -16,6 +17,8 @@ import { useTranslation } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 import { DialogShell } from "@/components/ui/dialog-shell";
 import type { PublishProblem } from "./publish-panel";
+import { ComposeBusyCard } from "./compose-busy";
+import type { ComposeBusy } from "@/lib/compose-busy";
 import {
   ComposeAudienceRow,
   ComposeChecklist,
@@ -49,6 +52,7 @@ export function ComposeShell({
   publishLabel,
   publishDisabled = false,
   publishDimmed = false,
+  busy = null,
   onSaveDraft,
   aside,
   preview,
@@ -72,6 +76,8 @@ export function ComposeShell({
   publishDisabled?: boolean;
   /** Eksik zorunlu alan varken soluk görünür (yine de basılabilir: eksikleri gösterir). */
   publishDimmed?: boolean;
+  /** Paylaş/Kaydet sürerken (docs/history/539-*): Paylaş düğmesi halkalı olur, form örtülür, ortada aşamalı kart çıkar (`useComposeBusy`). */
+  busy?: ComposeBusy | null;
   /** Verilirse üst çubukta "Taslak" düğmesi çıkar. */
   onSaveDraft?: () => void;
   /** Eski sağ sütun (Workflow/Skill); yeni formlar `preview` verir. */
@@ -165,10 +171,12 @@ export function ComposeShell({
         onClick={publish}
         disabled={publishDisabled}
         data-compose-publish=""
-        className={cn("shrink-0 px-5", publishDimmed && "opacity-60", phoneActionBar && "max-md:h-12 max-md:flex-1")}
+        aria-busy={busy ? true : undefined}
+        className={cn("shrink-0 px-5", publishDimmed && "opacity-60", busy && "disabled:opacity-100", phoneActionBar && "max-md:h-12 max-md:flex-1")}
       >
-        {publishLabel}
-        {phoneActionBar && <ArrowRight size={16} aria-hidden />}
+        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
+        {busy ? t(busy.mode === "share" ? "compose.busy.sharing" : "compose.busy.saving") : publishLabel}
+        {phoneActionBar && !busy && <ArrowRight size={16} aria-hidden />}
       </Button>
     </div>
   );
@@ -206,6 +214,8 @@ export function ComposeShell({
       {hasSteps && <ComposeProgressBar className="px-4 pb-3 md:hidden" segmentClassName="flex-1" />}
     </div>
   );
+
+  const busyCard = busy ? <ComposeBusyCard busy={busy} /> : null;
 
   const previewDialog =
     previewOpen && preview ? (
@@ -268,6 +278,7 @@ export function ComposeShell({
             </aside>
           </div>
           {previewDialog}
+          {busyCard}
         </div>
       </ComposeStepsProvider>
     );
@@ -294,6 +305,7 @@ export function ComposeShell({
         {sideColumn && !wide && <div className="hidden min-w-0 lg:sticky lg:top-20 lg:block lg:self-start">{sideColumn}</div>}
       </div>
       {previewDialog}
+      {busyCard}
     </div>
   );
 }
